@@ -85,3 +85,10 @@ Added a first LV4 RLE resource skeleton and simulation flow. The main simulation
 Simulation result: `PASS tb_lv4_rle_resource_skeleton`. The generated PARLIO lo/hi `.sr` and `.dsl` files each contain 4288 samples. `sigrok-cli` built-in `parallel` decoder successfully produced `decoded_parlio_lo.txt` and `decoded_parlio_hi.txt`.
 
 Ran Gowin implementation for `fpga_la_frontend_lv4_rle_skeleton.gprj` with top `la_lv4_rle_resource_skeleton_top`. PnR and bitstream generation completed. Resource result: Logic 1070/4608 (24%), Register 916/3624 (26%), IO Port 48/71 (68%), IOLOGIC 32/56 with 16 IDES8, BSRAM 6/10 with 6 SDPX9B, CLKDIV 1/6. The current PnR validates area direction but not timing signoff: timing analysis reports 21 setup-violated endpoints and 293 hold-violated endpoints because the rough skeleton still mixes fclk-side raw-buffer writes with pclk-side emission without final CDC constraints or a disciplined handshake. Two second-stage placeholder FIFOs were optimized away, so the full planned 8-BSRAM budget still needs a follow-up resource pass with real FIFO cascading or forced use.
+
+## LV4 CDC timing closure plan
+
+- Time: 2026-06-28 07:21:11
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Explained CDC as clock-domain crossing between fclk capture/RLE logic and pclk PARLIO transmit logic. Current LV4 skeleton timing violations come from rough cross-domain raw-buffer emit/control paths and incomplete CDC constraints. Recommended next implementation keeps raw ping-pong and RLE entirely in fclk, writes final 16-bit frame words into an async frame FIFO, and lets pclk PARLIO read only that FIFO. Next pass should refactor into explicit fclk modules, async frame FIFO, and pclk TX module; add randomized clock-ratio CDC simulation; update SDC with async clock grouping/false paths for CDC; rerun sim and Gowin timing.
