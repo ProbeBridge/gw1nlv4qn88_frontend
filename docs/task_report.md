@@ -99,3 +99,10 @@ Explained CDC as clock-domain crossing between fclk capture/RLE logic and pclk P
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Added Gowin FIFO IP references IPUG105 and IPUG760 to download/ and extracted text into download/text/. Reviewed DS100 gearbox timing and UG289 IDES8 clocking. For GW1N-4 C7/I6, DS100 lists 1:8/1:10 IDES maximum serial input rate as 1100 Mbps, so 1 Gsample/s per channel is plausible at the device-spec level but still requires IO standard, pin placement, SI, and timing validation. UG289 states IDES8 PCLK is usually FCLK/4, so a 1 Gsample/s target corresponds to ides_fclk=500MHz but sample-side fabric clock=125MHz. RLE should not run at 500MHz; it should run as a 16-lane parallel update pipeline at the IDES parallel output clock. At 16ch 1 Gsample/s raw input is 2 GB/s, so an 80 MB/s PARLIO path requires <=4 percent average output, meaning overflow/truncation or triggered-window policy is mandatory for incompressible data.
+
+## FIFO HS QN88 support, IDES docs, and 1GS/s overflow policy
+
+- Time: 2026-06-28 07:45:12
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Checked FIFO_HS IP support for GW1N-LV4 QN88. The installed fifo_hs.ipspec declares GW1N-* supported; IPUG760 tables use GW1N-4-144 as performance examples, not as the only supported package. A copied pre-generated FIFO_HS example failed on QN88 because it inferred SSRAM unavailable on the target, so example outputs must not be reused across devices. Generated a fresh FIFO_HS_QN88 IPC under a QN88 project; target_device=gw1n4-004, BSRAM=true, SSRAM=false, generated successfully. A minimal QN88 PnR probe using the generated FIFO_HS completed bitstream with 1 BSRAM and 0 setup/hold violated endpoints under simple probe clocks. Added IDES/DDR IP reference extracts under download/ides from the installed Gowin DDR IP metadata and help. Recorded the accepted 1GS/s policy: users should reduce channel count for guaranteed capture; full-rate mode may be an advanced/experience feature when only few channels are high frequency; on compression/output overflow the frame header must carry an overflow flag for PC-side reporting.
