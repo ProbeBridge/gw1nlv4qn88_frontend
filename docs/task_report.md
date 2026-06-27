@@ -1,0 +1,87 @@
+
+## LA frontend 16bit implementation and topology fix
+
+- Time: 2026-06-27 17:50:04
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Downloaded official Gowin documents into download/ and extracted text into download/text/. Fixed the implementation topology so sample_major and channel_major remain internal datapath signals from IDES/transpose into the RLE placeholder; the Gowin top module now exposes only din[15:0], fclk, reset, calib, pclk, and probe[7:0]. Ran Gowin implementation for the 16bit IDES8 path with top la_frontend_16bit_impl_top. PnR completed and generated bitstream. Resource result: Logic 85/4608 (2%), Register 136/3624 (4%), IO Port 28/71 (40%), IOLOGIC 32/56 with 16 IDES8, CLKDIV 1/6. Timing result is not final because no SDC clock constraints were present; Gowin warned fclk and generated pclk clock were not created. 1bitx16 comparison is not complete: existing generated Gowin IP modules both use module name Gowin_DDR, so distinct generated IP names are required. Official Tcl docs show create_ipc/generate_target flow, but a temporary io_ddr CLI probe returned license verification failed before command validation; do not hand-edit generated IP as a substitute.
+
+## Transpose simulation
+
+- Time: 2026-06-27 17:53:25
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Installed Icarus Verilog and ran scripts/run_transpose_sim.ps1. Result: PASS la_sample_to_channel_major. The testbench covers zero, all-ones, fixed patterns, and 128 random sample-major frames against the expected channel-major transpose relation channel_major[ch*8+bit] = sample_major[bit*16+ch].
+
+## 16bit constrained timing pass
+
+- Time: 2026-06-27 18:10:50
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added constraints/la_frontend_16bit.sdc and referenced it from fpga_la_frontend_16bit.gprj. The SDC constrains fclk at 10.000 ns and pclk at 40.000 ns on net pclk_d. Reran Gowin implementation for the 16bit variant with gw_sh.exe; synthesis, placement, routing, timing analysis, and bitstream generation completed. The previous TA1132 uncreated-clock warnings for fclk and generated pclk are no longer present. Resource result remains Logic 85/4608 (2%), Register 136/3624 (4%), IO Port 28/71 (40%), IOLOGIC 32/56 with 16 IDES8, CLKDIV 1/6. Timing paths report worst setup slack 26.434 ns and worst hold slack 1.328 ns under this clock-only baseline. Reran scripts/run_transpose_sim.ps1; result PASS la_sample_to_channel_major. Remaining timing work: add board-level pin/input/output delay constraints when board timing is known.
+
+## 1bitx16 implementation comparison
+
+- Time: 2026-06-27 18:19:40
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Confirmed src/gowin_ddr_input1bit/gowin_ddr.v is the existing 1-bit IDES8 IP. Updated the 1bitx16 wrapper to instantiate that Gowin_DDR module 16 times and generate the shared pclk with a wrapper-level CLKDIV DIV_MODE=4. Updated fpga_la_frontend_1bitx16.gprj to reference only the 1-bit IP plus RTL files and added constraints/la_frontend_1bitx16.sdc with fclk 10.000 ns and pclk 40.000 ns on pclk_d. Ran scripts/run_gowin_impl.ps1 -Variant 1bitx16; synthesis, placement, routing, timing analysis, and bitstream generation completed with no WARN/ERROR lines in reports/gowin_1bitx16/gw_sh.log. Result: Logic 84/4608 (2%), Register 136/3624 (4%), IO Port 28/71 (40%), IOLOGIC 32/56 with 16 IDES8, CLKDIV 1/6. Timing paths report worst setup slack 26.346 ns and worst hold slack 1.281 ns. Compared to 16bit baseline, 1bitx16 saves only 1 LUT and does not reduce registers, IO, IOLOGIC, CLKDIV, or timing risk. Current recommendation: keep 16bit generated IP as the simpler baseline unless later board/IP constraints expose a specific reason to prefer 1bitx16.
+
+## GW1N-LV2 RLE and PARLIO streaming plan
+
+- Time: 2026-06-27 19:38:37
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+For a possible GW1N-LV2 QN88 target, reserve two BSRAM blocks for SPI-to-SWD bridge FIFOs: one TX command FIFO from ESP32-P4 to FPGA and one RX result FIFO from FPGA to ESP32-P4. Keep the logic-analyzer output path as FPGA source-synchronous clk + 16-bit data into ESP32-P4 PARLIO RX, assuming the P4 side can continuously receive about 80 MB/s and therefore does not need FPGA-side backpressure. Recommended RLE architecture: keep 8-bit channel byte as the compression unit, use streaming per-channel RLE state in FFs, and optionally spend one remaining BSRAM as a 16-bit RLE record FIFO to trade FF/register pressure for BSRAM. Do not use large raw-block ping-pong buffers or PARLIO deep FIFOs on LV2. Expected RLE shape: IDES/transpose -> 16-channel byte RLE state -> record writer -> optional 1x BSRAM record FIFO -> 16-bit PARLIO streamer. Compared with a no-FIFO streaming encoder, the 1-BSRAM record FIFO may not greatly reduce LUTs, but should reduce FF/register queueing and make burst record scheduling cleaner. Current recommendation for LV2: 16bit IDES baseline, 8-bit streaming RLE, at most 1 BSRAM for RLE records, 2 BSRAM reserved for SWD TX/RX FIFOs, no PARLIO BSRAM FIFO.
+
+## GW1N-LV2 QN88 official documentation reassessment
+
+- Time: 2026-06-27 19:54:33
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Downloaded and reviewed official Gowin documents for the GW1N-2 / GW1N-LV2 QN88 reassessment. Local PDFs and extracted text are under download/ and download/text/. Key document-backed facts: DS100E Table 1-1 lists GW1N-2 as 2304 LUT4s, 2016 FFs, 18Kbit SSRAM, 72Kbit BSRAM total, 4 BSRAM blocks, 96Kbit user flash, no multipliers/DSP, one hard MIPI D-PHY RX core, one PLL, and 1.2V LV core. DS100E Table 1-2 lists QN88 as 58 maximum user I/Os and 17 true LVDS pairs for GW1N-2. DS100E Table 1-3 lists QN88 as supporting JTAG, I2C, Autoboot, SSPI, MSPI, Dual Boot, Serial, and CPU configuration modes, with the DS100 note that GW1N-2 loading frequency is only 2.5MHz when MODE[2] is fixed high. UG171E confirms QN88 has LV and UV variants; for the LV version VCC is 1.14V to 1.26V, VCCIO0..5 are 1.14V to 3.6V, VCCD/VCCIOD are internally shorted and are 1.14V to 1.26V, VCCX is 1.71V to 3.6V, and if the hard MIPI core is unused VCCD/VCCIOD may be left floating or tied to 1.2V. UG171E also notes EPAD to GND is strongly recommended and GCLKT, not GCLKC alone, is the single-ended global clock input. UG285E confirms each BSRAM can be used as 16Kbit or 18Kbit, including 1K x 16 and 1K x 18 configurations, and dual/semi-dual port modes have independent read/write clocks. UG285E also warns that true dual-port simultaneous read/write of the same address is not allowed and read-before-write in dual-port mode is not supported on 55nm devices, so FIFO wrappers must avoid ambiguous same-address access. UG289E confirms GW1N-2 is listed for IDES8 support and describes IDES8 as a 1-to-8 deserializer. UG286E confirms CLKDIV support for GW1N-2. ER172 lists production version A errata: SSPI mode not supported yet, with detail saying QN48/QN48M packages, and I2C background upgrade eFlash not supported yet. This appears mostly relevant to configuration/update strategy rather than the user SPI-to-SWD datapath, but the chip version/package should be checked.
+
+Updated assessment for GW1N-LV2 QN88: the 3-BSRAM allocation remains the right default if LV2 is chosen: 1 BSRAM for SPI-to-SWD TX command FIFO, 1 BSRAM for SWD RX result FIFO, and 1 BSRAM for an RLE record FIFO. The fourth BSRAM should be held as reserve rather than planned into the primary datapath. The RLE FIFO should be an 18-bit wide record FIFO (1K x 18, or 512 two-word records if using two words per record) and must remain a record/burst smoother, not a raw sample buffer and not backpressure. No PARLIO BSRAM FIFO should be added because the ESP32-P4 PARLIO RX path is assumed to sustain 80 MB/s. The RLE unit should still use 8-bit channel bytes as the compression granularity; larger 16/24/32/48/64-bit groups can be frame/packing choices at the output layer, not separate wide compare state, because wider state increases LUT/FF pressure on LV2.
+
+The main risk is not BSRAM but LUT/FF closure. Current LV4 baseline is only 85 LUT / 136 REG for IDES8 plus transpose placeholder, but a real SPI-to-SWD batch engine, command parser, trigger matcher, RLE encoder, record FIFO control, and PARLIO streamer are likely in the rough range of 1500-2700 LUT and 1200-2400 FF before PnR. Since GW1N-2 has only 2304 LUT and 2016 FF, the upper end does not fit. Therefore the LV2 plan must be kept intentionally narrow: no full CMSIS-DAP implementation in FPGA, no adaptive/multiformat RLE, no large trigger sequencer, no raw block buffers, and no extra FIFO layers. Recommended next engineering step is to create a GW1N-LV2 QN88 implementation target with skeleton modules for SPI-to-SWD FIFOs, a minimal SWD batch executor, trigger bit insertion, 1-BSRAM RLE record FIFO, and 16-bit PARLIO output, then run Gowin PnR early to replace these estimates with device-specific numbers. The existing LV4 16-bit IDES8 result is a useful baseline, but the 16-bit generated IP should be regenerated or at least rebuilt against GW1N-2/QN88 before relying on compatibility.
+
+## LV2 skeleton with JTAG-capable SWJ bridge
+
+- Time: 2026-06-27 20:46:59
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated the LV2 resource skeleton and design notes after adding JTAG support to the SPI-to-SWD bridge plan. The bridge is now treated as SPI-to-DAP/SWJ: the same SPI command FIFO and result FIFO can carry SWD and JTAG batch words. SWD uses SWCLK plus bidirectional SWDIO; JTAG reuses TCK/TMS and adds TDI/TDO, so the LV2 top-level resource skeleton now includes jtag_tdi and jtag_tdo. The skeleton is still a resource-fit model, not a complete protocol implementation.
+
+Removed the earlier rationale for package-level probe pins from the design direction. RLE correctness should be verified in simulation by producing waveform/packet traces and decoding them with sigrok-compatible tooling, not by spending FPGA package pins on debug probes. The LV2 skeleton exposes only real interfaces: 16 capture inputs, fclk/reset, SPI, SWJ/JTAG target pins, pclk, and 16-bit PARLIO data.
+
+Ran scripts/run_gowin_lv2_skeleton.ps1 on GW1N-LV2QN88C7/I6 (GW1N-2C QFN88-LV). The script enables Gowin dual-purpose JTAG/SSPI/MSPI/I2C pins as GPIO because JTAG support plus 16-bit PARLIO exceeds the 43 regular-I/O default. PnR, timing, bitstream generation, and power analysis completed. Resource result: Logic 522/2304 (23%), LUT/ALU 498 with 428 LUT and 70 ALU, logic FF 408/2016 (21%), I/O Port 45/58 (78%), IOLOGIC 32/55 with 16 IDES8, BSRAM 3/4 with 3 SDPX9B, CLKDIV 1/8. Timing result: 0 setup violated endpoints, 0 hold violated endpoints, pclk constrained at 25 MHz with reported Fmax 63.066 MHz. Important warning: PR1118 says that when both JTAG pins and JTAGSEL_N are used as GPIO, the board/design must account for the logic relationship between MODE pins, JTAG pins, and JTAGSEL_N. This is a board-level configuration risk, not a PnR failure.
+
+Updated practical conclusion: LV2 can fit the early skeleton with 3 BSRAM FIFOs and JTAG-capable SWJ pins, but IO and bank placement are now tight. The temporary pinout uses 45 user I/Os and fills bank 0 and bank 1, so final PCB pin planning must be done before relying on this package. The fourth BSRAM remains reserve. The next implementation step should be a real SWJ command format plus simulation tests that generate VCD/sigrok-readable traces for SWD, JTAG, trigger header marking, and RLE frame/record decoding.
+
+## Simulation protocol decode flow
+
+- Time: 2026-06-27 20:58:18
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added the first simulation-based protocol decode flow so debug pins are not used for RLE observation. The flow now produces VCD waveforms and machine-decodable CSV traces, then checks decoded protocol content against deterministic expected data.
+
+Implemented src/rtl/la_rle_stream_encoder.v as a simulation-oriented 16-bit PARLIO/RLE stream encoder. It emits RLE records as two 16-bit words: 0xA... record header followed by 0x5Axx value word. Trigger is no longer embedded in an arbitrary RLE record; it is emitted as an independent 0xF001 control mark so the PC-side frame/header layer can handle trigger annotation separately from compression records.
+
+Added sim/tb_la_rle_stream_encoder.v and scripts/run_rle_sim.ps1. The testbench writes reports/sim/tb_la_rle_stream_encoder.vcd, reports/sim/tb_la_rle_stream_encoder_words.csv, and reports/sim/tb_la_rle_stream_encoder.sr. scripts/verify_rle_records.py decodes the output stream and checks it against the expected channel-major input pattern. Result: PASS RLE events: 81 records, 1 trigger marks.
+
+Added sim/tb_protocol_trace.v and scripts/run_protocol_trace_sim.ps1 for the broader protocol trace requested by the user. The testbench exports one VCD containing SPI input, IDES8-equivalent channel-major frames, SWD/JTAG pins, and PARLIO/RLE output. It also writes protocol_spi.csv, protocol_ides8.csv, protocol_swj.csv, and protocol_parlio.csv. scripts/decode_protocol_trace.py decodes and cross-checks: SPI input commands, IDES8-equivalent channel-major frames and trigger, SWD shifted word, JTAG TMS/TDI/TDO, and RLE/PARLIO events. Result: PASS protocol trace decode: SPI, IDES8-equivalent, SWD, JTAG, RLE/PARLIO. It also emits reports/sim/protocol_parlio.sr for PulseView/sigrok inspection. PulseView is installed at C:\Program Files (x86)\sigrok\PulseView\pulseview.exe, but this Windows package does not include sigrok-cli, so the automated path currently uses Python decoders as the deterministic oracle and emits .sr artifacts for manual PulseView inspection.
+
+Important next step: replace the current protocol trace generator with the real bridge RTL as it is implemented. The decoder scripts should remain as the regression oracle: input SPI decode, IDES8/transpose decode, SWD/JTAG decode, and PARLIO/RLE decode must all agree on the same expected operation stream.
+
+## LV4 RLE buffer skeleton simulation and PnR
+
+- Time: 2026-06-28 06:47:11
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Changed the active resource target back to GW1N-LV4 QN88. Wrote `report/2026-06-28_lv4_rle_buffer_plan.md` with the agreed LV4 plan: raw ping-pong buffers, RLE/staging path, frame FIFO, PARLIO TX, and SWJ FIFOs. The report records the 400 MB/s raw input estimate at fclk=100 MHz / pclk=25 MHz and the required average compression ratio of 20% or better for continuous 80 MB/s PARLIO output.
+
+Added a first LV4 RLE resource skeleton and simulation flow. The main simulation does not instantiate Gowin IDES8; it generates equivalent IDES `sample_major/q[127:0]` frames, transposes them to channel-major form, then exercises raw ping-pong buffering, RLE statistics/staging skeleton, frame FIFO, and PARLIO TX output. Generated key waveform/capture artifacts under `caputure/lv4_skeleton/`, including VCD, PARLIO CSV, `.sr`, `.dsl`, and sigrok-cli decoded text files. The `.dsl` files are generated with `D:\hbpn\tools\sr_to_dsview_fast.py` and embed HBView/DSView built-in `parallel` decoder JSON; no custom PARLIO decoder is used.
+
+Simulation result: `PASS tb_lv4_rle_resource_skeleton`. The generated PARLIO lo/hi `.sr` and `.dsl` files each contain 4288 samples. `sigrok-cli` built-in `parallel` decoder successfully produced `decoded_parlio_lo.txt` and `decoded_parlio_hi.txt`.
+
+Ran Gowin implementation for `fpga_la_frontend_lv4_rle_skeleton.gprj` with top `la_lv4_rle_resource_skeleton_top`. PnR and bitstream generation completed. Resource result: Logic 1070/4608 (24%), Register 916/3624 (26%), IO Port 48/71 (68%), IOLOGIC 32/56 with 16 IDES8, BSRAM 6/10 with 6 SDPX9B, CLKDIV 1/6. The current PnR validates area direction but not timing signoff: timing analysis reports 21 setup-violated endpoints and 293 hold-violated endpoints because the rough skeleton still mixes fclk-side raw-buffer writes with pclk-side emission without final CDC constraints or a disciplined handshake. Two second-stage placeholder FIFOs were optimized away, so the full planned 8-BSRAM budget still needs a follow-up resource pass with real FIFO cascading or forced use.

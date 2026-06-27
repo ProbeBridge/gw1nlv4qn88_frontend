@@ -1,0 +1,810 @@
+
+--- page 1 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Version History
+Date Version
+11/23/2020 1.0E
+01/20/2021 1.1E
+02/24/2021 1.2E
+05/14/2021 1.3E
+06/07/2021 1.3.1E
+07/21/2021 1.3.2E
+10/29/2021 1.4E
+12/03/2021 1.4.1E
+01/20/2022 1.5E
+03/25/2022 1.5.1E
+06/15/2022 1.6E
+07/08/2022 1.7E
+08/19/2022 1.7.1E
+09/08/2022 1.7.2E
+11/11/2022 1.7.3E
+05/04/2023 1.7.4E
+06/30/2023 1.7.5E
+11/30/2023 1.7.6E
+12/07/2023 1.7.7E
+02/22/2024 1.7.8E
+06/28/2024 1.7.9E
+11/15/2024 1.8E
+The info. of MG121 and MG121X packages added.
+The descriptions of configuration functions for the pin IOT14A/IOT14B in MG132, LQ100, LQ144 pacakges added.
+The info. of QN32 and CS100H packages added.
+The pin and power info. of QN32X package updated.
+Pin definitions updated.
+The info. of CS42H package added.
+The info. of QN32X, QN88, and CS42H packages added.
+The package info. of I2C configuration mode updated.
+Description
+Initial version published. CS42, MG132X, LQ100X, and LQ144X packages supported.
+The info. of QN48 and QN48M packages added.
+The info. of MG132 package added.
+MG132 package is renamed MG132H, QN48M package is renamed QN48H.
+MG132, LQ100, and LQ144 packages added.
+The description of EPAD pin in Pin Definitions sheet added.
+Pin definitions updated.
+The info. of MG49 package added.
+The descriptions of VCCD and VCCIOD pins in Pin Definitions sheet updated.
+The I/O descriptions of Ready and Done pins in Pin Definitions sheet optimized.
+The Min. value of I/O Bank voltage for CS32H, LQ144F, CS100H packages updated.
+The descriptions of pin definitions and info. for MODE0, MODE1, MODE2 pins optimized.
+Power sheet updated.
+Pin definitions sheet updated.
+LQ144F (UV Version) package removed.
+The description of pin CLKHOLD_N in Pin Definitions sheet updated.
+The recommended operating conditions of QN32 package in Power sheet updated.
+The Min. value of VCCX voltage for LQ100X/LQ100 packages in Power sheet updated.
+The note of VCCD and VCCIOD pins in Power sheet added.
+The I/O of Pin RECONFIG_N and the note in Pin Definitions sheet updated.
+The core voltage of QN88 package (UV version) in Power sheet updated.
+The pin info. of QN32X and QN32 packages in Pin List updated.
+The info. of LQ144F package added.
+QN88 package separated into UV and LV versions.
+© 2025 GOWINSEMI UG171-1.8.1E 1(16)
+
+--- page 2 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Version History
+Date Version Description
+11/28/2025 1.8.1E The EOL note of LQ144F package added.
+© 2025 GOWINSEMI UG171-1.8.1E 2(16)
+
+--- page 3 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Pin Definitions
+Pin Name I/O Description
+[End] indicates the pin location, including L(left), R(right), B(bottom), and T(top).
+[Row/Column Number] indicates the pin row/column number. If [End] is T(top) or B(bottom), the pin
+indicates the column number of the corresponding CFU. If [End] is L(left) or R(right),  the pin indicates the
+row number of the corresponding CFU.
+[A/B] indicates differential signal pair information.
+[pin] indicates pin name. The info. of [End], [Row/Column Number], [A/B] is as above.
+Shorted IOs with pins are ranked by number. The first IO uses the pin name. Other shorted IOs use the
+pin name and the location information removed the character "IO". For example, IOL6A/IOL8A are
+shorted, its pin name is E6, then IOL6A corresponds to E6, IOL8A corresponds to E6_L8A.
+/MMM represents one or more of the other functions in addition to being general purpose user I/O. When
+these functions are not in use, these pins can be used as user I/O.
+D0 I/O Data port D0 in CPU mode
+D1 I/O Data port D1 in CPU mode
+D2 I/O Data port D2 in CPU mode
+D3 I/O Data port D3 in CPU mode
+D4 I/O Data port D4 in CPU mode
+D5 I/O Data port D5 in CPU mode
+D6 I/O Data port D6 in CPU mode
+D7 I/O Data port D7 in CPU mode
+WE_N I Select data input/output of D[7:0] in CPU mode.0: Write;1: Read.
+DOUT O Data output in SERIAL mode
+DIN I, internal weak pull-up Data input in SERIAL mode
+TMS I, internal weak pull-up Serial mode input in JTAG mode
+TCK I Serial clock input in JTAG mode
+TDO O Serial data output in JTAG mode
+TDI I, internal weak pull-up Serial data input in JTAG mode
+JTAGSEL_N I, internal weak pull-up Reconfigure JTAG download function signal
+RECONFIG_N I, internal weak pull-up Global reset GowinCONFIG logic signal, active low
+FASTRD_N I Access SPI FLASH to select signal. Low, Fast Read mode; High, Read mode.
+O, internal weak pull-up High, the programming configuration has been completed successfully;
+Low, the programming configuration has not been completed or failed.
+I, internal weak pull-up When the DONE signal is low, delay the chip to activate. Activate the chip until the DONE signal is high.
+I/OIO[End][Row/Column
+Number][A/B]
+User I/O
+IO[End][Row/Column Number][A/B]/MMM
+Multi-Function Pins
+DONE[1]
+I/O[pin]_[End][Row/Column
+Number][A/B]
+© 2025 GOWINSEMI UG171-1.8.1E 3(16)
+
+--- page 4 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Pin Definitions
+Pin Name I/O Description
+READY[1] I/O, internal weak pull-up High, the device can be programmed and configured currently;
+Low, the device cannot be programmed and configured currently.
+MI I MI in MSPI mode
+MO O MO in MSPI mode
+MCS_N O Enable signal MCS_N in MSPI mode, active-low
+MCLK O Clock output MCLK in MSPI mode, with default frequency of 2.5Mhz
+SCLK I Clock input in SSPI, SERIAL, and CPU modes
+SO O SO in SSPI mode
+SI I/O SI in SSPI mode
+SSPI_CS_N I/O Enable signal SSPI_CS_N in SSPI mode, active-low, and internal weak pull-up
+SDA I/O I2C serial data line: When I2C is supported in GowinCONFIG mode, external pull-up is required.
+SCL I I2C serial clock line: When I2C is supported in GowinCONFIG mode, external pull-up is required.
+CLKHOLD_N I, internal weak pull-up Active-high in SSPI mode;
+Active-low in CPU mode.
+GCLKC_[x] I Differential input pin of GCLKT_[x], C(Comp), [x] is global clock number[2]
+GCLKT_[x] I Global clock input pin, T(True), [x] is global clock number
+LPLL_C_fb/RPLL_C_fb I Left/Right PLL feedback input pin, C(Comp)
+LPLL_T_fb/RPLL_T_fb I Left/Right PLL feedback input pin, T(True)
+LPLL_C_in/RPLL_C_in I Left/Right PLL clock input pin, C(Comp)
+LPLL_T_in/RPLL_T_in I Left/Right PLL clock input pin, T(True)
+MODE2 I, internal weak pull-up GowinCONFIG modes selection pin; if this pin is marked as “VCCIO”, it's internally powered; if this pin is
+marked as "GND", it's internally grounded.
+MODE1 I, internal weak pull-up GowinCONFIG modes selection pin; if this pin is marked as “VCCIO”, it's internally powered; if this pin is
+marked as "GND", it's internally grounded.
+MODE0 I, internal weak pull-up GowinCONFIG modes selection pin; if this pin is marked as “VCCIO”, it's internally powered; if this pin is
+marked as "GND", it's internally grounded.
+CKP DIO[3] The clock channel input pin of MIPI_DPHY_RX
+CKN DIO[3] The clock channel differential pin of MIPI_DPHY_RX
+RX0P DIO[3] The data channel 0 input pin of MIPI_DPHY_RX
+RX0N DIO[3] The data channel 0 differential pin of MIPI_DPHY_RX
+RX1P DIO[3] The data channel 1 input pin of MIPI_DPHY_RX
+Other Pins
+© 2025 GOWINSEMI UG171-1.8.1E 4(16)
+
+--- page 5 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Pin Definitions
+Pin Name I/O Description
+RX1N DIO[3] The data channel 1 differential pin of MIPI_DPHY_RX
+RX2P DIO[3] The data channel 2 input pin of MIPI_DPHY_RX
+RX2N DIO[3] The data channel 2 differential pin of MIPI_DPHY_RX
+RX3P DIO[3] The data channel 3 input pin of MIPI_DPHY_RX
+RX3N DIO[3] The data channel 3 differential pin of MIPI_DPHY_RX
+NC NA Reserved
+VSS NA Ground
+VCC NA Power supply pin of core voltage
+VCCD NA Power supply pin of MIPI
+VCCIOD NA Power supply pin of MIPI
+VCCIO# NA Power supply pin of I/O voltage for I/O BANK#
+VCCX NA Power supply pin of auxiliary voltage
+EPAD NA Exposed pad. Connect to ground.
+Note!
+[1] The default state of READY/DONE is open-drain output, internal weak pull-up. DONE outputs 0 during configuration.
+[2] When the input is single-ended, GCLKC_[x] pin is not a global clock pin.
+[3] DIO indicates a dedicated pin.
+© 2025 GOWINSEMI UG171-1.8.1E 5(16)
+
+--- page 6 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Bank
+Note!
+[1] Each Bank has independent reference voltage (VREF).
+[2] You can select to use IOB internal VREF (equals to 0.5 * VCCIO).
+[3] You can also select to use external VREF input (use any I/O pins as external VREF input).
+I/O Bank0
+I/O Bank1
+I/O Bank2
+GW1N-2
+I/O Bank5I/O Bank4I/O Bank3
+I/O Bank2
+I/O Bank0
+I/O Bank5
+GW1N-2
+(CS42/QN48H/MG132H/QN88
+/CS42H)
+I/O Bank1I/O Bank6I/O Bank1
+I/O Bank4I/O Bank3
+© 2025 GOWINSEMI UG171-1.8.1E 6(16)
+
+--- page 7 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Pin List
+Pin Name Function BANK Configuration
+Function Differential Pair LVDS X16 CS42[2] MG132X[1] MG132X[2] LQ100X[1] LQ100X[2] LQ144X[1] LQ144X[2] QN48 QN48H[2] MG132H[2] MG132[1] MG132[2] LQ100[1] LQ100[2] LQ144[1] LQ144[2] MG121X[1] MG121X[2] MG121[1] MG121[2] MG49 QN32X[1] QN32X[2] QN88[1] QN88[2] CS42H[2] QN32[1] QN32[2] CS100H[2] LQ144F[2][6]
+IOB11A I/O 2 True_of_IOB11B True x16 P8 P8 40 40 57 57 P8 P8 P8 40 40 57 57 K8 K8 K8 K8 G4_B11A K5 57
+IOB11B I/O 2 Comp_of_IOB11A True none M8 M8 41 41 58 58 M8 M8 M8 41 41 58 58 L8 L8 L8 L8 J5 58
+IOB12A/FASTRD_N I/O 2 FASTRD_N True_of_IOB12B none none P9 P9 42 42 59 59 P9 P9 P9 42 42 59 59 J7 J7 J7 J7 G4_B12A 59
+IOB12B I/O 2 Comp_of_IOB12A none none N9 N9 43 43 60 60 N9 N9 N9 43 43 60 60 60
+IOB13A I/O 2 True_of_IOB13B True x16 M9 M9 61 61 33 33 M9 M9 M9 61 61 H9 H9 H9 H9 G5 38 38 G3 H5 61
+IOB13B I/O 2 Comp_of_IOB13A True none N10 N10 62 62 32 32 N10 N10 N10 62 62 J9 J9 J9 J9 F5 37 37 G5 62
+IOB14A I/O 2 True_of_IOB14B none none 63 63 63 63 G3_B14A 63
+IOB14B I/O 2 Comp_of_IOB14A none none
+IOB15A I/O 2 True_of_IOB15B True x16 M10 M10 65 65 M10 M10 M10 65 65 K9 K9 K9 K9 G3_B15A K4 65
+IOB15B I/O 2 Comp_of_IOB15A True none P11 P11 67 67 P11 P11 P11 67 67 L9 L9 L9 L9 J4 67
+IOB16A I/O 2 True_of_IOB16B none none 45 45 68 68 45 45 68 68 40 40 G3_B16A 68
+IOB16B/DOUT/WE_N I/O 2 DOUT/WE_N Comp_of_IOB16A none none 47 47 69 69 47 47 69 69 41 41 69
+IOB17A I/O 2 True_of_IOB17B True x16 M11 M11 M11 M11 M11 K10 K10 K10 K10 H4
+IOB17B I/O 2 Comp_of_IOB17A True none P12 P12 P12 P12 P12 L10 L10 L10 L10 G4
+IOB18A/SSPI_CS_N I/O 2 SSPI_CS_N True_of_IOB18B none none G2 N12 N12 48 48 70 70 34 34 N12 N12 N12 48 48 70 70 L2 L2 L2 L2 16 16 42 42 16 16 K3 70
+IOB18B/SI I/O 2 SI Comp_of_IOB18A none none G1 P13 P13 49 49 71 71 35 35 P13 P13 P13 49 49 71 71 K2 K2 K2 K2 17 17 44 44 17 17 J3 71
+IOB2A I/O 2 True_of_IOB2B True x16 P2 P2 38 38 P2 P2 P2 38 38 L3 L3 L3 L3 26 26 K10 38
+IOB2B I/O 2 Comp_of_IOB2A True none N2 N2 39 39 N2 N2 N2 39 39 K3 K3 K3 K3 25 25 J10 39
+IOB3A/DIN/CLKHOLD_N I/O 2 DIN/CLKHOLD
+_N True_of_IOB3B none none P3 P3 27 27 40 40 P3 P3 P3 27 27 40 40 L4 L4 L4 L4 8 8 28 28 8 8 40
+IOB3B I/O 2 Comp_of_IOB3A none none M3 M3 28 28 41 41 M3 M3 M3 28 28 41 41 K4 K4 K4 K4 27 27 41
+IOB4A I/O 2 True_of_IOB4B True x16 N3 N3 29 29 42 42 N3 N3 N3 29 29 42 42 J5 J5 J5 J5 G1 G5 42
+IOB4B I/O 2 Comp_of_IOB4A True none P4 P4 30 30 43 43 P4 P4 P4 30 30 43 43 J4 J4 J4 J4 G2 H8 43
+IOB5A/SCLK I/O 2 SCLK True_of_IOB5B none none F4 M4 M4 31 31 44 44 29 29 M4 M4 M4 31 31 44 44 J8 J8 J8 J8 9 9 30 30 G5_B5A 9 9 K9 44
+IOB5B/SO I/O 2 SO Comp_of_IOB5A none none G4 N4 N4 32 32 45 45 28 28 N4 N4 N4 32 32 45 45 H7 H7 H7 H7 10 10 29 29 10 10 J9 45
+IOB6A I/O 2 True_of_IOB6B True x16 N5 N5 47 47 N5 N5 N5 47 47 L5 L5 L5 L5 32 32 G5_B6A K8 47
+IOB6B I/O 2 Comp_of_IOB6A True none M5 M5 48 48 M5 M5 M5 48 48 K5 K5 K5 K5 31 31 J8 48
+IOB7A/GCLKT_4 I/O 2 GCLKT_4 True_of_IOB7B none none M7 M7 34 34 49 49 31 31 M7 M7 M7 34 34 49 49 L6 L6 L6 L6 G3 11 11 34 34 G5_B7A 11 11 K7 49
+IOB7B/GCLKC_4 I/O 2 GCLKC_4 Comp_of_IOB7A none none N8 N8 35 35 50 50 30 30 N8 N8 N8 35 35 50 50 K6 K6 K6 K6 F3 12 12 33 33 12 12 J7 50
+IOB8A I/O 2 True_of_IOB8B True x16 P7 P7 36 36 52 52 P7 P7 P7 36 36 52 52 J6 J6 J6 J6 35 35 G4 H7 52
+IOB8B I/O 2 Comp_of_IOB8A True none N7 N7 37 37 54 54 N7 N7 N7 37 37 54 54 36 36 H6 54
+IOB9A/GCLKT_3 I/O 2 GCLKT_3 True_of_IOB9B none none F3 N6 N6 38 38 55 55 N6 N6 N6 38 38 55 55 L7 L7 L7 L7 G4 13 13 G4_B9A 13 13 K6 55
+IOB9B/GCLKC_3 I/O 2 GCLKC_3 Comp_of_IOB9A none none G3 P6 P6 39 39 56 56 P6 P6 P6 39 39 56 56 K7 K7 K7 K7 F4 14 14 14 14 J6 56
+IOL11A I/O 4 True_of_IOL11B True x16 H1 H1 15 15 20 20 H1 H1 H1 15 15 E10 E10 E10 E10 10 10 F6 E10_L11A 15
+IOL11B I/O 4 Comp_of_IOL11A True none H3 H3 17 17 21 21 H3 H3 H3 17 17 E11 E11 E11 E11 11 11 D10_L11B 17
+IOL12A/GCLKT_6 I/O 4 GCLKT_6 True_of_IOL12B none none G3 G3 12 12 19 19 G3 G3 G3 12 12 19 19 F11 F11 F11 F11 C1 F10 19
+IOL12B/GCLKC_6 I/O 4 GCLKC_6 Comp_of_IOL12A none none H2 H2 13 13 20 20 H2 H2 H2 13 13 20 20 F10 F10 F10 F10 C2 F9 20
+IOL13A I/O 4 True_of_IOL13B True x16 E5 J1 J1 14 14 21 21 J1 J1 J1 14 14 21 21 G11 G11 G11 G11 D1 14 14 F6_L13A G9 21
+IOL13B I/O 4 Comp_of_IOL13A True none E6 J2 J2 15 15 22 22 J2 J2 J2 15 15 22 22 G10 G10 G10 G10 D2 13 13 G10 22
+IOL14A I/O 4 True_of_IOL14B none none 16 16 23 23 16 16 23 23 F9 F9 F9 F9 F8 23
+IOL14B I/O 4 Comp_of_IOL14A none none 17 17 24 24 17 17 24 24 E8 24
+IOL15A I/O 3 True_of_IOL15B True x16 F5 J3 J3 18 18 25 25 23 23 J3 J3 J3 18 18 25 25 G9 G9 G9 G9 16 16 G6 G10_L15A 25
+IOL15B I/O 3 Comp_of_IOL15A True none F6 K2 K2 19 19 26 26 22 22 K2 K2 K2 19 19 26 26 G8 G8 G8 G8 15 15 E9 26
+IOL16A/GCLKT_5 I/O 3 GCLKT_5 True_of_IOL16B none none K1 K1 20 20 27 27 K1 K1 K1 20 20 27 27 H11 H11 H11 H11 E1 4 4 4 4 H10 27
+IOL16B/GCLKC_5 I/O 3 GCLKC_5 Comp_of_IOL16A none none K3 K3 21 21 28 28 K3 K3 K3 21 21 28 28 H10 H10 H10 H10 E2 5 5 5 5 H9 28
+IOL17A I/O 3 True_of_IOL17B True x16 G5 M1 M1 24 24 32 32 27 27 M1 M1 M1 24 24 32 32 K11 K11 K11 K11 F1 19 19 G6_L17A E9_L17A 34
+IOL17B I/O 3 Comp_of_IOL17A True none G6 M2 M2 25 25 33 33 24 24 M2 M2 M2 25 25 33 33 J10 J10 J10 J10 F2 18 18 G9_L17B 31
+IOL18A I/O 3 True_of_IOL18B none none 34 34 34 34 J11 J11 J11 J11 20 20 G8 35
+IOL18B I/O 3 Comp_of_IOL18A none none L3 L3 35 35 L3 L3 L3 35 35
+IOL19A I/O 3 True_of_IOL19B none none 32
+IOL19B I/O 3 Comp_of_IOL19A none none 33
+IOL4A/LPLL_T_fb I/O 5 LPLL_T_fb True_of_IOL4B True x16 B5 B1 B1 1 1 15 16 B1 B1 B1 1 1 C9 C9 C9 C9 3 3 C10 1
+IOL4B/LPLL_C_fb I/O 5 LPLL_C_fb Comp_of_IOL4A True none B6 B2 B2 2 2 14 17 B2 B2 B2 2 2 E8 E8 E8 E8 5 5 C9 2
+IOL5A/LPLL_T_in I/O 5 LPLL_T_in True_of_IOL5B none none C1 C1 1 1 3 3 16 C1 C1 C1 1 1 3 3 B10 B10 B10 B10 3
+IOL5B/LPLL_C_in I/O 5 LPLL_C_in Comp_of_IOL5A none none C3 C3 2 2 4 4 17 C3 C3 C3 2 2 4 4 B11 B11 B11 B11 4
+IOL6A/GCLKT_7 I/O 5 GCLKT_7 True_of_IOL6B True x16 D5 C2 C2 3 3 5 5 18 18 C2 C2 C2 3 3 5 5 C10 C10 C10 C10 6 6 E6 D10 5
+IOL6B/GCLKC_7 I/O 5 GCLKC_7 Comp_of_IOL6A True none D6 D1 D1 4 4 6 6 19 19 D1 D1 D1 4 4 6 6 C11 C11 C11 C11 7 7 D9 6
+IOL7A I/O 5 True_of_IOL7B none none E1 E1 7 7 9 9 E1 E1 E1 7 7 9 9 D9 D9 D9 D9 9
+IOL7B I/O 5 Comp_of_IOL7A none none E2 E2 8 8 10 10 E2 E2 E2 8 8 10 10 E9 E9 E9 E9 10
+IOL8A I/O 5 True_of_IOL8B True x16 C5 E3 E3 9 9 11 11 E3 E3 E3 9 9 11 11 D10 D10 D10 D10 8 8 E6_L8A D9_L8A 11
+IOL8B I/O 5 Comp_of_IOL8A True none C6 F2 F2 10 10 12 12 F2 F2 F2 10 10 12 12 D11 D11 D11 D11 9 9 E10 12
+IOL9A I/O 4 True_of_IOL9B none none F1 F1 13 13 F1 F1 F1 13 13 13
+IOL9B I/O 4 Comp_of_IOL9A none none F3 F3 14 14 F3 F3 F3 14 14 14
+IOR11A/GCLKT_2 I/O 1 GCLKT_2 True_of_IOR11B True none G13 G13 63 63 92 92 41 K13 G13 G13 63 63 92 92 F2 F2 F2 F2 E7 21 21 E3 21 21 G3 94
+IOR11B/GCLKC_2 I/O 1 GCLKC_2 Comp_of_IOR11A True none H12 H12 62 62 91 91 40 K14 H12 H12 62 62 91 91 F1 F1 F1 F1 E6 20 20 F3 20 20 F3 93
+IOR12A I/O 1 True_of_IOR12B none none F13 F13 F13 F13 F7 92
+IOR12B I/O 1 Comp_of_IOR12A none none F14 F14 F14 F14 F6 91
+IOR13A I/O 1 True_of_IOR13B True none G12 G12 61 61 89 89 38 L14 G12 G12 61 61 89 89 G1 G1 G1 G1 H1 89
+IOR13B I/O 1 Comp_of_IOR13A True none G14 G14 87 87 39 M13 G14 G14 87 87 G2 G2 G2 G2 H2 87
+IOR14A I/O 1 True_of_IOR14B none none J12 J12 60 60 86 86 J12 J12 60 60 86 86 G3 G3 G3 G3 H3 86
+IOR14B I/O 1 Comp_of_IOR14A none none J14 J14 59 59 85 85 J14 J14 59 59 85 85 G4 G4 G4 G4 85
+Note!
+[1] UV version
+[2] LV version
+[3] The pin is internally grounded.
+[4] The pin is internally short-circuited to VCCIO.
+[5] The IOT14A/IOT14B pin in QN32/CS42/QN48/QN48H/LQ100/LQ144/MG132/MG121/LQ144F package does not support SDA/SCL configuration function.
+[6] The package is in the EOL stage.
+© 2025 GOWINSEMI UG171-1.8.1E 7(16)
+
+--- page 8 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Pin List
+Pin Name Function BANK Configuration
+Function Differential Pair LVDS X16 CS42[2] MG132X[1] MG132X[2] LQ100X[1] LQ100X[2] LQ144X[1] LQ144X[2] QN48 QN48H[2] MG132H[2] MG132[1] MG132[2] LQ100[1] LQ100[2] LQ144[1] LQ144[2] MG121X[1] MG121X[2] MG121[1] MG121[2] MG49 QN32X[1] QN32X[2] QN88[1] QN88[2] CS42H[2] QN32[1] QN32[2] CS100H[2] LQ144F[2][6]
+Note!
+[1] UV version
+[2] LV version
+[3] The pin is internally grounded.
+[4] The pin is internally short-circuited to VCCIO.
+[5] The IOT14A/IOT14B pin in QN32/CS42/QN48/QN48H/LQ100/LQ144/MG132/MG121/LQ144F package does not support SDA/SCL configuration function.
+[6] The package is in the EOL stage.
+IOR15A I/O 1 True_of_IOR15B True none J13 J13 84 84 M12 J13 J13 84 84 H1 H1 H1 H1 G6 J1 84
+IOR15B I/O 1 Comp_of_IOR15A True none K12 K12 83 83 M14 K12 K12 83 83 H2 H2 H2 H2 G7 J2 83
+IOR16A I/O 1 True_of_IOR16B none none K13 K13 58 58 82 82 K13 K13 58 58 82 82 H3 H3 H3 H3 82
+IOR16B I/O 1 Comp_of_IOR16A none none K14 K14 57 57 81 81 K14 K14 57 57 81 81 H4 H4 H4 H4 81
+IOR17A I/O 1 True_of_IOR17B True none L14 L14 78 78 N13 L14 L14 78 78 J2 J2 J2 J2 G2 K1 78
+IOR17B I/O 1 Comp_of_IOR17A True none M13 M13 77 77 N14 M13 M13 77 77 J3 J3 J3 J3 G1 K2 77
+IOR18A I/O 1 True_of_IOR18B none none M12 M12 54 54 76 76 M12 M12 54 54 76 76 76
+IOR18B I/O 1 Comp_of_IOR18A none none M14 M14 53 53 75 75 M14 M14 53 53 75 75 75
+IOR19A I/O 1 True_of_IOR19B none none N13 N13 52 52 74 74 N13 N13 52 52 74 74 J1 J1 J1 J1 74
+IOR19B I/O 1 Comp_of_IOR19A none none N14 N14 51 51 73 73 N14 N14 51 51 73 73 K1 K1 K1 K1 73
+IOR1A I/O 1 True_of_IOR1B True none B14 B14 107 107 47 B14 B14 B14 107 107 C2 C2 C2 C2 A2 A1 107
+IOR1B I/O 1 Comp_of_IOR1A True none C13 C13 106 106 46 C13 C13 C13 106 106 D3 D3 D3 D3 A1 A2 106
+IOR2A I/O 1 True_of_IOR2B none none 75 75 105 105 75 75 105 105 B1 B1 B1 B1 105
+IOR2B I/O 1 Comp_of_IOR2A none none 74 74 104 104 74 74 104 104 C1 C1 C1 C1 104
+IOR3A/D2 I/O 1 D2 True_of_IOR3B True none C14 C14 71 71 100 100 45 C14 C14 C14 71 71 100 100 D2 D2 D2 D2 E5 63 63 B1 103
+IOR3B/D3 I/O 1 D3 Comp_of_IOR3A True none D12 D12 70 70 99 99 44 D12 D12 D12 70 70 99 99 D1 D1 D1 D1 E4 B2
+IOR4A/D0 I/O 1 D0 True_of_IOR4B none none 69 69 98 98 69 69 98 98 E4 E4 E4 E4 C7 100
+IOR4B/D1 I/O 1 D1 Comp_of_IOR4A none none 68 68 97 97 68 68 97 97 E3 E3 E3 E3 C6 99
+IOR5A/MI/D7 I/O 1 MI/D7 True_of_IOR5B True none E12 E12 67 67 96 96 43 E12 E12 E12 67 67 96 96 E2 E2 E2 E2 62 62 C3 98
+IOR5B/MO/D6 I/O 1 MO/D6 Comp_of_IOR5A True none E14 E14 66 66 95 95 42 E14 E14 E14 66 66 95 95 E1 E1 E1 E1 61 61 D4 97
+IOR6A/MCS_N/D5 I/O 1 MCS_N/D5 True_of_IOR6B none none E13 E13 65 65 94 94 E13 E13 E13 65 65 94 94 F3 F3 F3 F3 D7 60 60 D3 96
+IOR6B/MCLK/D4 I/O 1 MCLK/D4 Comp_of_IOR6A none none F12 F12 64 64 93 93 F12 F12 F12 64 64 93 93 F4 F4 F4 F4 D6 59 59 E3 95
+IOT11A/GCLKT_0 I/O 0 GCLKT_0 True_of_IOT11B True x16 A7 A7 88 88 128 128 6 8 A7 A7 A7 88 88 128 128 B6 B6 B6 B6 77 77 A5 D7 128
+IOT11B/GCLKC_0 I/O 0 GCLKC_0 Comp_of_IOT11A True none B7 B7 87 87 127 127 7 9 B7 B7 B7 87 87 127 127 A6 A6 A6 A6 78 78 B6 127
+IOT12A I/O 0 True_of_IOT12B none none 89 89 129 129 89 89 129 129 C7 129
+IOT12B I/O 0 Comp_of_IOT12A none none
+IOT13A I/O 0 True_of_IOT13B True x16 B3 A10 A10 84 84 122 122 5 A10 A10 A10 84 84 122 122 A4 A4 A4 A4 A5 75 75 A5_T13A A6 122
+IOT13B I/O 0 Comp_of_IOT13A True none A3 C11 C11 83 83 121 121 4 C11 C11 C11 83 83 121 121 B4 B4 B4 B4 B5 73 73 A4 121
+IOT14A/GCLKT_1/SCL[5] I/O 0 GCLKT_1/SCL[5
+] True_of_IOT14B none none C8 C8 86 86 126 126 5 7 C8 C8 C8 86 86 126 126 A5 A5 A5 A5 A4 28 28 76 76 B5 28 28 A5 126
+IOT14B/GCLKC_1/SDA[5] I/O 0 GCLKC_1/SDA[
+5] Comp_of_IOT14A none none B8 B8 85 85 125 125 4 6 B8 B8 B8 85 85 125 125 B5 B5 B5 B5 B4 27 27 74 74 A3 27 27 B5 125
+IOT15A I/O 0 True_of_IOT15B True x16 A11 A11 117 117 A11 A11 A11 117 117 A3 A3 A3 A3 A6 70 70 A4 B4 117
+IOT15B I/O 0 Comp_of_IOT15A True none B12 B12 115 115 B12 B12 B12 115 115 B3 B3 B3 B3 B6 69 69 A6_T15B 115
+IOT16A/JTAGSEL_N I/O 0 JTAGSEL_N True_of_IOT16B none none A2 B9 B9 82 82 120 120 3 3 B9 B9 B9 82 82 120 120 C5 C5 C5 C5 26 26 72 72 26 26 C6 120
+IOT16B/RECONFIG_N I/O 0 RECONFIG_N Comp_of_IOT16A none none C10 C10 81 81 119 119 48 48 C10 C10 C10 81 81 119 119 C4 C4 C4 C4 25 25 25 25 D5 119
+IOT17A I/O 0 True_of_IOT17B True x16 C12 C12 78 78 114 114 C12 C12 C12 78 78 114 114 A2 A2 A2 A2 A7 68 68 A4_T17A A4_T17A 114
+IOT17B I/O 0 Comp_of_IOT17A True none A12 A12 113 113 A12 A12 A12 113 113 B2 B2 B2 B2 B7 67 67 B4_T17B 113
+IOT18A/READY I/O 0 READY True_of_IOT18B none none B13 B13 77 77 110 110 B13 B13 B13 77 77 110 110 C3 C3 C3 C3 A3 110
+IOT18B/DONE I/O 0 DONE Comp_of_IOT18A none none A13 A13 76 76 109 109 A13 A13 A13 76 76 109 109 D4 D4 D4 D4 23 23 23 23 B3 109
+IOT19A I/O 0 True_of_IOT19B none none 112 112 112 112 C5 112
+IOT19B I/O 0 Comp_of_IOT19A none none 111 111 111 111 C4 111
+IOT2A/MODE0 I/O 0 MODE0 True_of_IOT2B none none GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] 13 14 C4 GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] 88 88 GND[3] GND[3] GND[3] A10 GND[3]
+IOT2B/MODE1 I/O 0 MODE1 Comp_of_IOT2A none none GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] 87 87 GND[3] GND[3] GND[3] GND[3] GND[3]
+IOT3A/MODE2 I/O 0 MODE2 True_of_IOT3B none none GND[3] VCCIO[4] VCCIO[4] VCCIO[4] VCCIO[4] VCCIO[4] VCCIO[4] GND[3] GND[3] A3 GND[3] GND[3] GND[3] GND[3] GND[3] GND[3] VCCIO[4] VCCIO[4] GND[3] GND[3] VCCIO[4] VCCIO[4] VCCIO[4] 84 84 VCCIO[4] GND[3] GND[3] B10 GND[3]
+IOT4A I/O 0 True_of_IOT4B True x16 A2 A2 99 99 143 143 A2 A2 A2 99 99 143 143 A10 A10 A10 A10 A6 143
+IOT4B I/O 0 Comp_of_IOT4A True none B3 B3 98 98 142 142 B3 B3 B3 98 98 142 142 B9 B9 B9 B9 142
+IOT5A I/O 0 True_of_IOT5B none none A3 A3 141 141 A3 A3 141 141 C8 C8 C8 C8 141
+IOT5B I/O 0 Comp_of_IOT5A none none C4 C4 140 140 C4 C4 140 140 140
+IOT6A I/O 0 True_of_IOT6B True x16 B5 B5 97 97 139 139 B5 B5 B5 97 97 139 139 A9 A9 A9 A9 A6_T6A A9 139
+IOT6B I/O 0 Comp_of_IOT6A True none C6 C6 96 96 138 138 C6 C6 C6 96 96 138 138 B8 B8 B8 B8 B9 138
+IOT7A/TDO I/O 0 TDO True_of_IOT7B none none A6 A4 A4 95 95 137 137 11 15 A4 A4 A4 95 95 137 137 D7 D7 D7 D7 A1 1 1 86 86 C6 1 1 A8 137
+IOT7B/TDI I/O 0 TDI Comp_of_IOT7A none none A5 B4 B4 94 94 136 136 10 13 B4 B4 B4 94 94 136 136 A8 A8 A8 A8 B1 32 32 85 85 B6 32 32 B8 136
+IOT8A I/O 0 True_of_IOT8B True x16 C9 C9 133 133 C9 C9 C9 133 133 A7 A7 A7 A7 A3 83 83 C8 133
+IOT8B I/O 0 Comp_of_IOT8A True none A9 A9 132 132 A9 A9 A9 132 132 B7 B7 B7 B7 B3 81 81 D8 132
+IOT9A/TCK I/O 0 TCK True_of_IOT9B none none A4 B6 B6 91 91 131 131 9 11 B6 B6 B6 91 91 131 131 C7 C7 C7 C7 A2 30 30 80 80 C5 30 30 A7 131
+IOT9B/TMS I/O 0 TMS Comp_of_IOT9A none none B4 A6 A6 90 90 130 130 8 10 A6 A6 A6 90 90 130 130 C6 C6 C6 C6 B2 29 29 79 79 D6 29 29 B7 130
+CKN DIO 6 Comp_of_CKP none none D1 42 G12 52 52 D1 E2
+CKP DIO 6 True_of_CKN none none D2 43 H12 53 53 D2 E1
+RX0N DIO 6 Comp_of_RX0P none none F1 38 J12 48 48 F1 G2
+RX0P DIO 6 True_of_RX0N none none F2 39 K12 49 49 F2 G1
+RX1N DIO 6 Comp_of_RX1P none none E1 40 J14 50 50 E1 F2
+RX1P DIO 6 True_of_RX1N none none E2 41 J13 51 51 E2 F1
+RX2N DIO 6 Comp_of_RX2P none none C1 44 G14 54 54 C1 D2
+RX2P DIO 6 True_of_RX2N none none C2 45 G13 55 55 C2 D1
+RX3N DIO 6 Comp_of_RX3P none none B1 46 F14 56 56 B1 C2
+RX3P DIO 6 True_of_RX3N none none B2 47 F13 57 57 B2 C1
+VCC Power N/A D4 A1 100 144 12 A1 A1 100 144 F7 F7 C3 1 1 D3 E5 72
+VCC Power N/A A14 50 36 A14 A14 50 36 G7 G7 22 22 108
+VCC Power N/A N1 72 N1 N1 72 D5 D5 45 45 36
+VCC Power N/A P14 108 P14 P14 108 E5 E5 66 66 144
+VCC/VCCX Power N/A A1 100 144 A1 100 144 F7 F7
+VCC/VCCX Power N/A A14 50 36 A14 50 36 G7 G7
+© 2025 GOWINSEMI UG171-1.8.1E 8(16)
+
+--- page 9 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Pin List
+Pin Name Function BANK Configuration
+Function Differential Pair LVDS X16 CS42[2] MG132X[1] MG132X[2] LQ100X[1] LQ100X[2] LQ144X[1] LQ144X[2] QN48 QN48H[2] MG132H[2] MG132[1] MG132[2] LQ100[1] LQ100[2] LQ144[1] LQ144[2] MG121X[1] MG121X[2] MG121[1] MG121[2] MG49 QN32X[1] QN32X[2] QN88[1] QN88[2] CS42H[2] QN32[1] QN32[2] CS100H[2] LQ144F[2][6]
+Note!
+[1] UV version
+[2] LV version
+[3] The pin is internally grounded.
+[4] The pin is internally short-circuited to VCCIO.
+[5] The IOT14A/IOT14B pin in QN32/CS42/QN48/QN48H/LQ100/LQ144/MG132/MG121/LQ144F package does not support SDA/SCL configuration function.
+[6] The package is in the EOL stage.
+VCC/VCCX Power N/A N1 72 N1 72 D5 D5
+VCC/VCCX Power N/A P14 108 P14 108 E5 E5
+VCC/VCCIO1 Power N/A 37
+VCC/VCCIO4/VCCIO5 Power N/A 18 18
+VCC/VCCIO4/VCCIO5 Power N/A 2 2
+VCC/VCCIO4/VCCIO5/V
+CCX Power N/A 18 18
+VCC/VCCIO4/VCCIO5/V
+CCX Power N/A 2 2
+VCCD/VCCIO1/VCCIOD Power N/A D3
+VCCD/VCCIOD Power N/A 1 C7 58 58 C3 F4
+VCCIO0 Power N/A A8 A8 80 80 118 118 1 12 A8 A8 A8 80 80 118 118 D6 D6 D6 D6 C5 24 71 71 B4 24 D6 118
+VCCIO0 Power N/A B10 B10 93 93 123 123 B10 B10 B10 93 93 123 123 31 82 82 31 135
+VCCIO0 Power N/A C5 C5 135 135 C5 C5 C5 135 135 123
+VCCIO0/VCCIO2 Power N/A A1
+VCCIO0/VCCX Power N/A 24 24
+VCCIO0/VCCX Power N/A 31 31
+VCCIO1 Power N/A D14 55 79 37 D14 D14 55 79 H5 H5 D5 19 19 65 65 B3 19 19 E4
+VCCIO1 Power N/A H14 73 88 L12 H14 73 88
+VCCIO1 Power N/A L12 102 L12 102
+VCCIO1/VCCIO4/VCCIO
+5 Power N/A
+VCCIO1/VCCX Power N/A D14 55 79 D14 55 79 H5 H5 79
+VCCIO1/VCCX Power N/A H14 73 88 H14 73 88 88
+VCCIO1/VCCX Power N/A L12 102 L12 102 102
+VCCIO2 Power N/A M6 M6 26 26 37 37 M6 M6 M6 26 26 37 37 H6 H6 H6 H6 7 7 23 23 F5 7 7 G6 51
+VCCIO2 Power N/A N11 N11 46 46 51 51 N11 N11 N11 46 46 51 51 15 15 39 39 15 15 66
+VCCIO2 Power N/A P1 P1 66 66 P1 P1 P1 66 66 37
+VCCIO2/VCCX Power N/A 36 36
+VCCIO2/VCCIO3/VCCIO
+4/VCCIO5 Power N/A D3
+VCCIO3 Power N/A L1 L1 23 23 30 30 L1 L1 L1 23 23 30 30 H8 H8 H8 H8 6 6 17 17 6 6 G7 30
+VCCIO3/VCCIO4/VCCIO
+5 Power N/A C4 25 25 C4
+VCCIO4 Power N/A G1 G1 11 11 16 16 G1 G1 G1 11 11 16 16 F8 F8 F8 F8 12 12 F7 16
+VCCIO5 Power N/A D3 D3 5 5 7 7 D3 D3 D3 5 5 7 7 D8 D8 D8 D8 4 4 E7 7
+VCCX Power N/A E3 H14 E3 47 47 D5 F5
+VCCX Power N/A 64 64 F4
+VSS Ground N/A E4 A5 A5 2 2 A5 A5 A5 A1 A1 A1 A1 D4 3 3 2 2 D4 3 3 E6 18
+VSS Ground N/A C3 B11 B11 6 6 8 8 26 26 B11 B11 B11 6 6 8 8 A11 A11 A11 A11 C4 21 21 E4 F6 29
+VSS Ground N/A D2 D2 22 22 18 18 D2 D2 D2 22 22 18 18 E6 E6 E6 E6 24 24 E5 46
+VSS Ground N/A D13 D13 33 33 29 29 D13 D13 D13 33 33 29 29 E7 E7 E7 E7 43 43 53
+VSS Ground N/A G2 G2 44 44 46 46 G2 G2 G2 44 44 46 46 F5 F5 F5 F5 46 46 64
+VSS Ground N/A H13 H13 56 56 53 53 H13 H13 H13 56 56 53 53 F6 F6 F6 F6 80
+VSS Ground N/A L2 L2 72 72 64 64 L2 L2 L2 72 72 64 64 G5 G5 G5 G5 90
+VSS Ground N/A L13 L13 79 79 80 80 L13 L13 L13 79 79 80 80 G6 G6 G6 G6 101
+VSS Ground N/A P5 P5 92 92 90 90 P5 P5 P5 92 92 90 90 L1 L1 L1 L1 116
+VSS Ground N/A P10 P10 101 101 P10 P10 P10 101 101 L11 L11 L11 L11 124
+VSS Ground N/A 116 116 116 116 134
+VSS Ground N/A 124 124 124 124 8
+VSS Ground N/A 134 134 134 134
+NC N/A N/A C7 C7 103 103 C7 C7 103 103 22 22 22 22
+NC N/A N/A 31 31 31 31
+© 2025 GOWINSEMI UG171-1.8.1E 9(16)
+
+--- page 10 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+True LVDS
+Pin Name Function BANK Configuration
+Function Differential Pair LVDS X16 CS42[2] MG132X[1] MG132X[2] LQ100X[1] LQ100X[2] LQ144X[1] LQ144X[2] QN48 QN48H[2] MG132H MG132[1] MG132[2] LQ100[1] LQ100[2] LQ144[1] LQ144[2] MG121X[1] MG121X[2] MG121[1] MG121[2] MG49 QN32X[1] QN32X[2] QN88[1] QN88[2] CS42H[2] QN32[1] QN32[2] CS100H[2] LQ144F[2][3]
+IOL4A/LPLL_T_fb I/O 5 LPLL_T_fb True_of_IOL4B True x16 B5 B1 B1 1 1 15 16 B1 B1 B1 1 1 C9 C9 C9 C9 3 3 C10 1
+IOL4B/LPLL_C_fb I/O 5 LPLL_C_fb Comp_of_IOL4A True none B6 B2 B2 2 2 14 17 B2 B2 B2 2 2 E8 E8 E8 E8 5 5 C9 2
+IOL6A/GCLKT_7 I/O 5 GCLKT_7 True_of_IOL6B True x16 D5 C2 C2 3 3 5 5 18 18 C2 C2 C2 3 3 5 5 C10 C10 C10 C10 6 6 D10 5
+IOL6B/GCLKC_7 I/O 5 GCLKC_7 Comp_of_IOL6A True none D6 D1 D1 4 4 6 6 19 19 D1 D1 D1 4 4 6 6 C11 C11 C11 C11 7 7 D9 6
+IOL8A I/O 5 True_of_IOL8B True x16 C5 E3 E3 9 9 11 11 E3 E3 E3 9 9 11 11 D10 D10 D10 D10 8 8 D9_L8A 11
+IOL8B I/O 5 Comp_of_IOL8A True none C6 F2 F2 10 10 12 12 F2 F2 F2 10 10 12 12 D11 D11 D11 D11 9 9 E10 12
+IOL11A I/O 4 True_of_IOL11B True x16 H1 H1 15 15 20 20 H1 H1 H1 15 15 E10 E10 E10 E10 10 10 E10_L11A 15
+IOL11B I/O 4 Comp_of_IOL11A True none H3 H3 17 17 21 21 H3 H3 H3 17 17 E11 E11 E11 E11 11 11 D10_L11B 17
+IOL13A I/O 4 True_of_IOL13B True x16 E5 J1 J1 14 14 21 21 J1 J1 J1 14 14 21 21 G11 G11 G11 G11 D1 14 14 G9 21
+IOL13B I/O 4 Comp_of_IOL13A True none E6 J2 J2 15 15 22 22 J2 J2 J2 15 15 22 22 G10 G10 G10 G10 D2 13 13 G10 22
+IOL15A I/O 3 True_of_IOL15B True x16 F5 J3 J3 18 18 25 25 23 23 J3 J3 J3 18 18 25 25 G9 G9 G9 G9 16 16 G10_L15A 25
+IOL15B I/O 3 Comp_of_IOL15A True none F6 K2 K2 19 19 26 26 22 22 K2 K2 K2 19 19 26 26 G8 G8 G8 G8 15 15 E9 26
+IOL17A I/O 3 True_of_IOL17B True x16 G5 M1 M1 24 24 32 32 27 27 M1 M1 M1 24 24 32 32 K11 K11 K11 K11 F1 19 19 E9_L17A 34
+IOL17B I/O 3 Comp_of_IOL17A True none G6 M2 M2 25 25 33 33 24 24 M2 M2 M2 25 25 33 33 J10 J10 J10 J10 F2 18 18 G9_L17B 31
+IOB11A I/O 2 True_of_IOB11B True x16 P8 P8 40 40 57 57 P8 P8 P8 40 40 57 57 K8 K8 K8 K8 K5 57
+IOB11B I/O 2 Comp_of_IOB11A True none M8 M8 41 41 58 58 M8 M8 M8 41 41 58 58 L8 L8 L8 L8 J5 58
+IOB13A I/O 2 True_of_IOB13B True x16 M9 M9 61 61 33 33 M9 M9 M9 61 61 H9 H9 H9 H9 G5 38 38 H5 61
+IOB13B I/O 2 Comp_of_IOB13A True none N10 N10 62 62 32 32 N10 N10 N10 62 62 J9 J9 J9 J9 F5 37 37 G5 62
+IOB15A I/O 2 True_of_IOB15B True x16 M10 M10 65 65 M10 M10 M10 65 65 K9 K9 K9 K9 K4 65
+IOB15B I/O 2 Comp_of_IOB15A True none P11 P11 67 67 P11 P11 P11 67 67 L9 L9 L9 L9 J4 67
+IOB17A I/O 2 True_of_IOB17B True x16 M11 M11 M11 M11 M11 K10 K10 K10 K10 H4
+IOB17B I/O 2 Comp_of_IOB17A True none P12 P12 P12 P12 P12 L10 L10 L10 L10 G4
+IOB2A I/O 2 True_of_IOB2B True x16 P2 P2 38 38 P2 P2 P2 38 38 L3 L3 L3 L3 26 26 K10 38
+IOB2B I/O 2 Comp_of_IOB2A True none N2 N2 39 39 N2 N2 N2 39 39 K3 K3 K3 K3 25 25 J10 39
+IOB4A I/O 2 True_of_IOB4B True x16 N3 N3 29 29 42 42 N3 N3 N3 29 29 42 42 J5 J5 J5 J5 G1 42
+IOB4B I/O 2 Comp_of_IOB4A True none P4 P4 30 30 43 43 P4 P4 P4 30 30 43 43 J4 J4 J4 J4 G2 H8 43
+IOB6A I/O 2 True_of_IOB6B True x16 N5 N5 47 47 N5 N5 N5 47 47 L5 L5 L5 L5 32 32 K8 47
+IOB6B I/O 2 Comp_of_IOB6A True none M5 M5 48 48 M5 M5 M5 48 48 K5 K5 K5 K5 31 31 J8 48
+IOB8A I/O 2 True_of_IOB8B True x16 P7 P7 36 36 52 52 P7 P7 P7 36 36 52 52 35 35 H7 52
+IOB8B I/O 2 Comp_of_IOB8A True none N7 N7 37 37 54 54 N7 N7 N7 37 37 54 54 36 36 H6 54
+IOR11A/GCLKT_2 I/O 1 GCLKT_2 True_of_IOR11B True none G13 G13 63 63 92 92 41 K13 G13 G13 63 63 92 92 F2 F2 F2 F2 E7 21 21 E3 21 21 G3 94
+IOR11B/GCLKC_2 I/O 1 GCLKC_2 Comp_of_IOR11A True none H12 H12 62 62 91 91 40 K14 H12 H12 62 62 91 91 F1 F1 F1 F1 E6 20 20 F3 20 20 F3 93
+IOR13A I/O 1 True_of_IOR13B True none G12 G12 61 61 89 89 38 L14 G12 G12 61 61 89 89 G1 G1 G1 G1 H1 89
+IOR13B I/O 1 Comp_of_IOR13A True none G14 G14 87 87 39 M13 G14 G14 87 87 G2 G2 G2 G2 H2 87
+IOR15A I/O 1 True_of_IOR15B True none J13 J13 84 84 M12 J13 J13 84 84 H1 H1 H1 H1 G6 J1 84
+IOR15B I/O 1 Comp_of_IOR15A True none K12 K12 83 83 M14 K12 K12 83 83 H2 H2 H2 H2 G7 J2 83
+IOR17A I/O 1 True_of_IOR17B True none L14 L14 78 78 N13 L14 L14 78 78 J2 J2 J2 J2 G2 K1 78
+IOR17B I/O 1 Comp_of_IOR17A True none M13 M13 77 77 N14 M13 M13 77 77 J3 J3 J3 J3 G1 K2 77
+IOR1A I/O 1 True_of_IOR1B True none B14 B14 107 107 47 B14 B14 B14 107 107 C2 C2 C2 C2 A2 A1 107
+IOR1B I/O 1 Comp_of_IOR1A True none C13 C13 106 106 46 C13 C13 C13 106 106 D3 D3 D3 D3 A1 A2 106
+IOR3A/D2 I/O 1 D2 True_of_IOR3B True none C14 C14 71 71 100 100 45 C14 C14 C14 71 71 100 100 D2 D2 D2 D2 E5 B1 103
+IOR3B/D3 I/O 1 D3 Comp_of_IOR3A True none D12 D12 70 70 99 99 44 D12 D12 D12 70 70 99 99 D1 D1 D1 D1 E4 B2
+IOR5A/MI/D7 I/O 1 MI/D7 True_of_IOR5B True none E12 E12 67 67 96 96 43 E12 E12 E12 67 67 96 96 E2 E2 E2 E2 62 62 C3 98
+IOR5B/MO/D6 I/O 1 MO/D6 Comp_of_IOR5A True none E14 E14 66 66 95 95 42 E14 E14 E14 66 66 95 95 E1 E1 E1 E1 61 61 D4 97
+IOT11A/GCLKT_0 I/O 0 GCLKT_0 True_of_IOT11B True x16 A7 A7 88 88 128 128 6 8 A7 A7 A7 88 88 128 128 B6 B6 B6 B6 77 77 D7 128
+IOT11B/GCLKC_0 I/O 0 GCLKC_0 Comp_of_IOT11A True none B7 B7 87 87 127 127 7 9 B7 B7 B7 87 87 127 127 A6 A6 A6 A6 78 78 B6 127
+IOT13A I/O 0 True_of_IOT13B True x16 B3 A10 A10 84 84 122 122 5 A10 A10 A10 84 84 122 122 A4 A4 A4 A4 A5 75 75 A6 122
+IOT13B I/O 0 Comp_of_IOT13A True none A3 C11 C11 83 83 121 121 4 C11 C11 C11 83 83 121 121 B4 B4 B4 B4 B5 73 73 A4 121
+IOT15A I/O 0 True_of_IOT15B True x16 A11 A11 117 117 A11 A11 A11 117 117 A3 A3 A3 A3 A6 70 70 B4 117
+IOT15B I/O 0 Comp_of_IOT15A True none B12 B12 115 115 B12 B12 B12 115 115 B3 B3 B3 B3 B6 69 69 A6_T15B 115
+IOT17A I/O 0 True_of_IOT17B True x16 C12 C12 78 78 114 114 C12 C12 C12 78 78 114 114 A2 A2 A2 A2 A7 68 68 A4_T17A 114
+IOT17B I/O 0 Comp_of_IOT17A True none A12 A12 113 113 A12 A12 A12 113 113 B2 B2 B2 B2 B7 67 67 B4_T17B 113
+IOT4A I/O 0 True_of_IOT4B True x16 A2 A2 99 99 143 143 A2 A2 A2 99 99 143 143 A10 A10 A10 A10 143
+IOT4B I/O 0 Comp_of_IOT4A True none B3 B3 98 98 142 142 B3 B3 B3 98 98 142 142 B9 B9 B9 B9 142
+IOT6A I/O 0 True_of_IOT6B True x16 B5 B5 97 97 139 139 B5 B5 B5 97 97 139 139 A9 A9 A9 A9 A9 139
+IOT6B I/O 0 Comp_of_IOT6A True none C6 C6 96 96 138 138 C6 C6 C6 96 96 138 138 B8 B8 B8 B8 B9 138
+IOT8A I/O 0 True_of_IOT8B True x16 C9 C9 133 133 C9 C9 C9 133 133 A7 A7 A7 A7 A3 83 83 C8 133
+IOT8B I/O 0 Comp_of_IOT8A True none A9 A9 132 132 A9 A9 A9 132 132 B7 B7 B7 B7 B3 81 81 D8 132
+BANK1 True LVDS Pair
+BANK0 True LVDS Pair
+Note!
+[1] UV Version
+[2] LV Version
+[3] The package is in the EOL stage.
+BANK5 True LVDS Pair
+BANK4 True LVDS Pair
+BANK3 True LVDS Pair
+BANK2 True LVDS Pair
+© 2025 GOWINSEMI UG171-1.8.1E 10(16)
+
+--- page 11 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Power
+Name Min. Max.
+VCC 1.14V 1.26V
+VCCIO0/VCCIO2 1.14V 3.6V
+VCCIO3/VCCIO4/VCCIO5 1.14V 3.6V
+VCCD/VCCIO1/VCCIOD[1] 1.14V 1.26V
+VCCX 1.71V 3.6V
+Name Min. Max.
+VCC 1.14V 1.26V
+VCCIO0, VCCIO2, VCCIO3, VCCIO4,
+VCCIO5 1.14V 3.6V
+VCCX/VCCIO1 1.71V 3.6V
+Name Min. Max.
+VCCX/VCC 1.71V 3.6V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3,
+VCCIO4, VCCIO5 1.14V 3.6V
+Name Min. Max.
+VCC 1.14V 1.26V
+VCCIO0, VCCIO2, VCCIO3, VCCIO4,
+VCCIO5 1.14V 3.6V
+VCCX/VCCIO1 1.71V 3.6V
+Note!
+VCCX should be greater than or equal to the Max. VCCIO.
+[1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power.
+[2] The package is in the EOL stage.
+Recommended Operating Conditions of CS42 Package in GW1N-2
+Description
+Core voltage
+VCCIO0 and VCCIO2 are internally short-circuited.
+Auxiliary voltage VCCX and VCCIO1 are internally short-circuited.
+Recommended Operating Conditions of LQ100X/LQ100 Package in GW1N-2 (LV Version)
+Recommended Operating Conditions of MG132X/MG132/MG121X/MG121 Package in GW1N-2 (UV Version)
+Description
+Core voltage VCC and auxiliary voltage VCCX are internally short-circuited.
+I/O Bank voltage
+Auxiliary voltage
+Recommended Operating Conditions of MG132X/MG132/MG121X/MG121 Package in GW1N-2 (LV Version)
+Description
+Core voltage
+I/O Bank voltage
+VCCIO3, VCCIO4 and VCCIO5 are internally short-circuited.
+VCCD, VCCIO1, and VCCIOD are internally short-circuited.
+Description
+Auxiliary voltage VCCX and VCCIO1 are internally short-circuited.
+Core voltage
+I/O Bank voltage
+© 2025 GOWINSEMI UG171-1.8.1E 11(16)
+
+--- page 12 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Power
+Note!
+VCCX should be greater than or equal to the Max. VCCIO.
+[1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power.
+[2] The package is in the EOL stage.
+Name Min. Max.
+VCCX/VCC 1.71V 3.6V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3,
+VCCIO4, VCCIO5 1.14V 3.6V
+Name Min. Max.
+VCC 1.14V 1.26V
+VCCIO0, VCCIO2, VCCIO3, VCCIO4,
+VCCIO5 1.14V 3.6V
+VCCX/VCCIO1 1.71V 3.6V
+Name Min. Max.
+VCCX/VCC 1.71V 3.6V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3,
+VCCIO4, VCCIO5 1.14V 3.6V
+Name Min. Max.
+1.14V 1.26V
+1.71V 3.6V
+VCCIO0, VCCIO1 1.14V 3.6V
+VCCIO3/VCCIO4/VCCIO5 1.14V 3.6V
+VCCX/VCCIO2 1.71V 3.6V
+Core voltage VCC and auxiliary voltage VCCX are internally short-circuited.
+I/O Bank voltage
+Recommended Operating Conditions of LQ144X/LQ144 Package in GW1N-2 (UV Version)
+Description
+Description
+Core voltage
+I/O Bank voltage
+Auxiliary voltage VCCX and VCCIO1 are internally short-circuited.
+Recommended Operating Conditions of LQ144X/LQ144 Package in GW1N-2 (LV Version)
+Recommended Operating Conditions of LQ100X/LQ100 Package in GW1N-2 (UV Version)
+Description
+Core voltage VCC and auxiliary voltage VCCX are internally short-circuited.
+I/O Bank voltage
+Recommended Operating Conditions of QN48 Package in GW1N-2
+Description
+I/O Bank voltage
+Auxiliary voltage VCCX and VCCIO2 are internally short-circuited.
+Note！
+It is highly recommended that the EPAD connect to GND, but not a requirement.
+Core voltage LV version
+UV versionVCC
+I/O Bank voltage, VCCIO3, VCCIO4, and VCCIO5 are internally short-circuited.
+© 2025 GOWINSEMI UG171-1.8.1E 12(16)
+
+--- page 13 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Power
+Note!
+VCCX should be greater than or equal to the Max. VCCIO.
+[1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power.
+[2] The package is in the EOL stage.
+Name Min. Max.
+VCC/VCCIO1 1.14V 1.26V
+VCCIO0 1.14V 3.6V
+VCCIO3/VCCIO4/VCCIO5 1.14V 3.6V
+VCCX/VCCIO2 1.71V 3.6V
+VCCD/VCCIOD[1] 1.14V 1.26V
+Name Min. Max.
+VCC 1.14V 1.26V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3,
+VCCIO4, VCCIO5 1.14V 3.6V
+VCCD/VCCIOD[1] 1.14V 1.26V
+VCCX 1.71V 3.6V
+Name Min. Max.
+1.14V 1.26V
+1.71V 3.6V
+VCCIO0, VCCIO1 1.14V 3.6V
+VCCIO2/VCCIO3/VCCIO4/VCCIO5 1.14V 3.6V
+VCCX 1.71V 3.6V
+Recommended Operating Conditions of QN48H Package in GW1N-2
+Description
+Core voltage VCC and I/O Bank voltage VCCIO1 are internally short-circuited.
+Auxiliary voltage VCCX and VCCIO2 are internally short-circuited.
+I/O Bank voltage
+VCCD and VCCIOD are internally short-circuited.
+Auxiliary voltage
+Recommended Operating Conditions of MG132H Package in GW1N-2
+Description
+Core voltage
+I/O Bank voltage, VCCIO3, VCCIO4, and VCCIO5 are internally short-circuited.
+VCCD and VCCIOD are internally short-circuited.
+I/O Bank voltage
+Note！
+It is highly recommended that the EPAD connect to GND, but not a requirement.
+I/O Bank voltage
+I/O Bank voltage, VCCIO2, VCCIO3, VCCIO4, and VCCIO5 are internally short-
+Auxiliary voltage
+Recommended Operating Conditions of MG49 Package in GW1N-2
+Description
+VCC Core voltage LV version
+UV version
+© 2025 GOWINSEMI UG171-1.8.1E 13(16)
+
+--- page 14 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Power
+Note!
+VCCX should be greater than or equal to the Max. VCCIO.
+[1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power.
+[2] The package is in the EOL stage.
+Name Min. Max.
+VCCIO1, VCCIO2, VCCIO3 1.14V 3.6V
+VCC/VCCIO4/VCCIO5 1.14V 1.26V
+VCCIO0/VCCX 1.71V 3.6V
+Name Min. Max.
+VCCX 1.71V 3.6V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3 1.14V 3.6V
+VCC/VCCIO4/VCCIO5/VCCX 1.71V 3.6V
+Name Min. Max.
+1.14V 1.26V
+1.71V 3.6V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3,
+VCCIO4, VCCIO5 1.14V 3.6V
+VCCD/VCCIOD[1] 1.14V 1.26V
+VCCX 1.71V 3.6V
+Recommended Operating Conditions of QN32X Package in GW1N-2 (LV Version)
+Description
+ I/O Bank voltage
+Core voltage, I/O Bank voltage VCCIO4 and VCCIO5 are internally short-circuited.
+Auxiliary voltage VCCX and VCCIO0 are internally short-circuited.
+Recommended Operating Conditions of QN32X Package in GW1N-2 (UV Version)
+Description
+Auxiliary voltage VCCX
+I/O Bank voltage
+VCC Core voltage LV version
+UV version
+Note！
+It is highly recommended that the EPAD connect to GND, but not a requirement.
+Note！
+It is highly recommended that the EPAD connect to GND, but not a requirement.
+VCCD and VCCIOD are internally short-circuited.
+Auxiliary voltage
+Core voltage, auxiliary voltage VCCX, I/O Bank voltage VCCIO4 and VCCIO5 are
+internally short-circuited.
+Recommended Operating Conditions of QN88 Package in GW1N-2
+Description
+I/O Bank voltage
+Note！
+It is highly recommended that the EPAD connect to GND, but not a requirement.
+© 2025 GOWINSEMI UG171-1.8.1E 14(16)
+
+--- page 15 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Power
+Note!
+VCCX should be greater than or equal to the Max. VCCIO.
+[1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power.
+[2] The package is in the EOL stage.
+Name Min. Max.
+VCC 1.14V 1.26V
+VCCIO0, VCCIO1, VCCIO2 1.14V 3.6V
+VCCIO3/VCCIO4/VCCIO5 1.14V 3.6V
+VCCD/VCCIOD[1] 1.14V 1.26V
+VCCX 1.71V 3.6V
+Name Min. Max.
+VCC 1.14V 1.26V
+VCCIO0, VCCIO2, VCCIO3, VCCIO4,
+VCCIO5 1.14V 3.6V
+VCCIO1/VCCX 1.71V 3.6V
+Name Min. Max.
+VCCIO1, VCCIO2, VCCIO3 1.14V 3.6V
+VCC/VCCIO4/VCCIO5 1.14V 1.26V
+VCCIO0/VCCX 1.71V 3.6V
+Name Min. Max.
+VCCIO0, VCCIO1, VCCIO2, VCCIO3 1.14V 3.6V
+VCC/VCCIO4/VCCIO5/VCCX 1.71V 3.6V
+VCCX 1.71V 3.6V
+Core voltage
+I/O Bank voltage
+Auxiliary voltage VCCX and VCCIO are internally short-circuited.
+VCCD and VCCIOD are internally short-circuited.
+Auxiliary voltage
+Recommended Operating Conditions of CS42H Package in GW1N-2
+Description
+Core voltage
+I/O Bank voltage
+I/O Bank voltage, VCCIO3, VCCIO4, and VCCIO5 are internally short-circuited.
+Recommended Operating Conditions of LQ144F[2] Package in GW1N-2
+Description
+Recommended Operating Conditions of QN32 Package in GW1N-2 (LV Version)
+Description
+I/O Bank voltage
+Core voltage, I/O Bank voltage VCCIO4 and VCCIO5 are internally short-circuited.
+Auxiliary voltage VCCX and VCCIO0 are internally short-circuited.
+Note！
+It is highly recommended that the EPAD connect to GND, but not a requirement.
+Note！
+It is highly recommended that the EPAD connect to GND, but not a requirement.
+Recommended Operating Conditions of QN32 Package in GW1N-2 (UV Version)
+Description
+I/O Bank voltage
+Core voltage, auxiliary voltage VCCX, I/O Bank voltage VCCIO4 and VCCIO5 are
+internally short-circuited.
+Auxiliary voltage
+© 2025 GOWINSEMI UG171-1.8.1E 15(16)
+
+--- page 16 ---
+GW1N Series of FPGA Products
+GW1N-2 Pinout
+Power
+Note!
+VCCX should be greater than or equal to the Max. VCCIO.
+[1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power.
+[2] The package is in the EOL stage.
+Name Min. Max.
+VCC 1.14V 1.26V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3,
+VCCIO4, VCCIO5 1.14V 3.6V
+VCCD/VCCIOD[1] 1.14V 1.26V
+VCCX 1.71V 3.6V
+Name Min. Max.
+VCC 1.14V 1.26V
+VCCIO0, VCCIO2, VCCIO3, VCCIO4,
+VCCIO5 1.14V 3.6V
+VCCIO1/VCCX 1.71V 3.6V
+Recommended Operating Conditions of LQ144F Package in GW1N-2
+Description
+Core voltage
+I/O Bank voltage
+Auxiliary voltage VCCX and VCCIO are internally short-circuited.
+Auxiliary voltage
+Recommended Operating Conditions of CS100H Package in GW1N-2
+Description
+Core voltage
+I/O Bank voltage
+VCCD and VCCIOD are internally short-circuited.
+© 2025 GOWINSEMI UG171-1.8.1E 16(16)

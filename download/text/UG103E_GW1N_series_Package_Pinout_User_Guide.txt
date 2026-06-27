@@ -1,0 +1,3857 @@
+
+--- page 1 ---
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+GW1N series of FPGA Products 
+ Package & Pinout User Guide 
+  
+ 
+UG103-2.9.5E, 03/13/2026 
+ 
+ 
+ 
+
+
+--- page 2 ---
+ 
+ 
+Copyright © 2026 Guangdong Gowin Semiconductor Corporation. All Rights Reserved. 
+ is the trademark of Guangdong Gowin Semiconductor Corporation and is 
+registered in China, the U.S. Patent and Trademark Office, and other countries. All other 
+words and logos identified as trademarks or service marks are the property of their 
+respective holders. No part of this document may be reproduced or transmitted in any form 
+or by any means, electronic, mechanical, photocopying, recording or otherwise, without 
+the prior written consent of GOWINSEMI. 
+Disclaimer 
+GOWINSEMI assumes no liability and provides no warranty (either expressed or implied) 
+and is not responsible for any damage incurred to your hardware, software, data, or 
+property resulting from usage of the materials or intellectual property except as outlined in 
+the GOWINSEMI Terms and Conditions of Sale. GOWINSEMI may make changes to this 
+document at any time without prior notice. Anyone relying on this documentation should 
+contact GOWINSEMI for the current documentation and errata. 
+
+
+--- page 3 ---
+ 
+ 
+Revision History 
+Date Version Description 
+03/03/2016 1.05E Initial version. 
+04/16/2020 2.0E GW1N-2/GW1N-2B/GW1N-6 removed. 
+07/08/2020 2.1E  GW1N-9 MG100 added. 
+ GW1N-9 QN48F added. 
+12/31/2020 2.2E The new device of GW1N-2 added. 
+04/19/2021 2.3E The new device of GW1N-1P5 added. 
+05/20/2021 2.4E 
+ GW1N-1P5 LQ100 added; 
+ GW1N-2 MG132/LQ100/LQ144 added, and MG132 renamed to 
+MG132H, QN48M renamed to QN48H. 
+ GW1N-9 MG100T added; 
+ GW1N-1 LQ100X removed. 
+10/28/2021 2.5E  GW1N-2 MG49 and GW1N-1P5 FN48X added; 
+ GW1N-1 QN32, QN48, LQ100, and LQ144 removed. 
+01/20/2022 2.6E  GW1N-2 QN32X, QN88, and CS42H added; 
+ GW1N-1P5 FN48X removed; GW1N-1P5 QN48X added. 
+05/19/2022 2.7E  GW1N-4 UG169 package added; 
+ GW1N-2 CS42H package updated. 
+07/21/2022 2.8E 
+ GW1N-1 CS30 added; 
+ GW1N-2 QN32, CS100H, and GW1N-2 LQ144F added; 
+ The units in the package outlines unified to millimeters; 
+ Note about thickness of QN88 package added. 
+02/08/2024 2.9E 
+ “Table 2-2 GW1N Pins” in “2.3 Dedicated Pins” updated. 
+ The note of “Table 2-4 Quantity of GW1N-2 Pins” in “2.4 Pin 
+Quantity” added. 
+04/18/2024 2.9.1E “Figure 3-10 View of GW1N-2 LQ100 Pins Distribution (LV Version, 
+Top View)” in “3 View of Pin Distribution” updated. 
+04/30/2025 2.9.2E The CS81M package for GW1N-9 devices removed. 
+08/08/2025 2.9.3E 
+The recommended PCB layout diagrams of QN32, QN32X, QN48, 
+QN48H, QN48F, QN48X, QN48XF, QN60, QN88, QN88F, EQ144, 
+and EQ176 packages updated.  
+12/12/2025 2.9.4E The EOL note of LQ144F package in “Table 2-4 Quantity of GW1N-2 
+Pins” added. 
+03/13/2026 2.9.5E The PCB layouts optimized. 
+
+--- page 4 ---
+ Contents 
+ 
+UG103-2.9.5E i 
+ 
+Contents 
+Contents ................................................................................................................ i 
+List of Figures ..................................................................................................... v 
+List of Tables ...................................................................................................... ix 
+1 About This Guide ............................................................................................. 1 
+1.1 Purpose .............................................................................................................................. 1 
+1.2 Related Documents ............................................................................................................ 1 
+1.3 Abbreviations and Terminology ........................................................................................... 1 
+1.4 Support and Feedback ....................................................................................................... 2 
+2 Overview ........................................................................................................... 3 
+2.1 PB-Free Package ............................................................................................................... 3 
+2.2 Package and Max. User I/O Information ............................................................................ 3 
+2.3 Dedicated Pins .................................................................................................................... 4 
+2.4 Pin Quantity ........................................................................................................................ 5 
+2.4.1 Quantity of GW1N-1 Pins ................................................................................................ 5 
+2.4.2 Quantity of GW1N-2 Pins ................................................................................................ 6 
+2.4.3 Quantity of GW1N-1P5 Pins .......................................................................................... 10 
+2.4.4 Quantity of GW1N-4 Pins .............................................................................................. 11 
+2.4.5 Quantity of GW1N-9 Pins .............................................................................................. 12 
+2.5 Introduction to the I/O BANK ............................................................................................ 15 
+3 View of Pin Distribution ................................................................................. 16 
+3.1 View of GW1N-1 Pins Distribution .................................................................................... 16 
+3.1.1 View of CS30 Pins Distribution ...................................................................................... 16 
+3.2 View of GW1N-2 Pins Distribution .................................................................................... 17 
+3.2.1 View of CS42 Pins Distribution ...................................................................................... 17 
+3.2.2 View of CS42H Pins Distribution ................................................................................... 18 
+3.2.3 View of CS100H Pins Distribution ................................................................................. 19 
+3.2.4 View of MG132X Pins Distribution (UV Version) ........................................................... 20 
+3.2.5 View of MG132X Pins Distribution (LV Version) ............................................................ 21 
+3.2.6 View of LQ100X Pins Distribution (UV Version) ............................................................ 22 
+3.2.7 View of LQ100X Pins Distribution (LV Version) ............................................................. 23 
+
+--- page 5 ---
+ Contents 
+ 
+UG103-2.9.5E ii 
+ 
+3.2.8 View of LQ100 Pins Distribution (UV Version)............................................................... 24 
+3.2.9 View of LQ100 Pins Distribution (LV Version) ............................................................... 25 
+3.2.10 View of LQ144X Pins Distribution (UV Version) .......................................................... 26 
+3.2.11 View of LQ144X Pins Distribution (LV Version) ........................................................... 27 
+3.2.12 View of LQ144 Pins Distribution (UV Version)............................................................. 28 
+3.2.13 View of LQ144 Pins Distribution (LV Version) ............................................................. 29 
+3.2.14 View of LQ144F Pins Distribution (UV Version) .......................................................... 30 
+3.2.15 View of LQ144F Pins Distribution (LV Version) ........................................................... 31 
+3.2.16 View of QN48 Pins Distribution ................................................................................... 32 
+3.2.17 View of QN48H Pins Distribution ................................................................................. 33 
+3.2.18 View of MG132H Pins Distribution .............................................................................. 34 
+3.2.19 View of MG132 Pins Distribution (UV Version) ........................................................... 35 
+3.2.20 View of MG132 Pins Distribution (LV Version) ............................................................ 36 
+3.2.21 View of MG121 Pins Distribution (LV Version) ............................................................ 37 
+3.2.22 View of MG121 Pins Distribution (UV Version) ........................................................... 38 
+3.2.23 View of MG121X Pins Distribution (LV Version) .......................................................... 39 
+3.2.24 View of MG121X Pins Distribution (UV Version) ......................................................... 40 
+3.2.25 View of MG49 Pins Distribution ................................................................................... 41 
+3.2.26 View of QN32 Pins Distribution (LV Version) ............................................................... 42 
+3.2.27 View of QN32 Pins Distribution (UV Version) .............................................................. 43 
+3.2.28 View of QN32X Pins Distribution (LV Version) ............................................................ 44 
+3.2.29 View of QN32X Pins Distribution (UV Version) ........................................................... 45 
+3.2.30 View of QN88 Pins Distribution (LV Version) ............................................................... 46 
+3.2.31 View of QN88 Pins Distribution (UV Version) .............................................................. 47 
+3.3 View of GW1N-1P5 Pins Distribution ............................................................................... 48 
+3.3.1 View of LQ100X Pins Distribution (LV Version) ............................................................. 48 
+3.3.2 View of LQ100X Pins Distribution (UV Version) ............................................................ 49 
+3.3.3 View of LQ100 Pins Distribution (LV Version) ............................................................... 50 
+3.3.4 View of LQ100 Pins Distribution (UV Version)............................................................... 51 
+3.3.5 View of QN48X Pins Distribution (LV Version) .............................................................. 52 
+3.3.6 View of QN48X Pins Distribution (UV Version).............................................................. 53 
+3.3.7 View of QN48XF Pins Distribution (LV Version) ............................................................ 54 
+3.3.8 View of QN48XF Pins Distribution (UV Version) ........................................................... 55 
+3.4 View of GW1N-4 Pins Distribution .................................................................................... 56 
+3.4.1 View of QN32 Pins Distribution ..................................................................................... 56 
+3.4.2 View of QN48 Pins Distribution ..................................................................................... 57 
+3.4.3 View of CS72 Pins Distribution ...................................................................................... 58 
+3.4.4 View of QN88 Pins Distribution ..................................................................................... 59 
+3.4.5 View of LQ100 Pins Distribution .................................................................................... 60 
+3.4.6 View of MG132X Pins Distribution ................................................................................. 61 
+
+--- page 6 ---
+ Contents 
+ 
+UG103-2.9.5E iii 
+ 
+3.4.7 View of LQ144 Pins Distribution .................................................................................... 62 
+3.4.8 View of MG160 Pins Distribution ................................................................................... 63 
+3.4.9 View of UG169 Pins Distribution ................................................................................... 64 
+3.4.10 View of PG256 Pins Distribution .................................................................................. 65 
+3.4.11 View of PG256M Pins Distribution ............................................................................... 66 
+3.5 View of GW1N-9 Pins Distribution .................................................................................... 67 
+3.5.1 View of QN48 Pins Distribution ..................................................................................... 67 
+3.5.2 View of CM64 Pins Distribution ..................................................................................... 68 
+3.5.3 View of QN88 Pins Distribution ..................................................................................... 69 
+3.5.4 View of LQ100 Pins Distribution .................................................................................... 70 
+3.5.5 View of MG100 Pins Distribution ................................................................................... 71 
+3.5.6 View of LQ144 Pins Distribution .................................................................................... 72 
+3.5.7 View of EQ144 Pins Distribution .................................................................................... 73 
+3.5.8 View of MG160 Pins Distribution ................................................................................... 74 
+3.5.9 View of UG169 Pins Distribution ................................................................................... 75 
+3.5.10 View of LQ176 Pins Distribution .................................................................................. 76 
+3.5.11 View of EQ176 Pins Distribution .................................................................................. 77 
+3.5.12 View of MG196 Pins Distribution ................................................................................. 78 
+3.5.13 View of PG256 Pins Distribution .................................................................................. 79 
+3.5.14 View of UG256 Pins Distribution ................................................................................. 80 
+3.5.15 View of UG332 Pins Distribution ................................................................................. 81 
+3.5.16 View of QN48F Pins Distribution ................................................................................. 82 
+3.5.17 View of MG100T Pins Distribution ............................................................................... 83 
+3.5.18 View of QN60 Pins Distribution ................................................................................... 84 
+3.5.19 View of QN88F Pins Distribution ................................................................................. 85 
+4 Package Diagrams ......................................................................................... 86 
+4.1 CS30 Package Outline (2.3mm x 2.2mm, GW1N-1) ........................................................ 86 
+4.2 CS42 Package Outline (2.4mm x 2.9mm) ........................................................................ 88 
+4.3 CS42H Package Outline (2.4mm x 2.9mm) ..................................................................... 90 
+4.4 CS72 Package Outline (3.6mm x 3.3mm) ........................................................................ 92 
+4.5 CS100H Package Outline (4mm x 4mm) ......................................................................... 93 
+4.6 QN32 Package Outline (5mm x 5mm, GW1N-4) ............................................................. 95 
+4.7 QN32 Package Outline (5mm x 5mm, GW1N-2) ............................................................. 97 
+4.8 QN32X Package Outline (5mm x 5mm) ........................................................................... 99 
+4.9 QN48/QN48H Package Outline (6mm x 6mm, GW1N-2/4) ........................................... 101 
+4.10 QN48/QN48F Package Outline (6mm x 6mm, GW1N-9) ............................................. 103 
+4.11 QN48X/QN48XF Package Outline (7mm x 7mm) ........................................................ 105 
+4.12 CM64 Package Outline (4.1mm x 4.1mm) ................................................................... 106 
+4.13 QN88/QN88F Package Outline (10mm x 10mm) ......................................................... 108 
+
+--- page 7 ---
+ Contents 
+ 
+UG103-2.9.5E iv 
+ 
+4.14 LQ100/LQ100X Package Outline (14mm x 14mm) ...................................................... 110 
+4.15 LQ144/LQ144X/LQ144F Package Outline (20mm x 20mm) ........................................ 112 
+4.16 EQ144 Package Outline (20mm x 20mm) .................................................................... 114 
+4.17 LQ176 Package Outline (20mm x 20mm) .................................................................... 116 
+4.18 EQ176 Package Outline (20mm x 20mm) .................................................................... 118 
+4.19 MG49 Package Outline (3.8mm x 3.8mm) ................................................................... 120 
+4.20 MG100/MG100T Package Outline (5mm x 5mm) ........................................................ 122 
+4.21 MG121/MG121X Package Outline (6mm x 6mm) ........................................................ 124 
+4.22 MG132/MG132X/MG132H Package Outline (8mm x 8mm) ........................................ 126 
+4.23 MG160 Package Outline (8mm x 8mm) ....................................................................... 128 
+4.24 MG196 Package Outline (8mm x 8mm) ....................................................................... 130 
+4.25 PG256M Package Outline (17mm x 17mm) ................................................................. 132 
+4.26 PG256 Package Outline (17mm x 17mm) .................................................................... 134 
+4.27 UG169 Package Outline (11mm x 11mm) .................................................................... 136 
+4.28 UG256 Package Outline (14mm x 14mm).................................................................... 138 
+4.29 UG332 Package Outline (17mm x 17mm).................................................................... 140 
+4.30 QN60 Package Outline (6mm x 6mm) .......................................................................... 142 
+
+--- page 8 ---
+ List of Figures 
+ 
+UG103-2.9.5E v 
+ 
+List of Figures 
+Figure 3-1 View of GW1N-1 CS30 Pin Distribution (Top View) ......................................................... 16 
+Figure 3-2 View of GW1N-2 CS42 Pins Distribution (Top View) ........................................................ 17 
+Figure 3-3 View of GW1N-2 CS42H Pins Distribution (Top View) ..................................................... 18 
+Figure 3-4 View of GW1N-2 CS100H Pins Distribution (Top View) ................................................... 19 
+Figure 3-5 View of GW1N-2 MG132X Pins Distribution (UV Version, Top View) .............................. 20 
+Figure 3-6 View of GW1N-2 MG132X Pins Distribution (LV Version, Top View) ............................... 21 
+Figure 3-7 View of GW1N-2 LQ100X Pins Distribution (UV Version, Top View) ............................... 22 
+Figure 3-8 View of GW1N-2 LQ100X Pins Distribution (LV Version, Top View) ................................ 23 
+Figure 3-9 View of GW1N-2 LQ100 Pins Distribution (UV Version, Top View) .................................. 24 
+Figure 3-10 View of GW1N-2 LQ100 Pins Distribution (LV Version, Top View)................................. 25 
+Figure 3-11 View of GW1N-2 LQ144X Pins Distribution (UV Version, Top View) ............................. 26 
+Figure 3-12 View of GW1N-2 LQ144X Pins Distribution (LV Version, Top View) .............................. 27 
+Figure 3-13 View of GW1N-2 LQ144 Pins Distribution (UV Version, Top View) ................................ 28 
+Figure 3-14 View of GW1N-2 LQ144 Pins Distribution (LV Version, Top View)................................. 29 
+Figure 3-15 View of GW1N-2 LQ144F Pins Distribution (UV Version, Top View) ............................. 30 
+Figure 3-16 View of GW1N-2 LQ144F Pins Distribution (LV Version, Top View) .............................. 31 
+Figure 3-17 View of GW1N-2 QN48 Pins Distribution (Top View) ..................................................... 32 
+Figure 3-18 View of GW1N-2 QN48H Pins Distribution (Top View)................................................... 33 
+Figure 3-19 View of GW1N-2 MG132H Pins Distribution (Top View) ................................................ 34 
+Figure 3-20 View of GW1N-2 MG132 Pins Distribution (UV Version, Top View) ............................... 35 
+Figure 3-21 View of GW1N-2 MG132 Pins Distribution (LV Version, Top View)................................ 36 
+Figure 3-22 View of GW1N-2 MG121 Pins Distribution (LV Version, Top View)................................ 37 
+Figure 3-23 View of GW1N-2 MG121 Pins Distribution (UV Version, Top View) ............................... 38 
+Figure 3-24 View of GW1N-2 MG121X Pins Distribution (LV Version, Top View) ............................. 39 
+Figure 3-25 View of GW1N-2 MG121X Pins Distribution (UV Version, Top View) ............................ 40 
+Figure 3-26 View of GW1N-2 MG49 Pins Distribution (Top View) ..................................................... 41 
+Figure 3-27 View of GW1N-2 QN32 Pins Distribution (LV Version, Top View) .................................. 42 
+Figure 3-28 View of GW1N-2 QN32 Pins Distribution (UV Version, Top View) ................................. 43 
+Figure 3-29 View of GW1N-2 QN32X Pins Distribution (LV Version, Top View)................................ 44 
+Figure 3-30 View of GW1N-2 QN32X Pins Distribution (UV Version, Top View) ............................... 45 
+Figure 3-31 View of GW1N-2 QN88 Pins Distribution (LV Version, Top View) .................................. 46 
+Figure 3-32 View of GW1N-2 QN88 Pins Distribution (UV Version, Top View) ................................. 47 
+
+--- page 9 ---
+ List of Figures 
+ 
+UG103-2.9.5E vi 
+ 
+Figure 3-33 View of GW1N-1P5 LQ100X Pins Distribution (LV Version, Top View) .......................... 48 
+Figure 3-34 View of GW1N-1P5 LQ100X Pins Distribution (UV Version, Top View) ......................... 49 
+Figure 3-35 View of GW1N-1P5 LQ100 Pins Distribution (LV Version, Top View) ............................ 50 
+Figure 3-36 View of GW1N-1P5 LQ100 Pins Distribution (UV Version, Top View) ........................... 51 
+Figure 3-37 View of GW1N-1P5 QN48X Pins Distribution (LV Version, Top View) ........................... 52 
+Figure 3-38 View of GW1N-1P5 QN48X Pins Distribution (UV Version, Top View) .......................... 53 
+Figure 3-39 View of GW1N-1P5 QN48XF Pins Distribution (LV Version, Top View) ......................... 54 
+Figure 3-40 View of GW1N-1P5 QN48XF Pins Distribution (UV Version, Top View) ........................ 55 
+Figure 3-41 View of GW1N-4 QN32 Pins Distribution (Top View) ..................................................... 56 
+Figure 3-42 View of GW1N-4 QN48 Pins Distribution (Top View) ..................................................... 57 
+Figure 3-43 View of GW1N-4 CS72 Pins Distribution (Top View)...................................................... 58 
+Figure 3-44 View of GW1N-4 QN88 Pins Distribution (Top View) ..................................................... 59 
+Figure 3-45 View of GW1N-4 LQ100 Pins Distribution (Top View) .................................................... 60 
+Figure 3-46 View of GW1N-4 MG132X Pins Distribution (Top View) ................................................ 61 
+Figure 3-47 View of GW1N-4 LQ144 Pins Distribution (Top View) .................................................... 62 
+Figure 3-48 View of GW1N-4 MG160 Pins Distribution (Top View) ................................................... 63 
+Figure 3-49 View of GW1N-4 UG169 Pins Distribution (Top View) ................................................... 64 
+Figure 3-50 View of GW1N-4 PG256 Pins Distribution (Top View) ................................................... 65 
+Figure 3-51 View of GW1N-4 PG256M Pins Distribution (Top View) ................................................ 66 
+Figure 3-52 View of GW1N-9 QN48 Pins Distribution (Top View) ..................................................... 67 
+Figure 3-53 View of GW1N-9 CM64 Pins Distribution (Top View) ..................................................... 68 
+Figure 3-54 View of GW1N-9 QN88 Pins Distribution (Top View) ..................................................... 69 
+Figure 3-55 GW1N-9 LQ100 Pins Distribution View (Top View) ........................................................ 70 
+Figure 3-56 View of GW1N-9 MG100 Pins Distribution (Top View) ................................................... 71 
+Figure 3-57 View of GW1N-9 LQ144 Pins Distribution (Top View) .................................................... 72 
+Figure 3-58 View of GW1N-9 EQ144 Pins Distribution (Top View) ................................................... 73 
+Figure 3-59 GW1N-9 MG160 Pins Distribution View (Top View) ....................................................... 74 
+Figure 3-60 View of GW1N-9 UG169 Pins Distribution (Top View) ................................................... 75 
+Figure 3-61 View of GW1N-9 LQ176 Pins Distribution (Top View) .................................................... 76 
+Figure 3-62 View of GW1N-9 EQ176 Pins Distribution (Top View) ................................................... 77 
+Figure 3-63 View of GW1N-9 MG196 Pins Distribution (Top View) ................................................... 78 
+Figure 3-64 View of GW1N-9 PG256 Pins Distribution (Top View) ................................................... 79 
+Figure 3-65 View of GW1N-9 UG256 Pins Distribution (Top View) ................................................... 80 
+Figure 3-66 View of GW1N-9 UG332 Pins Distribution (Top View) ................................................... 81 
+Figure 3-67 View of GW1N-9 QN48F Pins Distribution (Top View) ................................................... 82 
+Figure 3-68 View of GW1N-9 MG100T Pins Distribution (Top View) ................................................. 83 
+Figure 3-69 View of GW1N-9 QN60 Pins Distribution (Top View) ..................................................... 84 
+Figure 3-70 View of GW1N-9 QN88F Pins Distribution (Top View) ................................................... 85 
+Figure 4-1 Package Outline CS30 (GW1N-1) .................................................................................... 86 
+Figure 4-2 Recommended PCB Layout CS30 (GW1N-1) ................................................................. 87 
+
+--- page 10 ---
+ List of Figures 
+ 
+UG103-2.9.5E vii 
+ 
+Figure 4-3 Package Outline CS42 ..................................................................................................... 88 
+Figure 4-4 Recommended PCB Layout CS42 ................................................................................... 89 
+Figure 4-5 Package Outline CS42H .................................................................................................. 90 
+Figure 4-6 Recommended PCB Layout CS42H ................................................................................ 91 
+Figure 4-7 Package Outline CS72 ..................................................................................................... 92 
+Figure 4-8 Recommended PCB Layout CS72 ................................................................................... 92 
+Figure 4-9 Package Outline CS100H ................................................................................................ 93 
+Figure 4-10 Recommended PCB Layout CS100H ............................................................................ 94 
+Figure 4-11 Package Outline QN32(GW1N-4) .................................................................................. 95 
+Figure 4-12 Recommended PCB Layout QN32(GW1N-4) ................................................................ 96 
+Figure 4-13 Package Outline QN32(GW1N-2) .................................................................................. 97 
+Figure 4-14 Recommended PCB Layout QN32(GW1N-2) ................................................................ 98 
+Figure 4-15 Package Outline QN32X ................................................................................................ 99 
+Figure 4-16 Recommended PCB Layout QN32X .............................................................................. 100 
+Figure 4-17 Package Outline QN48/QN48H(GW1N-2/4) .................................................................. 101 
+Figure 4-18 Recommended PCB Layout QN48/QN48H(GW1N-2/4) ................................................ 102 
+Figure 4-19 Package Outline QN48/QN48F(GW1N-9) ..................................................................... 103 
+Figure 4-20 Recommended PCB Layout QN48/QN48F(GW1N-9) ................................................... 104 
+Figure 4-21 Package Outline QN48X/QN48XF ................................................................................. 105 
+Figure 4-22 Recommended PCB Layout QN48X/QN48XF ............................................................... 106 
+Figure 4-23 Package Outline CM64 .................................................................................................. 106 
+Figure 4-24 Recommended PCB Layout CM64 ................................................................................ 107 
+Figure 4-25 Package Outline QN88/QN88F ...................................................................................... 108 
+Figure 4-26 Recommended PCB Layout QN88/QN88F .................................................................... 109 
+Figure 4-27 Package Outline LQ100/LQ100X ................................................................................... 110 
+Figure 4-28 Recommended PCB Layout LQ100/LQ100X ................................................................. 111 
+Figure 4-29 Package Outline LQ144 /LQ144X/LQ144F .................................................................... 112 
+Figure 4-30 Recommended PCB Layout LQ144 /LQ144X/LQ144F .................................................. 113 
+Figure 4-31 Package Outline EQ144 ................................................................................................. 114 
+Figure 4-32 Recommended PCB Layout EQ144 ............................................................................... 115 
+Figure 4-33 Package Outline LQ176 ................................................................................................. 116 
+Figure 4-34 Recommended PCB Layout LQ176 ............................................................................... 117 
+Figure 4-35 Package Outline EQ176 ................................................................................................. 118 
+Figure 4-36 Recommended PCB Layout EQ176 ............................................................................... 119 
+Figure 4-37 Package Outline MG49 .................................................................................................. 120 
+Figure 4-38 Recommended PCB Layout MG49 ................................................................................ 121 
+Figure 4-39 Package Outline MG100/MG100T ................................................................................. 122 
+Figure 4-40 Recommended PCB Layout MG100/MG100T ............................................................... 123 
+Figure 4-41 Package Outline MG121/MG121X ................................................................................. 124 
+Figure 4-42 Recommended PCB Layout MG121/MG121X ............................................................... 125 
+
+--- page 11 ---
+ List of Figures 
+ 
+UG103-2.9.5E viii 
+ 
+Figure 4-43 Package Outline MG132/MG132X/MG132H ................................................................. 126 
+Figure 4-44 Recommended PCB Layout MG132/MG132X/MG132H ............................................... 127 
+Figure 4-45 Package Outline MG160 ................................................................................................ 128 
+Figure 4-46 Recommended PCB Layout MG160 .............................................................................. 129 
+Figure 4-47 Package Outline MG196 ................................................................................................ 130 
+Figure 4-48 Recommended PCB Layout MG196 .............................................................................. 131 
+Figure 4-49 Package Outline PG256M .............................................................................................. 132 
+Figure 4-50 Recommended PCB Layout PG256M ............................................................................ 133 
+Figure 4-51 Package Outline PG256 ................................................................................................. 134 
+Figure 4-52 Recommended PCB Layout PG256 ............................................................................... 135 
+Figure 4-53 Package Outline UG169 ................................................................................................. 136 
+Figure 4-54 Recommended PCB Layout UG169 .............................................................................. 137 
+Figure 4-55 Package Outline UG256 ................................................................................................. 138 
+Figure 4-56 Recommended PCB Layout UG256 .............................................................................. 139 
+Figure 4-57 Package Outline UG332 ................................................................................................. 140 
+Figure 4-58 Recommended PCB Layout UG332 .............................................................................. 141 
+Figure 4-59 Package Outline QN60 ................................................................................................... 142 
+Figure 4-60 Recommended PCB Layout QN60 ................................................................................ 143 
+
+--- page 12 ---
+ List of Tables 
+ 
+UG103-2.9.5E ix 
+ 
+List of Tables 
+Table 1-1 Abbreviations and Terminologies ....................................................................................... 1 
+Table 2-1 Package and Max. User I/O Information, and LVDS Pairs ................................................ 3 
+Table 2-2 GW1N Pins ........................................................................................................................ 4 
+Table 2-3 Quantity of GW1N-1 Pins ................................................................................................... 5 
+Table 2-4 Quantity of GW1N-2 Pins ................................................................................................... 6 
+Table 2-5 Quantity of GW1N-1P5 Pins .............................................................................................. 10 
+Table 2-6 Quantity of GW1N-4 Pins ................................................................................................... 11 
+Table 2-7 Quantity of GW1N-9 Pins ................................................................................................... 12 
+Table 3-1 Other Pins in GW1N-1 CS30 ............................................................................................. 16 
+Table 3-2 Other Pins in GW1N-2 CS42 ............................................................................................. 17 
+Table 3-3 Other Pins in GW1N-2 CS42H ........................................................................................... 18 
+Table 3-4 Other Pins in GW1N-2 CS100H ......................................................................................... 19 
+Table 3-5 Other Pins in GW1N-2 MG132X (UV Version)................................................................... 20 
+Table 3-6 Other Pins in GW1N-2 MG132X (LV Version) ................................................................... 21 
+Table 3-7 Other Pins in GW1N-2 LQ100X (UV Version).................................................................... 22 
+Table 3-8 Other Pins in GW1N-2 LQ100X (LV Version) .................................................................... 23 
+Table 3-9 Other Pins in GW1N-2 LQ100 (UV Version) ...................................................................... 24 
+Table 3-10 Other Pins in GW1N-2 LQ100 (LV Version) ..................................................................... 25 
+Table 3-11 Other Pins in GW1N-2 LQ144X (UV Version) .................................................................. 26 
+Table 3-12 Other Pins in GW1N-2 LQ144X (LV Version) .................................................................. 27 
+Table 3-13 Other Pins in GW1N-2 LQ144 (UV Version) .................................................................... 28 
+Table 3-14 Other Pins in GW1N-2 LQ144 (LV Version) ..................................................................... 29 
+Table 3-15 Other Pins in GW1N-2 LQ144F (UV Version) .................................................................. 30 
+Table 3-16 Other Pins in GW1N-2 LQ144F (LV Version) ................................................................... 31 
+Table 3-17 Other Pins in GW1N-2 QN48 ........................................................................................... 32 
+Table 3-18 Other Pins in GW1N-2 QN48H ........................................................................................ 33 
+Table 3-19 Other Pins in GW1N-2 MG132H ...................................................................................... 34 
+Table 3-20 Other Pins in GW1N-2 MG132 (UV Version) ................................................................... 35 
+Table 3-21 Other Pins in GW1N-2 MG132 (LV Version) .................................................................... 36 
+Table 3-22 Other Pins in GW1N-2 MG121 (LV Version) .................................................................... 37 
+Table 3-23 Other Pins in GW1N-2 MG121 (UV Version) ................................................................... 38 
+Table 3-24 Other Pins in GW1N-2 MG121X (LV Version) ................................................................. 39 
+
+--- page 13 ---
+ List of Tables 
+ 
+UG103-2.9.5E x 
+ 
+Table 3-25 Other Pins in GW1N-2 MG121X (UV Version)................................................................. 40 
+Table 3-26 Other Pins in GW1N-2 MG49 .......................................................................................... 41 
+Table 3-27 Other Pins in GW1N-2 QN32 (LV Version) ...................................................................... 42 
+Table 3-28 Other Pins in GW1N-2 QN32 (UV Version) ..................................................................... 43 
+Table 3-29 Other Pins in GW1N-2 QN32X(LV Version) ..................................................................... 44 
+Table 3-30 Other Pins in GW1N-2 QN32X(UV Version) .................................................................... 45 
+Table 3-31 Other Pins in GW1N-2 QN88(LV Version) ....................................................................... 46 
+Table 3-32 Other Pins in GW1N-2 QN88(UV Version) ...................................................................... 47 
+Table 3-33 Other Pins in GW1N-1P5 LQ100X (LV Version) .............................................................. 48 
+Table 3-34 Other Pins in GW1N-1P5 LQ100X (UV Version) ............................................................. 49 
+Table 3-35 Other Pins in GW1N-1P5 LQ100 (LV Version) ................................................................ 50 
+Table 3-36 Other Pins in GW1N-1P5 LQ100 (UV Version) ............................................................... 51 
+Table 3-37 Other Pins in GW1N-1P5 QN48X (LV Version) ............................................................... 52 
+Table 3-38 Other Pins in GW1N-1P5 QN48X (UV Version) .............................................................. 53 
+Table 3-39 Other Pins in GW1N-1P5 QN48XF (LV Version) ............................................................. 54 
+Table 3-40 Other Pins in GW1N-1P5 QN48XF (UV Version) ............................................................ 55 
+Table 3-41 Other Pins in GW1N-4 QN32 ........................................................................................... 56 
+Table 3-42 Other Pins in GW1N-4 QN48 ........................................................................................... 57 
+Table 3-43 Other Pins in GW1N-4 CS72 ........................................................................................... 58 
+Table 3-44 Other Pins in GW1N-4 QN48 ........................................................................................... 59 
+Table 3-45 Other Pins in GW1N-4 LQ100 ......................................................................................... 60 
+Table 3-46 Other Pins in GW1N-4 MG132X ...................................................................................... 61 
+Table 3-47 Other Pins in GW1N-4 LQ144 ......................................................................................... 62 
+Table 3-48 Other Pins in GW1N-4/MG160 ........................................................................................ 63 
+Table 3-49 Other Pins for GW1N-4 UG169 ....................................................................................... 64 
+Table 3-50 Other Pins for GW1N-4 PG256 ........................................................................................ 65 
+Table 3-51 Other Pins in GW1N-4 PG256M ...................................................................................... 66 
+Table 3-52 Other Pins in GW1N-9 QN48 ........................................................................................... 67 
+Table 3-53 Other Pins in GW1N-9 CM64 ........................................................................................... 68 
+Table 3-54 Other Pins in GW1N-9 QN88 ........................................................................................... 69 
+Table 3-55 Other Pins in GW1N-9 LQ100 ......................................................................................... 70 
+Table 3-56 Other Pins in GW1N-9 MG100 ........................................................................................ 71 
+Table 3-57 Other Pins in GW1N-9 LQ144 ......................................................................................... 72 
+Table 3-58 Other Pins in GW1N-9 EQ144 ......................................................................................... 73 
+Table 3-59 Other Pins in GW1N-9 MG160 ........................................................................................ 74 
+Table 3-60 Other Pins for GW1N-9 UG169 ....................................................................................... 75 
+Table 3-61 Other Pins for GW1N-9 LQ176 ........................................................................................ 76 
+Table 3-62 Other Pins in GW1N-9 EQ176 ......................................................................................... 77 
+Table 3-63 Other Pins in GW1N-9 MG196 ........................................................................................ 78 
+Table 3-64 Other Pins in GW1N-9 PG256 ......................................................................................... 79 
+
+--- page 14 ---
+ List of Tables 
+ 
+UG103-2.9.5E xi 
+ 
+Table 3-65 Other Pins in GW1N-9 UG256 ......................................................................................... 80 
+Table 3-66 Other Pins in GW1N-9 UG332 ......................................................................................... 81 
+Table 3-67 Other Pins in GW1N-9 QN48F ......................................................................................... 82 
+Table 3-68 Other Pins in GW1N-9 MG100T ...................................................................................... 83 
+Table 3-69 Other Pins in GW1N-9 QN60 ........................................................................................... 84 
+Table 3-70 Other Pins in GW1N-9 QN88F ......................................................................................... 85 
+
+--- page 15 ---
+1 About This Guide 1.1 Purpose 
+ 
+UG103-2.9.5E 1(143) 
+ 
+1 About This Guide 
+1.1 Purpose 
+This manual contains an introduction to the GW1N series of FPGA 
+products together with a definition of the pins, list of pin numbers, 
+distribution of pins, and package diagrams. 
+1.2 Related Documents 
+The latest user guidelines are available on GOWINSEMI website at 
+www.gowinsemi.com: 
+ UG290, Gowin FPGA Products Programming and Configuration User 
+Guide 
+ DS100, GW1N series of FPGA Products Datasheet 
+ UG167, GW1N-1S Pinout 
+ UG171, GW1N-2 Pinout 
+ UG105, GW1N-4 Pinout 
+ UG114, GW1N-9 Pinout 
+ UG174, GW1N-1P5 Pinout 
+1.3 Abbreviations and Terminology 
+The abbreviations and terminologies that are used in this manual are 
+described in Table 1-1. 
+Table 1-1 Abbreviations and Terminologies 
+Abbreviations and Terminology Full Name 
+CM WLCSP 
+CS WLCSP 
+EQ ELQFP 
+FN QFN 
+FPGA Field Programmable Gate Array 
+LQ LQFP 
+MG MBGA 
+
+--- page 16 ---
+1 About This Guide 1.4 Support and Feedback 
+ 
+UG103-2.9.5E 2(143) 
+ 
+Abbreviations and Terminology Full Name 
+PG PBGA256 
+QN QFN 
+UG UBGA 
+1.4 Support and Feedback 
+Gowin Semiconductor provides customers with comprehensive 
+technical support. If you have any questions, comments, or suggestions, 
+please feel free to contact us directly via the following channels. 
+Website: www.gowinsemi.com 
+E-mail: support@gowinsemi.com
+
+--- page 17 ---
+2 Overview 2.1 PB-Free Package 
+ 
+UG103-2.9.5E 3(143) 
+ 
+2 Overview 
+The GW1N series of FPGA Products are the 1 series products of 
+LittleBee family. They are available in various forms that offer high I/O 
+compatibility and flexible usage. 
+2.1 PB-Free Package 
+The GW1N series of FPGA products are PB free in line with the EU 
+RoHS environmental directives. The substances used in the GW1N series 
+of FPGA products are in full compliance with the IPC-1752 standards. 
+2.2 Package and Max. User I/O Information 
+Table 2-1 Package and Max. User I/O Information, and LVDS Pairs 
+Package Pitch 
+(mm) 
+Size 
+(mm) 
+Max. User I/O (LVDS Pairs) 
+GW1N-1 GW1N-2 GW1N-1P5 GW1N-4 GW1N-9 
+CM64 0.5 4.1 x 4.1 - - - - 55 (16) 
+CS100H 0.4 4 x 4 - 79 (21) - - - 
+CS30 0.4 2.3 x 2.2 24 - - - - 
+CS42 0.4 2.4 x 2.9 - 24 (7) - - - 
+CS42H 0.4 2.4 x 2.9 - 21 (3) - - - 
+CS72 0.4 3.6 x 3.3 - - - 58 (19) - 
+EQ144 0.5 20 x 20 - - - - 121 (28) 
+EQ176 0.4 20 x 20 - - - - 148 (37) 
+LQ100 0.5 14 x 14 80 80 (15) 80 (16) 80 (13) 80 (20) 
+LQ100X 0.5 14 x 14 - 80 (15) 80 (16) - - 
+LQ144 0.5 20 x 20 117 113 (28) - 120 (22) 121 (28) 
+LQ144F 0.5 20 x 20 - 115 (27) - - - 
+LQ144X 0.5 20 x 20 - 113 (28) - - - 
+LQ176 0.4 20 x 20 - - - - 148 (37) 
+MG100 0.5 5 x 5 - - - - 87 (25) 
+MG100T 0.5 5 x 5 - - - - 87 (17) 
+MG121 0.5 6 x 6 - 100 (28) - - - 
+MG121X 0.5 6 x 6 - 100 (28) - - - 
+
+--- page 18 ---
+2 Overview 2.3 Dedicated Pins 
+ 
+UG103-2.9.5E 4(143) 
+ 
+Package Pitch 
+(mm) 
+Size 
+(mm) 
+Max. User I/O (LVDS Pairs) 
+GW1N-1 GW1N-2 GW1N-1P5 GW1N-4 GW1N-9 
+MG132 0.5 8 x 8 - 104 (29) - - - 
+MG132H 0.5 8 x 8 - 95 (29) - - - 
+MG132X 0.5 8 x 8 - 104 (29) - 105 (23) - 
+MG160 0.5 8 x 8 - - - 132 (25) 132 (38) 
+MG196 0.5 8 x 8 - - - - 113 (35) 
+MG49 0.5 3.8 x 3.8 - 42 (11) - - - 
+PG256 1.0 17 x 17 - - - 208 (32) 208 (36) 
+PG256M 1.0 17 x 17 - - - 208 (32) - 
+QN32 0.5 5 x 5 - 21 (1) - 24 (3) - 
+QN32X 0.5 5 x 5 - 21 (1) - - - 
+QN48 0.4 6 x 6 41 41 (12) - 40 (9) 40 (12) 
+QN48F 0.4 6 x 6 - - - - 40 (11) 
+QN48H 0.4 6 x 6 - 31 (8) - - - 
+QN48X 0.5 7 x 7 - - 39 (10) - - 
+QN48XF 0.5 7 x 7 - - 40 (11) - - 
+QN60 0.35 6 x 6 - - - - 44 (11) 
+QN88 0.4 10 x 10 - 58 (17) - 71 (11) 71 (19) 
+QN88F 0.4 10 x 10 - - - - 70 (24) 
+UG169 0.8 11 x 11 - - - 129 (27) 129 (38) 
+UG256 0.8 14 x 14 - - - - 207 (36) 
+UG332 0.8 17 x 17 - - - - 274 (43) 
+Note! 
+ In this manual, abbreviations are employed to refer to the package types. See 
+section 1.3 Abbreviations and Terminology. 
+ The JTAGSEL_N and JTAG pins are exclusive. The JTAGSEL_N pin and the four 
+pins of JTAG (TCK, TDI, TDO, and TMS) cannot be simultaneously used as I/O. 
+When mode [2:0] = 001, JTAGSEL_N and the four JTAG pins (TCK, TDI, TDO, and 
+TMS) can be used as GPIO simultaneously. 
+2.3 Dedicated Pins 
+Table 2-2 GW1N Pins 
+VCC VCCIO0 VCCIO1 VCCIO2 
+VCCIO3 VCCIO4 VCCIO5 VCCX 
+VSS NC VCCD VCCIOD 
+ 
+
+--- page 19 ---
+2 Overview 2.4 Pin Quantity 
+ 
+UG103-2.9.5E 5(143) 
+ 
+2.4 Pin Quantity 
+2.4.1 Quantity of GW1N-1 Pins 
+Table 2-3 Quantity of GW1N-1 Pins 
+Pin Type 
+GW1N-1 
+CS30 
+Single-ended I/O/Differential 
+pair[1] 
+BANK0 0/0 
+BANK1 10/4 
+BANK2 2/1 
+BANK3 11/5 
+Max. User I/O[2] 24 
+Differential Pair 10 
+VCC 1 
+VCCIO0 0 
+VCCIO1 0 
+VCCIO2 0 
+VCCIO3 0 
+VCCIO0/VCCIO3[3] 1 
+VCCIO1/VCCIO2[3] 2 
+VSS 2 
+MODE0 1 
+MODE1 0 
+MODE2 0 
+JTAGSEL_N 0 
+NC 0 
+Note! 
+ [1] The number of single-ended/ Differential I/O pins includes CLK pins and download 
+pins. 
+ [2] The JTAGSEL_N and JTAG pins are exclusive. The JTAGSEL_N pin and the four 
+pins of JTAG (TCK, TDI, TDO, and TMS) cannot be simultaneously used as I/O. 
+ [3] Pin multiplexing
+
+--- page 20 ---
+2 Overview 2.4 Pin Quantity 
+ 
+UG103-2.9.5E 6(143) 
+ 
+2.4.2 Quantity of GW1N-2 Pins 
+Table 2-4 Quantity of GW1N-2 Pins 
+Pin Type 
+GW1N-2 
+CS42[6] MG132X
+[4] 
+MG132
+X[5] 
+LQ100
+X[4] 
+LQ100
+X[5] 
+LQ144
+X[4] 
+LQ144
+X[5] QN48 QN48H
+[6] 
+MG132
+H[6] 
+MG132
+[4] 
+MG132
+[5] 
+MG121
+X[4] 
+MG121
+X[5] 
+MG121
+[4] 
+MG121
+[5] MG49 
+Single-
+ended I/O 
+/Differential  
+pair/LVDS [1] 
+BANK0 6/3/1 25/12/7 25/12/7 19/8/4 19/8/4 28/13/7 28/13/7 10/4/1 12/5/2 25/11/7 25/12/7 25/12/7 24/11/7 24/11/7 24/11/7 24/11/7 14/7/4 
+BANK1 0/0/0 26/13/7 26/13/7 21/10/3 21/10/3 28/14/7 28/14/7 10/5/5 0/0/0 16/8/7 26/13/7 26/13/7 26/13/7 26/13/7 26/13/7 26/13/7 12/6/3 
+BANK2 6/3/0 28/14/8 28/14/8 20/10/3 20/10/3 29/14/7 29/14/7 8/4/1 8/4/1 28/14/8 28/14/8 28/14/8 26/12/7 26/12/7 26/12/7 26/12/7 8/4/2 
+BANK3 4/2/2 7/3/2 7/3/2 6/3/2 6/3/2 8/4/2 8/4/2 4/2/2 4/2/2 7/3/2 7/3/2 7/3/2 7/3/2 7/3/2 7/3/2 7/3/2 4/2/1 
+BANK4 2/1/1 8/4/2 8/4/2 6/3/1 6/3/1 10/5/2 10/5/2 2/1/1 2/1/1 8/4/2 8/4/2 8/4/2 7/3/2 7/3/2 7/3/2 7/3/2 4/2/1 
+BANK5 6/3/3 10/5/3 10/5/3 8/4/2 8/4/2 10/5/3 10/5/3 6/3/2 4/2/2 10/5/3 10/5/3 10/5/3 10/5/3 10/5/3 10/5/3 10/5/3 0/0/0 
+Max. User I/O [2] 24 104 104 80 80 113 113 40 30 94 104 104 100 100 100 100 42 
+Differential Pair 17 51 51 38 38 55 55 19 19 45 51 51 47 47 47 47 21 
+True LVDS Output  7 29 29 15 15 28 28 12 8 29 29 29 28 28 28 28 11 
+VCC 1 0 4 0 2 0 4 1 0 4 4 0 4 0 4 0 1 
+VCCIO0 0 3 3 2 2 3 3 1 1 3 3 3 1 1 1 1 1 
+VCCIO1 0 3 0 2 0 3 0 1 0 2 0 3 0 1 0 1 1 
+VCCIO2 0 3 3 2 2 3 3 0 0 3 3 3 1 1 1 1 0 
+VCCIO3 0 1 1 1 1 1 1 0 0 1 1 1 1 1 1 1 0 
+VCCIO4 0 1 1 1 1 1 1 0 0 1 1 1 1 1 1 1 0 
+VCCIO5 0 1 1 1 1 1 1 0 0 1 1 1 1 1 1 1 0 
+VCCX 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 1 
+VCC/VCCX 0 4 0 2 0 4 0 0 0 0 0 4 0 4 0 4 0 
+VCC/VCCIO1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 
+VCCIO1/VCCX 0 0 3 0 2 0 3 0 0 0 3 0 1 0 1 0 0 
+VCCIO2/VCCX 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 
+
+--- page 21 ---
+2 Overview 2.4 Pin Quantity 
+ 
+UG103-2.9.5E 7(143) 
+ 
+Pin Type 
+GW1N-2 
+CS42[6] MG132X
+[4] 
+MG132
+X[5] 
+LQ100
+X[4] 
+LQ100
+X[5] 
+LQ144
+X[4] 
+LQ144
+X[5] QN48 QN48H
+[6] 
+MG132
+H[6] 
+MG132
+[4] 
+MG132
+[5] 
+MG121
+X[4] 
+MG121
+X[5] 
+MG121
+[4] 
+MG121
+[5] MG49 
+VCCIO2/VCCIO3/ 
+VCCIO4/VCCIO5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 
+VCCD/VCCIO1/ 
+VCCIOD 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+VCCD/VCCIOD 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 
+VCCIO3/VCCIO4/ 
+VCCIO5 1 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 
+VCCIO0/VCCIO2[3] 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+VCC/VCCIO4/ 
+VCCIO5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+VCC/VCCIO4/ 
+VCCIO5/VCCX 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+VCCIO0/VCCX[3] 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+VCCIO1/VCCIO4/ 
+VCCIO5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+VSS 2 10 10 8 8 12 12 2 2 10 10 10 10 10 10 10 2 
+MODE0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 
+MODE1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+MODE2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+JTAGSEL_N 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 
+NC 0 1 1 0 0 2 2 0 0 0 1 1 0 0 0 0 0 
+ 
+
+--- page 22 ---
+2 Overview 2.4 Pin Quantity 
+ 
+UG103-2.9.5E 8(143) 
+ 
+Continued 
+Pin Type 
+GW1N-2 
+QN32X[4] QN32X[5] QN32[4] QN32[5] QN88[4] [6] QN88[5] [6] CS42H[6] CS100H LQ144F[4][7] LQ144F[5][7] 
+Single-ended 
+IO/Differential 
+Pair/LVDS[1] 
+BANK0 8/3/0 8/3/0 8/3/0 8/3/0 19/9/5 19/9/5 9/3/0 23/9/4 28/13/7 28/13/7 
+BANK1 2/1/1 2/1/1 2/1/1 2/1/1 5/2/1 5/2/1 6/3/3 17/8/7 29/14/6 29/14/6 
+BANK2 9/4/0 9/4/0 9/4/0 9/4/0 18/9/4 18/9/4 3/0/0 23/11/7 29/14/7 29/14/7 
+BANK3 2/1/0 2/1/0 2/1/0 2/1/0 5/2/2 5/2/2 1/0/0 4/1/0 9/4/2 9/4/2 
+BANK4 0/0/0 0/0/0 0/0/0 0/0/0 4/2/2 4/2/2 1/0/0 6/3/1 10/5/2 10/5/2 
+BANK5 0/0/0 0/0/0 0/0/0 0/0/0 6/3/3 6/3/3 1/0/0 5/2/2 10/5/3 10/5/3 
+Max. User I/O[2] 21 21 21 21 57 57 21 79 115 115 
+Differential Pair 9 9 9 9 27 27 6 34 55 55 
+True LVDS Output 1 1 1 1 17 17 3 21 27 27 
+VCC 0 0 0 0 4 4 1 0 4 0 
+VCCIO0 0 2 0 2 2 2 1 1 3 3 
+VCCIO1 1 1 1 1 1 1 1 1 0 3 
+VCCIO2 2 2 2 2 2 2 1 1 3 3 
+VCCIO3 1 1 1 1 1 1 0 1 1 1 
+VCCIO4 0 0 0 0 1 1 0 1 1 1 
+VCCIO5 0 0 0 0 1 1 0 1 1 1 
+VCCX 0 0 0 0 2 2 2 1 0 0 
+VCC/VCCX 0 0 0 0 0 0 0 0 0 4 
+VCC/VCCIO1 0 0 0 0 0 0 0 0 0 0 
+VCCIO1/VCCX 0 0 0 0 0 0 0 0 3 0 
+VCCIO2/VCCX 0 0 0 0 0 0 0 0 0 0 
+VCCIO2/VCCIO3/ 
+VCCIO4/VCCIO5 0 0 0 0 0 0 0 0 0 0 
+
+--- page 23 ---
+2 Overview 2.4 Pin Quantity 
+ 
+UG103-2.9.5E 9(143) 
+ 
+Pin Type 
+GW1N-2 
+QN32X[4] QN32X[5] QN32[4] QN32[5] QN88[4] [6] QN88[5] [6] CS42H[6] CS100H LQ144F[4][7] LQ144F[5][7] 
+VCCD/VCCIO1/VCCIOD 0 0 0 0 0 0 0 0 0 0 
+VCCD/VCCIOD 0 0 0 0 1 1 1 1 0 0 
+VCCIO3/VCCIO4/ 
+VCCIO5 0 0 0 0 0 0 1 0 0 0 
+VCCIO0/VCCIO2[3] 0 0 0 0 0 0 0 0 0 0 
+VCC/VCCIO4/VCCIO5 2 0 2 0 0 0 0 0 0 0 
+VCC/VCCIO4/VCCIO5/ 
+VCCX 0 2 0 2 0 0 0 0 0 0 
+VCCIO0/VCCX[3] 2 0 2 0 0 0 0 0 0 0 
+VCCIO1/VCCIO4/ 
+VCCIO5 0 0 0 0 0 0 0 0 0 0 
+VSS 1 1 1 1 5 5 3 2 12 12 
+MODE0 0 0 0 0 1 1 0 1 0 0 
+MODE1 0 0 0 0 1 1 0 0 0 0 
+MODE2 0 0 0 0 1 1 0 1 0 0 
+JTAGSEL_N 1 1 1 1 1  0 1 1 1 
+NC 1 1 1 1 0  0 0 0 0 
+Note! 
+ [1] The number of single-ended/ Differential I/O pins includes CLK pins and download pins. 
+ [2] The JTAGSEL_N and JTAG pins are exclusive. The JTAGSEL_N pin and the four pins of JTAG (TCK, TDI, TDO, and TMS) cannot 
+be simultaneously used as I/O. 
+ [3] Pin multiplexing. 
+ [4] Package for LV version. 
+ [5] Package for UV version. 
+ [6] GW1N-2 CS42, QN48H, MG132H, QN88, and CS42H packages have Bank6 as a MIPI-specific pin. 
+ [7] GW1N-2 LQ144 package is in the EOL stage. 
+
+--- page 24 ---
+2 Overview 2.4 Pin Quantity 
+ 
+UG103-2.9.5E 10(143) 
+ 
+2.4.3 Quantity of GW1N-1P5 Pins 
+Table 2-5 Quantity of GW1N-1P5 Pins 
+Pin Type 
+GW1N-1P5 
+LQ100X[1] LQ100X[2] LQ100[1] LQ100[2] QN48X[1] QN48X[2] QN48XF[1] QN48XF[2] 
+Single-ended I/O 
+/Differential pair/ 
+LVDS [3] 
+BANK0 19/8/4 19/8/4 19/8/4 19/8/4 9/4/0 9/4/0 10/5/1 10/5/1 
+BANK1 20/10/3 20/10/3 20/10/3 20/10/3 10/5/5 10/5/5 10/5/5 10/5/5 
+BANK2 20/10/3 20/10/3 20/10/3 20/10/3 10/5/1 10/5/1 10/5/1 10/5/1 
+BANK3 6/3/2 6/3/2 6/3/2 6/3/2 2/1/1 2/1/1 2/1/1 2/1/1 
+BANK4 8/4/2 8/4/2 8/4/2 8/4/2 4/2/1 4/2/1 4/2/1 4/2/1 
+BANK5 6/3/2 6/3/2 6/3/2 6/3/2 4/2/2 4/2/2 4/2/2 4/2/2 
+Max. User I/O[4] 80 80 80 80 39 39 40 40 
+Differential Pair 38 38 38 38 19 19 20 20 
+True LVDS output 16 16 16 16 10 10 11 11 
+VCC 0 2 0 2 0 2 0 2 
+VCCIO0 2 2 2 2 2 2 2 2 
+VCCIO1 2 0 2 0 1 0 1 0 
+VCCIO2 2 2 2 2 2 2 2 2 
+VCCIO3 1 1 1 1 0 0 0 0 
+VCCIO4/VCCIO5[5] 1 1 1 1 0 0 0 0 
+VCCIO3/VCCIO4/ 
+VCCIO5 0 0 0 0 1 1 1 1 
+VCCIO1/VCCX 0 2 0 2 0 1 0 1 
+VCC/VCCX 2 0 2 0 2 0 2 0 
+VSS 8 8 8 8 0 0 0 0 
+MODE0 0 0 0 0 0 0 0 0 
+MODE1 0 0 0 0 0 0 0 0 
+MODE2 0 0 0 0 0 0 0 0 
+JTAGSEL_N 1 1 1 1 1 1 0 0 
+NC 1 1 1 1 0 0 0 0 
+Note! 
+ [1] UV version 
+ [2] LV version 
+ [3] The number of single-ended/ Differential I/O pins includes CLK pins and download 
+pins. 
+ [4] The JTAGSEL_N and JTAG pins are exclusive. The JTAGSEL_N pin and the four 
+pins of JTAG (TCK, TDI, TDO, and TMS) cannot be simultaneously used as I/O. 
+ [5] Pin multiplexing. 
+
+--- page 25 ---
+2 Overview 2.4 Pin Quantity 
+ 
+UG103-2.9.5E 11(143) 
+ 
+2.4.4 Quantity of GW1N-4 Pins 
+Table 2-6 Quantity of GW1N-4 Pins 
+Pin Type 
+GW1N-4 
+QN32 QN48 CS72 QN88 LQ100 MG132X LQ144 MG160 UG169 PG256 PG256M 
+Single-ended I/O/ 
+Differential pair[1] 
+BANK0 3/1/0 10/5/0 9/4/0 18/6/0 21/10/0 26/13/0 33/14/0 32/16/0 30/15/12 51/24/0 51/25/0 
+BANK1 9/4/1 9/4/2 11/5/4 15/6/2 16/8/1 28/13/5 24/12/5 26/13/6 38/19/8 42/21/8 42/21/8 
+BANK2 4/2/2 12/6/6 22/11/11 23/9/7 26/12/10 26/13/11 38/18/12 43/20/13 33/16/7 70/36/16 70/35/16 
+BANK3 7/2/0 8/3/1 14/6/4 12/4/2 15/7/2 25/12/7 24/11/5 27/12/6 28/13/0 41/20/8 41/20/8 
+Max. User I/O [2] 24 40 57 70 79 105 119 131 129 207 207 
+Differential Pair 9 18 26 25 37 51 55 61 63 101 101 
+True LVDS Output 3 9 19 11 13 23 22 25 27 32 32 
+VCC 2 2 3 4 4 4 4 4 4 8 8 
+VCCIO0 1 0 1 1 2 3 2 2 3 4 4 
+VCCIO1 1 0 1 1 2 3 2 2 4 3 3 
+VCCIO2 1 0 1 2 2 3 2 2 3 4 4 
+VCCIO3 1 0 1 1 2 3 2 2 4 3 3 
+VCCIO0/VCCIO3[3] 0 1 0 0 0 0 0 0 0 0 0 
+VCCIO1/VCCIO2[3] 0 1 0 0 0 0 0 0 0 0 0 
+VCCX 1 1 1 2 2 0 2 4 5 2 2 
+VSS 1 2 6 6 6 10 10 12 16 24 24 
+MODE0 0 0 1 1 1 0 1 1 0 1 1 
+MODE1 1 1 0 1 0 0 1 1 0 1 1 
+MODE2 0 0 0 0 0 0 0 1 0 1 1 
+JTAGSEL_N 0 1 1 1 1 1 1 1 1 1 1 
+Note! 
+ [1] The number of single-ended/ Differential I/O pins includes CLK pins and download pins. 
+
+--- page 26 ---
+2 Overview 2.4 Pin Quantity 
+ 
+UG103-2.9.5E 12(143) 
+ 
+ [2] The JTAGSEL_N and JTAG pins are exclusive. The JTAGSEL_N pin and the four pins of JTAG (TCK, TDI, TDO, and TMS) cannot 
+be simultaneously used as I/O. 
+ [3] Pin multiplexing. 
+2.4.5 Quantity of GW1N-9 Pins 
+Table 2-7 Quantity of GW1N-9 Pins 
+Pin Type GW1N-9 
+QN48 CM64 QN88 LQ100 MG100 LQ144 EQ144 MG160 UG169 LQ176 EQ176 MG196 PG256 
+Single-ended I/O/ 
+Differential pair[1] 
+BANK0 4/2/0 12/6/0 0/0/0 9/4/0 22/11/0 18/9/0 18/9/0 20/10/0 28/13/0 17/8/0 17/8/0 30/15/0 36/16/0 
+BANK1 13/6/3 12/6/4 25/6/4 24/12/4 16/8/5 32/16/8 32/16/8 34/17/9 38/19/12 36/17/7 36/17/7 26/13/11 56/28/10 
+BANK2 12/6/6 18/9/9 23/9/11 26/13/12 32/15/14 40/19/14 40/19/14 43/21/19 30/15/15 54/26/20 54/26/20 35/17/16 70/35/16 
+BANK3 11/4/3 13/5/3 22/4/4 20/9//4 17/7/6 30/13/6 30/13/6 34/16/10 33/15/11 40/18/10 40/18/10 22/9/8 49/23/10 
+Max. User I/O[2] 40 55 70 79 87 120 120 131 129 147 147 113 207 
+Differential Pair 18 26 30 38 41 57 57 64 62 69 69 54 102 
+True LVDS Output 12 16 19 20 25 28 28 38 38 37 37 35 36 
+VCC 2 2 4 4 3 4 4 4 4 4 4 15 8 
+VCCX 1 2 2 2 1 2 2 4 5 4 4 8 2 
+VCCIO0 0 0 1 2 1 2 2 2 3 3 3 4 4 
+VCCIO1 0 0 1 2 1 2 2 2 4 3 3 6 3 
+VCCIO2 0 0 2 2 1 2 2 2 3 3 3 4 4 
+VCCIO3 0 0 1 2 0 2 2 2 4 3 3 6 3 
+VCCIO0/VCCIO3[3] 1 0 0 0 0 0 0 0 0 0 0 0 0 
+VCCIO1/VCCIO2[3] 1 0 0 0 0 0 0 0 0 0 0 0 0 
+VCCIO0/VCCIO2[3] 0 1 0 0 0 0 0 0 0 0 0 0 0 
+VCCIO1/VCCIO3[3] 0 1 0 0 0 0 0 0 0 0 0 0 0 
+VSS 2 2 6 6 4 9 9 12 16 8 8 39 24 
+MODE0 0 0 1 1 0 1 1 1 0 1 1 0 1 
+MODE1 0 0 1 0 1 1 1 1 0 1 1 0 1 
+MODE2 0 0 0 0 0 0 0 1 0 1 1 0 1 
+
+--- page 27 ---
+2 Overview 2.4 Pin Quantity 
+ 
+UG103-2.9.5E 13(143) 
+ 
+Pin Type GW1N-9 
+QN48 CM64 QN88 LQ100 MG100 LQ144 EQ144 MG160 UG169 LQ176 EQ176 MG196 PG256 
+MODE1/MODE2[3] 1 0 0 0 0 0 0 0 0 0 0 0 0 
+JTAGSEL_N 1 1 1 1 1 1  1  1 1 1 1 1 1 
+NC 0 0 0 0 0 0 0 0 0 0 0 0 0 
+ 
+Continued 
+Pin Type GW1N-9 
+UG256 UG332 QN48F MG100T QFN88F QN60 
+Single-ended 
+I/O/Differential pair[1] 
+BANK0 46/23/0 46/23/0 9/4/0 12/6/0 18/9/0 12/6/0 
+BANK1 58/29/12 68/34/11 9/3/2 22/5/1 14/7/6 10/5/3 
+BANK2 52/26/12 90/45/20 12/6/6 32/15/14 20/10/10 12/6/6 
+BANK3 51/25/12 69/34/12 9/4/3 21/4/2 18/8/8 10/3/2 
+Max. User I/O[2] 207 273 39 87 70 44 
+Differential Pair 103 136 17 30 34 20 
+True LVDS Output 36 43 11 17 24 11 
+VCC 8 8 2 3 4 4 
+VCCX 1 2 1 1 0 2 
+VCCIO0/VCCX 0 0 0 0 2 0 
+VCCIO0 4 3 1 1 0 2 
+VCCIO1 4 4 0 1 2 1 
+VCCIO2 4 5 0 1 2 1 
+VCCIO3 3 3 1 1 2 2 
+VCCIO0/VCCIO3[3] 0 0 0 0 0 0 
+VCCIO1/VCCIO2[3] 0 0 1 0 0 0 
+VCCIO0/VCCIO2[3] 0 0 0 0 0 0 
+VCCIO1/VCCIO3[3] 0 0 0 0 0 0 
+VSS 24 27 2 4 6 3 
+
+--- page 28 ---
+2 Overview 2.4 Pin Quantity 
+ 
+UG103-2.9.5E 14(143) 
+ 
+Pin Type GW1N-9 
+UG256 UG332 QN48F MG100T QFN88F QN60 
+MODE0 0 1 1 0 0 0 
+MODE1 0 1 0 1 1 0 
+MODE2 0 1 0 0 0 0 
+MODE1/MODE2[3] 0 0 0 0 0 1 
+JTAGSEL_N 1 1 1 1 0 1 
+NC 0 6 0 0 0 0 
+  
+Note! 
+ [1] The number of single-ended/Differential I/O pins includes CLK pins and download pins. 
+ [2] The JTAGSEL_N and JTAG pins are exclusive. The JTAGSEL_N pin and the four pins of JTAG (TCK, TDI, TDO, and TMS) cannot 
+be simultaneously used as I/O. 
+ [3] Pin multiplexing. 
+
+--- page 29 ---
+2 Overview 2.5 Introduction to the I/O BANK 
+ 
+UG103-2.9.5E 15(143) 
+ 
+2.5 Introduction to the I/O BANK 
+GW1N-1/4/9 includes four I/O Banks. 
+GW1N-1S includes three I/O Banks. 
+GW1N-1P5/GW1N-2 includes six I/O Banks, while GW1N-2 
+CS42/QN48H/MG132H/QN88/CS42H packages include seven I/O 
+Banks. 
+Please refer to DS100, GW1N series of FPGA Products Data 
+Sheet > 2.3 Input/Output Blocks for detailed Bank distribution 
+schematic. 
+This manual provides an overview of the distribution view of the 
+pins in the GW1N series of FPGA products. Please refer to 3 View of 
+Pin Distribution for further details. Different IO Banks in the GW1N 
+series FPGA products are marked with different colors. 
+User I/O, power, and ground are marked with different symbols and 
+colors. The various symbols and colors used for various pins are 
+defined as follows: 
+ " " denotes I/Os in BANK0.  
+ " " denotes I/Os in BANK1. 
+ " " denotes I/Os in BANK2. 
+ " " denotes I/Os in BANK3.  
+ " " denotes I/Os in BANK4. 
+ " " denotes I/Os in BANK5. 
+ " " denotes I/Os in BANK6 and DIOs in MIPI. 
+ " " denotes VCC, VCCX, and VCCIO. The filling color does not 
+change. 
+ " " denotes VSS. The filling color does not change. 
+ " " denotes NC.
+
+
+--- page 30 ---
+3 View of Pin Distribution 3.1 View of GW1N-1 Pins Distribution 
+ 
+UG103-2.9.5E 16(143) 
+ 
+3 View of Pin Distribution 
+3.1 View of GW1N-1 Pins Distribution 
+3.1.1 View of CS30 Pins Distribution 
+Figure 3-1 View of GW1N-1 CS30 Pin Distribution (Top View) 
+ 
+ 
+Table 3-1 Other Pins in GW1N-1 CS30 
+VCC E6 
+VCCIO0/VCCIO3 A6 
+VCCIO1/VCCIO2 E1,A1 
+VSS A2,E5 
+ 
+
+
+--- page 31 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 17(143) 
+ 
+3.2 View of GW1N-2 Pins Distribution 
+3.2.1 View of CS42 Pins Distribution 
+Figure 3-2 View of GW1N-2 CS42 Pins Distribution (Top View) 
+ 
+ 
+Table 3-2 Other Pins in GW1N-2 CS42 
+VCC D4 
+VCCIO0/VCCIO2 A1 
+VCCIO3/VCCIO4/VCCIO5 C4 
+VCCIOD/VCCIO1/VCCIOD D3 
+VCCX E3 
+VSS C3,E4 
+ 
+
+
+--- page 32 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 18(143) 
+ 
+3.2.2 View of CS42H Pins Distribution 
+Figure 3-3 View of GW1N-2 CS42H Pins Distribution (Top View) 
+ 
+ 
+Table 3-3 Other Pins in GW1N-2 CS42H 
+VCC D3 
+VCCIO0 B4 
+VCCIO1 B3 
+VCCIO2 F5 
+VCCIO3/ VCCIO4/ VCCIO5 C4 
+VCCX D5,F4 
+VCCD/VCCIOD C3 
+VSS D4,E4,E5 
+ 
+
+
+--- page 33 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 19(143) 
+ 
+3.2.3 View of CS100H Pins Distribution 
+Figure 3-4 View of GW1N-2 CS100H Pins Distribution (Top View) 
+ 
+ 
+Table 3-4 Other Pins in GW1N-2 CS100H 
+VCC E5 
+VCCIO0 D6 
+VCCIO1 E4 
+VCCIO2 G6 
+VCCIO3 G7 
+VCCIO4 F7 
+VCCIO5 E7 
+VCCD/VCCIOD F4 
+VCCX F5 
+VSS E6, F6 
+ 
+
+
+--- page 34 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 20(143) 
+ 
+3.2.4 View of MG132X Pins Distribution (UV Version) 
+Figure 3-5 View of GW1N-2 MG132X Pins Distribution (UV Version, Top 
+View) 
+ 
+ 
+Table 3-5 Other Pins in GW1N-2 MG132X (UV Version) 
+VCC/VCCX A1,A14,N1,P14 
+VCCIO0 A8,B10,C5 
+VCCIO1 D14,H14,L12 
+VCCIO2 M6,N11,P1 
+VCCIO3 L1 
+VCCIO4 G1 
+VCCIO5 D3 
+VSS A5,B11,D2,D13,G2,H13,L2,L13,,P5,P10 
+NC C7 
+ 
+
+
+--- page 35 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 21(143) 
+ 
+3.2.5 View of MG132X Pins Distribution (LV Version) 
+Figure 3-6 View of GW1N-2 MG132X Pins Distribution (LV Version, Top View) 
+ 
+ 
+Table 3-6 Other Pins in GW1N-2 MG132X (LV Version) 
+VCC A1,A14,N1,P14 
+VCCIO0 A8,B10,C5 
+VCCIO1/VCCX D14,H14,L12 
+VCCIO2 M6,N11,P1 
+VCCIO3 L1 
+VCCIO4 G1 
+VCCIO5 D3 
+VSS A5,B11,D2,D13,G2,H13,L2,L13,,P5,P10 
+NC C7 
+
+
+--- page 36 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 22(143) 
+ 
+3.2.6 View of LQ100X Pins Distribution (UV Version) 
+Figure 3-7 View of GW1N-2 LQ100X Pins Distribution (UV Version, Top View) 
+ 
+ 
+Table 3-7 Other Pins in GW1N-2 LQ100X (UV Version) 
+VCC/VCCX 100,50 
+VCCIO0 80.93 
+VCCIO1 55,73 
+VCCIO2 26,46 
+VCCIO3 23 
+VCCIO4 11 
+VCCIO5 5 
+VSS 6,22,33,44,56,72,79,92 
+
+
+--- page 37 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 23(143) 
+ 
+3.2.7 View of LQ100X Pins Distribution (LV Version) 
+Figure 3-8 View of GW1N-2 LQ100X Pins Distribution (LV Version, Top View) 
+ 
+ 
+Table 3-8 Other Pins in GW1N-2 LQ100X (LV Version) 
+VCC 100,50 
+VCCIO0 80.93 
+VCCIO1/VCCX 55,73 
+VCCIO2 26,46 
+VCCIO3 23 
+VCCIO4 11 
+VCCIO5 5 
+VSS 6,22,33,44,56,72,79,92 
+
+
+--- page 38 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 24(143) 
+ 
+3.2.8 View of LQ100 Pins Distribution (UV Version) 
+Figure 3-9 View of GW1N-2 LQ100 Pins Distribution (UV Version, Top View) 
+ 
+ 
+Table 3-9 Other Pins in GW1N-2 LQ100 (UV Version) 
+VCC/VCCX 100,50 
+VCCIO0 80.93 
+VCCIO1 55,73 
+VCCIO2 26,46 
+VCCIO3 23 
+VCCIO4 11 
+VCCIO5 5 
+VSS 6,22,33,44,56,72,79,92 
+
+
+--- page 39 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 25(143) 
+ 
+3.2.9 View of LQ100 Pins Distribution (LV Version) 
+Figure 3-10 View of GW1N-2 LQ100 Pins Distribution (LV Version, Top View) 
+ 
+ 
+Table 3-10 Other Pins in GW1N-2 LQ100 (LV Version) 
+VCC 100,50 
+VCCIO0 80.93 
+VCCIO1/VCCX 55,73 
+VCCIO2 26,46 
+VCCIO3 23 
+VCCIO4 11 
+VCCIO5 5 
+VSS 6,22,33,44,56,72,79,92 
+
+
+--- page 40 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 26(143) 
+ 
+3.2.10 View of LQ144X Pins Distribution (UV Version) 
+Figure 3-11 View of GW1N-2 LQ144X Pins Distribution (UV Version, Top 
+View) 
+ 
+ 
+Table 3-11 Other Pins in GW1N-2 LQ144X (UV Version) 
+VCC/VCCX 144,36,72,108 
+VCCIO0 118,123,135 
+VCCIO1 79,88,102 
+VCCIO2 37,51,66 
+VCCIO3 30 
+VCCIO4 16 
+VCCIO5 7 
+VSS 8,18,29,46,53,64,80,90,101,116,124,134 
+NC 103,31 
+
+
+--- page 41 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 27(143) 
+ 
+3.2.11 View of LQ144X Pins Distribution (LV Version) 
+Figure 3-12 View of GW1N-2 LQ144X Pins Distribution (LV Version, Top 
+View) 
+ 
+ 
+Table 3-12 Other Pins in GW1N-2 LQ144X (LV Version) 
+VCC 144,36,72,108 
+VCCIO0 118,123,135 
+VCCIO1/VCCX 79,88,102 
+VCCIO2 37,51,66 
+VCCIO3 30 
+VCCIO4 16 
+VCCIO5 7 
+VSS 8,18,29,46,53,64,80,90,101,116,124,134 
+NC 103,31 
+
+
+--- page 42 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 28(143) 
+ 
+3.2.12 View of LQ144 Pins Distribution (UV Version) 
+Figure 3-13 View of GW1N-2 LQ144 Pins Distribution (UV Version, Top View) 
+ 
+ 
+Table 3-13 Other Pins in GW1N-2 LQ144 (UV Version) 
+VCC/VCCX 144,36,72,108 
+VCCIO0 118,123,135 
+VCCIO1 79,88,102 
+VCCIO2 37,51,66 
+VCCIO3 30 
+VCCIO4 16 
+VCCIO5 7 
+VSS 8,18,29,46,53,64,80,90,101,116,124,134 
+NC 103,31 
+
+
+--- page 43 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 29(143) 
+ 
+3.2.13 View of LQ144 Pins Distribution (LV Version) 
+Figure 3-14 View of GW1N-2 LQ144 Pins Distribution (LV Version, Top View) 
+ 
+ 
+Table 3-14 Other Pins in GW1N-2 LQ144 (LV Version) 
+VCC 144,36,72,108 
+VCCIO0 118,123,135 
+VCCIO1/VCCX 79,88,102 
+VCCIO2 37,51,66 
+VCCIO3 30 
+VCCIO4 16 
+VCCIO5 7 
+VSS 8,18,29,46,53,64,80,90,101,116,124,134 
+NC 103,31 
+ 
+
+
+--- page 44 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 30(143) 
+ 
+3.2.14 View of LQ144F Pins Distribution (UV Version) 
+Figure 3-15 View of GW1N-2 LQ144F Pins Distribution (UV Version, Top 
+View) 
+ 
+ 
+Table 3-15 Other Pins in GW1N-2 LQ144F (UV Version) 
+VCC/VCCX 144,36,72,108 
+VCCIO0 118,123,135 
+VCCIO1 79,88,102 
+VCCIO2 37,51,66 
+VCCIO3 30 
+VCCIO4 16 
+VCCIO5 7 
+VSS 8,18,29,46,53,64,80,90,101,116,124,134 
+ 
+
+
+--- page 45 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 31(143) 
+ 
+3.2.15 View of LQ144F Pins Distribution (LV Version) 
+Figure 3-16 View of GW1N-2 LQ144F Pins Distribution (LV Version, Top View) 
+ 
+ 
+Table 3-16 Other Pins in GW1N-2 LQ144F (LV Version) 
+VCC 144,36,72,108 
+VCCIO0 118,123,135 
+VCCIO1/VCCX 79,88,102 
+VCCIO2 37,51,66 
+VCCIO3 30 
+VCCIO4 16 
+VCCIO5 7 
+VSS 8,18,29,46,53,64,80,90,101,116,124,134 
+ 
+
+
+--- page 46 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 32(143) 
+ 
+3.2.16 View of QN48 Pins Distribution 
+Figure 3-17 View of GW1N-2 QN48 Pins Distribution (Top View) 
+ 
+ 
+Table 3-17 Other Pins in GW1N-2 QN48 
+VCC 12 
+VCCIO0 1 
+VCCIO1 37 
+VCCIO2/VCCX 36 
+VCCIO3/VCCIO4/VCCIO5 25 
+VSS 2,26 
+
+
+--- page 47 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 33(143) 
+ 
+3.2.17 View of QN48H Pins Distribution 
+Figure 3-18 View of GW1N-2 QN48H Pins Distribution (Top View) 
+ 
+ 
+Table 3-18 Other Pins in GW1N-2 QN48H 
+VCC/VCCIO1 37 
+VCCIO0 12 
+VCCIO2/VCCX 36 
+VCCIO3/VCCIO4/VCCIO5 25 
+VCCD/VCCIOD 1 
+VSS 2,26 
+
+
+--- page 48 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 34(143) 
+ 
+3.2.18 View of MG132H Pins Distribution 
+Figure 3-19 View of GW1N-2 MG132H Pins Distribution (Top View) 
+ 
+ 
+Table 3-19 Other Pins in GW1N-2 MG132H 
+VCC A1,A14,N1,P14 
+VCCIO0 A8,B10,C5 
+VCCIO1 D14,L12 
+VCCIO2 M6,N11,P1 
+VCCIO3 L1 
+VCCIO4 G1 
+VCCIO5 D3 
+VCCX H14 
+VCCD/VCCIOD C7 
+VSS A5,B11,D2,D13,G2,H13,L2,L13,P5,P10 
+
+
+--- page 49 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 35(143) 
+ 
+3.2.19 View of MG132 Pins Distribution (UV Version) 
+Figure 3-20 View of GW1N-2 MG132 Pins Distribution (UV Version, Top View) 
+ 
+ 
+Table 3-20 Other Pins in GW1N-2 MG132 (UV Version) 
+VCC/VCCX A1,A14,N1,P14 
+VCCIO0 A8,B10,C5 
+VCCIO1 D14,H14,L12 
+VCCIO2 M6,N11,P1 
+VCCIO3 L1 
+VCCIO4 G1 
+VCCIO5 D3 
+VSS A5,B11,D2,D13,G2,H13,L2,L13,P5,P10 
+NC C7 
+
+
+--- page 50 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 36(143) 
+ 
+3.2.20 View of MG132 Pins Distribution (LV Version) 
+Figure 3-21 View of GW1N-2 MG132 Pins Distribution (LV Version, Top View) 
+ 
+ 
+Table 3-21 Other Pins in GW1N-2 MG132 (LV Version) 
+VCC A1,A14,N1,P14 
+VCCIO0 A8,B10,C5 
+VCCIO1/VCCX D14,H14,L12 
+VCCIO2 M6,N11,P1 
+VCCIO3 L1 
+VCCIO4 G1 
+VCCIO5 D3 
+VSS A5,B11,D2,D13,G2,H13,L2,L13,P5,P10 
+NC C7 
+
+
+--- page 51 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 37(143) 
+ 
+3.2.21 View of MG121 Pins Distribution (LV Version) 
+Figure 3-22 View of GW1N-2 MG121 Pins Distribution (LV Version, Top View) 
+ 
+ 
+Table 3-22 Other Pins in GW1N-2 MG121 (LV Version) 
+VCC F7,G7,D5,E5 
+VCCIO0 D6 
+VCCIO1/VCCX H5 
+VCCIO2 H6 
+VCCIO3 H8 
+VCCIO4 F8 
+VCCIO5 D8 
+VSS A1,A11,E6,E7,F5,F6,G5,G6,L1,L11 
+ 
+
+
+--- page 52 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 38(143) 
+ 
+3.2.22 View of MG121 Pins Distribution (UV Version) 
+Figure 3-23 View of GW1N-2 MG121 Pins Distribution (UV Version, Top View) 
+ 
+ 
+Table 3-23 Other Pins in GW1N-2 MG121 (UV Version) 
+VCC/VCCX F7,G7,D5,E5 
+VCCIO0 D6 
+VCCIO1 H5 
+VCCIO2 H6 
+VCCIO3 H8 
+VCCIO4 F8 
+VCCIO5 D8 
+VSS A1,A11,E6,E7,F5,F6,G5,G6,L1,L11 
+ 
+
+
+--- page 53 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 39(143) 
+ 
+3.2.23 View of MG121X Pins Distribution (LV Version) 
+Figure 3-24 View of GW1N-2 MG121X Pins Distribution (LV Version, Top 
+View) 
+ 
+ 
+Table 3-24 Other Pins in GW1N-2 MG121X (LV Version) 
+VCC F7,G7,D5,E5 
+VCCIO0 D6 
+VCCIO1/VCCX H5 
+VCCIO2 H6 
+VCCIO3 H8 
+VCCIO4 F8 
+VCCIO5 D8 
+VSS A1,A11,E6,E7,F5,F6,G5,G6,L1,L11 
+ 
+
+
+--- page 54 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 40(143) 
+ 
+3.2.24 View of MG121X Pins Distribution (UV Version) 
+Figure 3-25 View of GW1N-2 MG121X Pins Distribution (UV Version, Top 
+View) 
+ 
+ 
+Table 3-25 Other Pins in GW1N-2 MG121X (UV Version) 
+VCC/VCCX F7,G7,D5,E5 
+VCCIO0 D6 
+VCCIO1 H5 
+VCCIO2 H6 
+VCCIO3 H8 
+VCCIO4 F8 
+VCCIO5 D8 
+VSS A1,A11,E6,E7,F5,F6,G5,G6,L1,L11 
+
+
+--- page 55 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 41(143) 
+ 
+3.2.25 View of MG49 Pins Distribution 
+Figure 3-26 View of GW1N-2 MG49 Pins Distribution (Top View) 
+ 
+ 
+Table 3-26 Other Pins in GW1N-2 MG49 
+VCC C3 
+VCCIO0 C5 
+VCCIO1 D5 
+VCCIO2/VCCIO3/VCCIO4/VCCIO5 D3 
+VCCX E3 
+VSS C4，D4 
+ 
+
+
+--- page 56 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 42(143) 
+ 
+3.2.26 View of QN32 Pins Distribution (LV Version) 
+Figure 3-27 View of GW1N-2 QN32 Pins Distribution (LV Version, Top View) 
+ 
+ 
+Table 3-27 Other Pins in GW1N-2 QN32 (LV Version) 
+VCCIO0/VCCX 24,31 
+VCC/VCCIO4/VCCIO5 18,2 
+VCCIO2 7,15 
+VCCIO3 6 
+VCCIO1 19 
+VSS 3 
+ 
+
+
+--- page 57 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 43(143) 
+ 
+3.2.27 View of QN32 Pins Distribution (UV Version) 
+Figure 3-28 View of GW1N-2 QN32 Pins Distribution (UV Version, Top View) 
+ 
+ 
+Table 3-28 Other Pins in GW1N-2 QN32 (UV Version) 
+VCCIO0 24,31 
+VCCIO1 19 
+VCCIO2 7,15 
+VCCIO3 6 
+VCC/ VCCIO4/VCCIO5/VCCX 18,2 
+VSS 3 
+
+
+--- page 58 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 44(143) 
+ 
+3.2.28 View of QN32X Pins Distribution (LV Version) 
+Figure 3-29 View of GW1N-2 QN32X Pins Distribution (LV Version, Top View) 
+ 
+ 
+Table 3-29 Other Pins in GW1N-2 QN32X(LV Version) 
+VCCIO0/VCCX 24,31 
+VCC/VCCIO4/VCCIO5 18,2 
+VCCIO2 7,15 
+VCCIO3 6 
+VCCIO1 19 
+VSS 3 
+ 
+
+
+--- page 59 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 45(143) 
+ 
+3.2.29 View of QN32X Pins Distribution (UV Version) 
+Figure 3-30 View of GW1N-2 QN32X Pins Distribution (UV Version, Top View) 
+ 
+ 
+Table 3-30 Other Pins in GW1N-2 QN32X(UV Version) 
+VCCIO0 24,31 
+VCCIO1 19 
+VCCIO2 7,15 
+VCCIO3 6 
+VCC/VCCIO4/VCCIO5/VCCX 18,2 
+VSS 3 
+ 
+
+
+--- page 60 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 46(143) 
+ 
+3.2.30 View of QN88 Pins Distribution (LV Version) 
+Figure 3-31 View of GW1N-2 QN88 Pins Distribution (LV Version, Top View) 
+ 
+ 
+Table 3-31 Other Pins in GW1N-2 QN88(LV Version) 
+VCC 1,22,45,66 
+VCCIO0 71,82 
+VCCIO1 65 
+VCCIO2 23,39 
+VCCIO3 17 
+VCCIO4 12 
+VCCIO5 4 
+VCCX 47,64 
+VCCD/VCCIOD 58 
+VSS 2,21,24,43,46 
+ 
+
+
+--- page 61 ---
+3 View of Pin Distribution 3.2 View of GW1N-2 Pins Distribution 
+ 
+UG103-2.9.5E 47(143) 
+ 
+3.2.31 View of QN88 Pins Distribution (UV Version) 
+Figure 3-32 View of GW1N-2 QN88 Pins Distribution (UV Version, Top View) 
+ 
+ 
+Table 3-32 Other Pins in GW1N-2 QN88(UV Version) 
+VCC 1,22,45,66 
+VCCIO0 71,82 
+VCCIO1 65 
+VCCIO2 23,39 
+VCCIO3 17 
+VCCIO4 12 
+VCCIO5 4 
+VCCX 47,64 
+VCCD/VCCIOD 58 
+VSS 2,21,24,43,46 
+
+
+--- page 62 ---
+3 View of Pin Distribution 3.3 View of GW1N-1P5 Pins Distribution 
+ 
+UG103-2.9.5E 48(143) 
+ 
+3.3 View of GW1N-1P5 Pins Distribution 
+3.3.1 View of LQ100X Pins Distribution (LV Version) 
+Figure 3-33 View of GW1N-1P5 LQ100X Pins Distribution (LV Version, Top 
+View) 
+ 
+ 
+Table 3-33 Other Pins in GW1N-1P5 LQ100X (LV Version) 
+VCC 100,50 
+VCCIO0 80,93 
+VCCIO2 26,46 
+VCCIO3 23 
+VCCIO4/VCCIO5 5 
+VCCIO1/VCCX 55,73 
+VSS 6,22,33,44,56,72,79,92 
+NC 11 
+
+
+--- page 63 ---
+3 View of Pin Distribution 3.3 View of GW1N-1P5 Pins Distribution 
+ 
+UG103-2.9.5E 49(143) 
+ 
+3.3.2 View of LQ100X Pins Distribution (UV Version) 
+Figure 3-34 View of GW1N-1P5 LQ100X Pins Distribution (UV Version, Top 
+View) 
+ 
+ 
+Table 3-34 Other Pins in GW1N-1P5 LQ100X (UV Version) 
+VCCIO0 80,93 
+VCCIO1 55,73 
+VCCIO2 26,46 
+VCCIO3 23 
+VCCIO4/VCCIO5 5 
+VCC/VCCX 100,50 
+VSS 6,22,33,44,56,72,79,92 
+NC 11 
+
+
+--- page 64 ---
+3 View of Pin Distribution 3.3 View of GW1N-1P5 Pins Distribution 
+ 
+UG103-2.9.5E 50(143) 
+ 
+3.3.3 View of LQ100 Pins Distribution (LV Version) 
+Figure 3-35 View of GW1N-1P5 LQ100 Pins Distribution (LV Version, Top 
+View) 
+ 
+ 
+Table 3-35 Other Pins in GW1N-1P5 LQ100 (LV Version) 
+VCC 100,50 
+VCCIO0 80,93 
+VCCIO2 26,46 
+VCCIO3 23 
+VCCIO4/VCCIO5 5 
+VCCIO1/VCCX 55,73 
+VSS 6,22,33,44,56,72,79,92 
+NC 11 
+
+
+--- page 65 ---
+3 View of Pin Distribution 3.3 View of GW1N-1P5 Pins Distribution 
+ 
+UG103-2.9.5E 51(143) 
+ 
+3.3.4 View of LQ100 Pins Distribution (UV Version) 
+Figure 3-36 View of GW1N-1P5 LQ100 Pins Distribution (UV Version, Top 
+View) 
+ 
+ 
+Table 3-36 Other Pins in GW1N-1P5 LQ100 (UV Version) 
+VCCIO0 80,93 
+VCCIO1 55,73 
+VCCIO2 26,46 
+VCCIO3 23 
+VCCIO4/VCCIO5 5 
+VCC/VCCX 100,50 
+VSS 6,22,33,44,56,72,79,92 
+NC 11 
+
+
+--- page 66 ---
+3 View of Pin Distribution 3.3 View of GW1N-1P5 Pins Distribution 
+ 
+UG103-2.9.5E 52(143) 
+ 
+3.3.5 View of QN48X Pins Distribution (LV Version) 
+Figure 3-37 View of GW1N-1P5 QN48X Pins Distribution (LV Version, Top 
+View) 
+ 
+ 
+Table 3-37 Other Pins in GW1N-1P5 QN48X (LV Version) 
+VCC 1,25 
+VCCIO0 39,46 
+VCCIO2 13,22 
+VCCIO3/VCCIO4/VCCIO5 6 
+VCCIO1/VCCX 30 
+ 
+
+
+--- page 67 ---
+3 View of Pin Distribution 3.3 View of GW1N-1P5 Pins Distribution 
+ 
+UG103-2.9.5E 53(143) 
+ 
+3.3.6 View of QN48X Pins Distribution (UV Version) 
+Figure 3-38 View of GW1N-1P5 QN48X Pins Distribution (UV Version, Top 
+View) 
+ 
+ 
+Table 3-38 Other Pins in GW1N-1P5 QN48X (UV Version) 
+VCC/VCCX 1,25 
+VCCIO0 39,46 
+VCCIO1 30 
+VCCIO2 13,22 
+VCCIO3/VCCIO4/VCCIO5 6 
+ 
+
+
+--- page 68 ---
+3 View of Pin Distribution 3.3 View of GW1N-1P5 Pins Distribution 
+ 
+UG103-2.9.5E 54(143) 
+ 
+3.3.7 View of QN48XF Pins Distribution (LV Version) 
+Figure 3-39 View of GW1N-1P5 QN48XF Pins Distribution (LV Version, Top 
+View) 
+ 
+ 
+Table 3-39 Other Pins in GW1N-1P5 QN48XF (LV Version) 
+VCC 1,25 
+VCCIO0 39,46 
+VCCIO2 13,22 
+VCCIO3/VCCIO4/VCCIO5 6 
+VCCIO1/VCCX 30 
+ 
+
+
+--- page 69 ---
+3 View of Pin Distribution 3.3 View of GW1N-1P5 Pins Distribution 
+ 
+UG103-2.9.5E 55(143) 
+ 
+3.3.8 View of QN48XF Pins Distribution (UV Version) 
+Figure 3-40 View of GW1N-1P5 QN48XF Pins Distribution (UV Version, Top 
+View) 
+ 
+ 
+Table 3-40 Other Pins in GW1N-1P5 QN48XF (UV Version) 
+VCC/VCCX 1,25 
+VCCIO0 39,46 
+VCCIO1 30 
+VCCIO2 13,22 
+VCCIO3/VCCIO4/VCCIO5 6 
+ 
+
+
+--- page 70 ---
+3 View of Pin Distribution 3.4 View of GW1N-4 Pins Distribution 
+ 
+UG103-2.9.5E 56(143) 
+ 
+3.4 View of GW1N-4 Pins Distribution 
+3.4.1 View of QN32 Pins Distribution 
+Figure 3-41 View of GW1N-4 QN32 Pins Distribution (Top View) 
+ 
+ 
+Table 3-41 Other Pins in GW1N-4 QN32 
+VCC 2, 18 
+VCCIO0 19 
+VCCIO1 7 
+VCCIO2 6 
+VCCIO3 31 
+VCCX 15 
+VSS 3 
+ 
+
+
+--- page 71 ---
+3 View of Pin Distribution 3.4 View of GW1N-4 Pins Distribution 
+ 
+UG103-2.9.5E 57(143) 
+ 
+3.4.2 View of QN48 Pins Distribution 
+Figure 3-42 View of GW1N-4 QN48 Pins Distribution (Top View) 
+ 
+ 
+Table 3-42 Other Pins in GW1N-4 QN48 
+VCC 12, 37 
+VCCIO0/VCCIO3 1 
+VCCIO1/VCCIO2 25 
+VCCX 36 
+VSS 2, 26 
+ 
+
+
+--- page 72 ---
+3 View of Pin Distribution 3.4 View of GW1N-4 Pins Distribution 
+ 
+UG103-2.9.5E 58(143) 
+ 
+3.4.3 View of CS72 Pins Distribution 
+Figure 3-43 View of GW1N-4 CS72 Pins Distribution (Top View) 
+ 
+ 
+Table 3-43 Other Pins in GW1N-4 CS72 
+VCC A2，A8，H8 
+VCCIO0 A5 
+VCCIO1 D1 
+VCCIO2 H5 
+VCCIO3 E9 
+VCCX H2 
+VSS A1，A9，D9，E1，H1，H9 
+ 
+  
+
+
+--- page 73 ---
+3 View of Pin Distribution 3.4 View of GW1N-4 Pins Distribution 
+ 
+UG103-2.9.5E 59(143) 
+ 
+3.4.4 View of QN88 Pins Distribution 
+Figure 3-44 View of GW1N-4 QN88 Pins Distribution (Top View) 
+ 
+ 
+Table 3-44 Other Pins in GW1N-4 QN48 
+VCC 1, 22, 45, 66 
+VCCIO0 67 
+VCCIO1 58 
+VCCIO2 23, 44 
+VCCIO3 12 
+VCCX 64, 78 
+VSS 2, 21, 24, 43, 46, 65 
+ 
+
+
+--- page 74 ---
+3 View of Pin Distribution 3.4 View of GW1N-4 Pins Distribution 
+ 
+UG103-2.9.5E 60(143) 
+ 
+3.4.5 View of LQ100 Pins Distribution 
+Figure 3-45 View of GW1N-4 LQ100 Pins Distribution (Top View) 
+ 
+ 
+Table 3-45 Other Pins in GW1N-4 LQ100 
+VCC 1, 25, 51, 75 
+VCCIO0 76, 88 
+VCCIO1 54, 63 
+VCCIO2 26, 38 
+VCCIO3 4, 13 
+VCCX 21, 71 
+VSS 2, 24, 37, 52, 74, 87 
+ 
+
+
+--- page 75 ---
+3 View of Pin Distribution 3.4 View of GW1N-4 Pins Distribution 
+ 
+UG103-2.9.5E 61(143) 
+ 
+3.4.6 View of MG132X Pins Distribution 
+Figure 3-46 View of GW1N-4 MG132X Pins Distribution (Top View) 
+ 
+ 
+Table 3-46 Other Pins in GW1N-4 MG132X 
+VCC A1,A14,N1,P14 
+VCCIO0 D3,G1,L1 
+VCCIO1 M6,N11,P1 
+VCCIO2 D14,H14,L2 
+VCCIO3 A8,B10,C5 
+VSS A5,B11,D13,D2,G2,H13,L13,L2,P10,P5 
+ 
+ 
+
+
+--- page 76 ---
+3 View of Pin Distribution 3.4 View of GW1N-4 Pins Distribution 
+ 
+UG103-2.9.5E 62(143) 
+ 
+3.4.7 View of LQ144 Pins Distribution 
+Figure 3-47 View of GW1N-4 LQ144 Pins Distribution (Top View) 
+ 
+ 
+Table 3-47 Other Pins in GW1N-4 LQ144 
+VCC 1, 36, 73, 108 
+VCCIO0 109, 127 
+VCCIO1 77, 91 
+VCCIO2 37, 55 
+VCCIO3 5, 19 
+VCCX 31, 103 
+VSS 2, 17, 33,35, 53, 74, 89, 105,107, 125 
+ 
+
+
+--- page 77 ---
+3 View of Pin Distribution 3.4 View of GW1N-4 Pins Distribution 
+ 
+UG103-2.9.5E 63(143) 
+ 
+3.4.8 View of MG160 Pins Distribution 
+Figure 3-48 View of GW1N-4 MG160 Pins Distribution (Top View) 
+ 
+ 
+Table 3-48 Other Pins in GW1N-4/MG160 
+VCC A1, A14, P1, P14 
+VCCIO0 C4, C11 
+VCCIO1 D12, L12 
+VCCIO2 M4, M11 
+VCCIO3 D3, L3 
+VCCX C2, C13, M2, M13 
+VSS B2, B13, C3, C12, D4, D11, L4, L11, M3, M12, N2, N13 
+ 
+
+
+--- page 78 ---
+3 View of Pin Distribution 3.4 View of GW1N-4 Pins Distribution 
+ 
+UG103-2.9.5E 64(143) 
+ 
+3.4.9 View of UG169 Pins Distribution 
+Figure 3-49 View of GW1N-4 UG169 Pins Distribution (Top View) 
+ 
+ 
+Table 3-49 Other Pins for GW1N-4 UG169 
+VCC F7, G6, G8, H7 
+VCCIO0 C6, C7, C8 
+VCCIO1 F11, G11, H11, J11 
+VCCIO2 L6, L7, L8 
+VCCIO3 F2, G3, J3, K3 
+VCCX D3, D4, D10, K4, K9 
+VSS A1, A13, B8, C3, D2, D5, E2, E11, F3, G7, H12, J4, L9, M6, N1, N13 
+ 
+
+
+--- page 79 ---
+3 View of Pin Distribution 3.4 View of GW1N-4 Pins Distribution 
+ 
+UG103-2.9.5E 65(143) 
+ 
+3.4.10 View of PG256 Pins Distribution 
+Figure 3-50 View of GW1N-4 PG256 Pins Distribution (Top View) 
+ 
+ 
+Table 3-50 Other Pins for GW1N-4 PG256 
+VCC A1，A16，G7，G10，K7，K10，T1，T16 
+VCCIO0 E13，J10，M13，H10 
+VCCIO1 K8，N5，N12 
+VCCIO2 E4，H7，M4，J7 
+VCCIO3 D12，D5，G9 
+VCCX G8，K9 
+VSS B2，B15，C3，C14，D4，D13，E5，E12，F6，F11，H8，H9，J8，
+J9，L6，L11，M5，M12，N4，N13，P3，P14，R2，R15 
+
+
+--- page 80 ---
+3 View of Pin Distribution 3.4 View of GW1N-4 Pins Distribution 
+ 
+UG103-2.9.5E 66(143) 
+ 
+3.4.11 View of PG256M Pins Distribution 
+Figure 3-51 View of GW1N-4 PG256M Pins Distribution (Top View) 
+ 
+ 
+Table 3-51 Other Pins in GW1N-4 PG256M 
+VCC F10，G11，H10，H8，J7，J9，K6，L7 
+VCCIO0 A14，A3，F8，F9 
+VCCIO1 C16，J11，P16 
+VCCIO2 L8，L9，T3,T14 
+VCCIO3 C1，H6，P1 
+VCCX H11，J6 
+VSS A1，A16，B15，B2，F7，G10，G6，G7，G8，G9，K10，K11，K7，
+K8，K9，L10，R2，R15，T1，H9，H7，J10，J8 
+
+
+--- page 81 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 67(143) 
+ 
+3.5 View of GW1N-9 Pins Distribution 
+3.5.1 View of QN48 Pins Distribution 
+Figure 3-52 View of GW1N-9 QN48 Pins Distribution (Top View) 
+ 
+ 
+Table 3-52 Other Pins in GW1N-9 QN48 
+VCC 12, 37 
+VCCIO0/VCCIO3 1 
+VCCIO1/VCCIO2 25 
+VCCX 36 
+VSS 2, 26 
+ 
+
+
+--- page 82 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 68(143) 
+ 
+3.5.2 View of CM64 Pins Distribution 
+Figure 3-53 View of GW1N-9 CM64 Pins Distribution (Top View) 
+ 
+ 
+Table 3-53 Other Pins in GW1N-9 CM64 
+VCC D4, E5 
+VCCIO0/VCCIO
+2 C6 
+VCCIO1/VCCIO
+3 F3 
+VCCX C3, F6 
+VSS D5, E4 
+ 
+
+
+--- page 83 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 69(143) 
+ 
+3.5.3 View of QN88 Pins Distribution 
+Figure 3-54 View of GW1N-9 QN88 Pins Distribution (Top View) 
+ 
+ 
+Table 3-54 Other Pins in GW1N-9 QN88 
+VCC 1, 22, 45, 66 
+VCCIO0 67 
+VCCIO1 58 
+VCCIO2 23, 44 
+VCCIO3 12 
+VCCX 64, 78 
+VSS 2, 21, 24, 43, 46, 65 
+ 
+
+
+--- page 84 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 70(143) 
+ 
+3.5.4 View of LQ100 Pins Distribution 
+Figure 3-55 GW1N-9 LQ100 Pins Distribution View (Top View) 
+ 
+ 
+Table 3-55 Other Pins in GW1N-9 LQ100 
+VCC 1, 25, 51, 75 
+VCCIO0 76, 88 
+VCCIO1 63, 71 
+VCCIO2 26, 38 
+VCCIO3 4, 13 
+VCCX 21, 54 
+VSS 2, 24, 52, 74, 87, 37 
+
+
+--- page 85 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 71(143) 
+ 
+3.5.5 View of MG100 Pins Distribution 
+Figure 3-56 View of GW1N-9 MG100 Pins Distribution (Top View) 
+ 
+ 
+Table 3-56 Other Pins in GW1N-9 MG100 
+VCC A2,A8,J2 
+VCCIO0 A5 
+VCCIO1 E9 
+VCCIO2 J5 
+VCCIO3 E1 
+VCCX J8 
+VSS A1,A9,J1,J9 
+
+
+--- page 86 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 72(143) 
+ 
+3.5.6 View of LQ144 Pins Distribution 
+Figure 3-57 View of GW1N-9 LQ144 Pins Distribution (Top View) 
+ 
+ 
+Table 3-57 Other Pins in GW1N-9 LQ144 
+VCC 1, 36, 73, 108 
+VCCIO0 109, 127 
+VCCIO1 103, 91 
+VCCIO2 37, 55 
+VCCIO3 5, 19 
+VCCX 31, 77 
+VSS 2, 17, 33, 35, 53, 74, 89, 105,107, 107, 125 
+
+
+--- page 87 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 73(143) 
+ 
+3.5.7 View of EQ144 Pins Distribution 
+Figure 3-58 View of GW1N-9 EQ144 Pins Distribution (Top View) 
+ 
+ 
+Table 3-58 Other Pins in GW1N-9 EQ144 
+VCC 1, 36, 73, 108 
+VCCIO0 109, 127 
+VCCIO1 103, 91 
+VCCIO2 37, 55 
+VCCIO3 5, 19 
+VCCX 31, 77 
+VSS 2, 17, 33, 35, 53, 74, 89, 105,107 
+ 
+
+
+--- page 88 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 74(143) 
+ 
+3.5.8 View of MG160 Pins Distribution 
+Figure 3-59 GW1N-9 MG160 Pins Distribution View (Top View) 
+ 
+ 
+Table 3-59 Other Pins in GW1N-9 MG160 
+VCC A1, A14, P1, P14 
+VCCIO0 C4, C11 
+VCCIO1 D12, L12 
+VCCIO2 M11, M4 
+VCCIO3 D3, L3 
+VCCX C13, C2, M13, M2 
+VSS B13, B2, C12, C3, D11, D4, L11, L4, M12, M3, N13, N2 
+
+
+--- page 89 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 75(143) 
+ 
+3.5.9 View of UG169 Pins Distribution 
+Figure 3-60 View of GW1N-9 UG169 Pins Distribution (Top View) 
+ 
+ 
+Table 3-60 Other Pins for GW1N-9 UG169 
+VCC F7,G6,G8,H7 
+VCCIO0 C6,C7,C8 
+VCCIO1 F11,G11,H11,J11 
+VCCIO2 L6,L7,L8 
+VCCIO3 F2,G3,J3,K3 
+VCCX D10,D3,D4,K4,K9 
+VSS A1,A13,B8,C3,D2,D5,E11,E2,F3,G7,H12,J4,L9,M6,N1,N13 
+ 
+
+
+--- page 90 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 76(143) 
+ 
+3.5.10 View of LQ176 Pins Distribution 
+Figure 3-61 View of GW1N-9 LQ176 Pins Distribution (Top View) 
+ 
+ 
+Table 3-61 Other Pins for GW1N-9 LQ176 
+VCC 1, 44, 89, 132 
+VCCIO0 133, 155, 176 
+VCCIO1 95, 110, 115 
+VCCIO2 45, 65, 88 
+VCCIO3 13, 22, 34 
+VCCX 40, 66, 130, 154 
+VSS 2, 43, 46, 87, 90, 131, 134, 175 
+ 
+
+
+--- page 91 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 77(143) 
+ 
+3.5.11 View of EQ176 Pins Distribution 
+Figure 3-62 View of GW1N-9 EQ176 Pins Distribution (Top View) 
+ 
+ 
+Table 3-62 Other Pins in GW1N-9 EQ176 
+VCC 1, 44, 89, 132 
+VCCIO0 133, 155, 176 
+VCCIO1 95, 110, 115 
+VCCIO2 45, 65, 88 
+VCCIO3 13, 22, 34 
+VCCX 40, 66, 130, 154 
+VSS 2, 43, 46, 87, 90, 131, 134, 175 
+ 
+
+
+--- page 92 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 78(143) 
+ 
+3.5.12 View of MG196 Pins Distribution 
+Figure 3-63 View of GW1N-9 MG196 Pins Distribution (Top View) 
+ 
+ 
+Table 3-63 Other Pins in GW1N-9 MG196 
+VCC E10,E5,E6,E9,F10,F5,F6,F9,J5,J6,J9,K10,K5,K6,K9 
+VCCIO0 C4,C10,C5,C9 
+VCCIO1 D12,E12,G11,G12,K11,K12 
+VCCIO2 M5,M10,M6,M9 
+VCCIO3 E3,E4,G3,H3,K3,K4 
+VCCX L7,K7,H6,H5,D7,E7,G10,G9 
+VSS 
+A14,A1,C3,C2,C7,C6,D5,D10,D9,D6,E8,E11,F7,F8,G4,G5,G6,
+G7,G8,H10,H4,H7,H8,H9,J10,J7,J8,K8,L10,L11,L3,L5,L6,L9,M
+11,M3,M7,P1,P14 
+ 
+
+
+--- page 93 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 79(143) 
+ 
+3.5.13 View of PG256 Pins Distribution 
+Figure 3-64 View of GW1N-9 PG256 Pins Distribution (Top View) 
+ 
+ 
+Table 3-64 Other Pins in GW1N-9 PG256 
+VCC A1, A16, G7, G10, K7, K10, T1, T16 
+VCCIO0 E13, J10, M13, H10 
+VCCIO1 K8, N5, N12 
+VCCIO2 E4, H7, M4, J7 
+VCCIO3 D12, D5, G9 
+VCCX G8, K9 
+VSS B2, B15, C3, C14, D4, D13, E5, E12, F6, F11, H8, H9, J8, J9, 
+L6, L11, M5, M12, N4, N13, P3, P14, R2, R15 
+
+
+--- page 94 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 80(143) 
+ 
+3.5.14 View of UG256 Pins Distribution 
+Figure 3-65 View of GW1N-9 UG256 Pins Distribution (Top View) 
+ 
+ 
+Table 3-65 Other Pins in GW1N-9 UG256 
+VCC A1, A16, G10, G7, K10, K7, T1, T16 
+VCCIO0 E13, H10, J10, M13 
+VCCIO1 K8, K9, N12,N5 
+VCCIO2 E4, H7, J7, M4 
+VCCIO3 D12, D5, G9 
+VCCX G8 
+VSS B15, B2, C14, C3, D13, D4, E12, E5, F11, F6, H8, H9, J8, J9, 
+L11, L6, M12, M5, N13, N4, P14, P3, R15, R2 
+ 
+
+
+--- page 95 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 81(143) 
+ 
+3.5.15 View of UG332 Pins Distribution 
+Figure 3-66 View of GW1N-9 UG332 Pins Distribution (Top View) 
+ 
+ 
+Table 3-66 Other Pins in GW1N-9 UG332 
+VCC J10, J11, K9, K12, L9, L12, M10, M11 
+VCCIO0 J13, K13, L13 
+VCCIO1 N9, N10, N1, N12 
+VCCIO2 J8, K5, K8, L8, M8 
+VCCIO3 H11, H9, H12 
+VCCX H10, M13 
+VSS A1,A10, A20, C3, C18, E11, H8, H13, J9, J12, K10, K11, K20, L5, 
+L10, L11, L16, M9, M12, N8, N13, T10, V3, V18, Y1, Y11, Y20 
+NC N18, P20, G1, H3, A2, B2 
+ 
+
+
+--- page 96 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 82(143) 
+ 
+3.5.16 View of QN48F Pins Distribution 
+Figure 3-67 View of GW1N-9 QN48F Pins Distribution (Top View) 
+ 
+ 
+Table 3-67 Other Pins in GW1N-9 QN48F 
+VCC 12,37 
+VCCIO0 47 
+VCCIO3 1 
+VCCIO1/VCCIO2 25 
+VCCX 36 
+VSS 2,26 
+
+
+--- page 97 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 83(143) 
+ 
+3.5.17 View of MG100T Pins Distribution 
+Figure 3-68 View of GW1N-9 MG100T Pins Distribution (Top View) 
+ 
+Table 3-68 Other Pins in GW1N-9 MG100T 
+VCC J2,A8,A2 
+VCCIO0 A5 
+VCCIO1 E9 
+VCCIO2 J5 
+VCCIO3 E1 
+VCCX J8 
+VSS A1,A9,J1,J9 
+
+
+--- page 98 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 84(143) 
+ 
+3.5.18 View of QN60 Pins Distribution 
+Figure 3-69 View of GW1N-9 QN60 Pins Distribution (Top View) 
+ 
+ 
+Table 3-69 Other Pins in GW1N-9 QN60 
+VCC 31,16,45,1 
+VCCIO0 46,55 
+VCCIO1 38 
+VCCIO2 24 
+VCCIO3 11.5 
+VCCX 33,15 
+VSS 4,17,32 
+
+
+--- page 99 ---
+3 View of Pin Distribution 3.5 View of GW1N-9 Pins Distribution 
+ 
+UG103-2.9.5E 85(143) 
+ 
+3.5.19 View of QN88F Pins Distribution 
+Figure 3-70 View of GW1N-9 QN88F Pins Distribution (Top View) 
+ 
+ 
+Table 3-70 Other Pins in GW1N-9 QN88F 
+VCC 66,22,45,1 
+VCCIO1 58,64 
+VCCIO2 44,23 
+VCCIO3 12,4 
+VCCIO0/VCCX 67,78 
+VSS 2,21,24,43,46,65 
+ 
+
+
+--- page 100 ---
+4 Package Diagrams 4.1 CS30 Package Outline (2.3mm x 2.2mm, GW1N-1) 
+ 
+UG103-2.9.5E 86(143) 
+ 
+4 Package Diagrams 
+4.1 CS30 Package Outline (2.3mm x 2.2mm, GW1N-1) 
+Figure 4-1 Package Outline CS30 (GW1N-1) 
+ 
+ 
+2.3722*2.21292±0.025
+0.26±0.025
+0.615±0.05
+0.2±0.025
+0.415±0.015
+0.4/0.4
+MM
+
+--- page 101 ---
+4 Package Diagrams 4.1 CS30 Package Outline (2.3mm x 2.2mm, GW1N-1) 
+ 
+UG103-2.9.5E 87(143) 
+ 
+Figure 4-2 Recommended PCB Layout CS30 (GW1N-1) 
+A1
+D
+E
+e
+D 2.21
+E 2.37
+e 0.40
+b 0.20
+ Unit:mm
+b
+TOP VIEW
+ 
+
+--- page 102 ---
+4 Package Diagrams 4.2 CS42 Package Outline (2.4mm x 2.9mm) 
+ 
+UG103-2.9.5E 88(143) 
+ 
+4.2 CS42 Package Outline (2.4mm x 2.9mm) 
+Figure 4-3 Package Outline CS42 
+ 
+ 
+A
+B
+C
+D
+654321
+E
+F
+G
+TOP VIEW
+A
+B
+C
+D
+123456
+E
+F
+G
+A1
+Å
+a
+b
+D
+EH3
+H2
+BOTTOM VIEW
+0.2555
+0.2233
+SYMBOL
+D*E
+Å
+a/b
+H1
+H2
+ITEM DATA(MM)
+2.4466*2.9110±0.025PACKAGE SIZE
+BALL DIAMETER 0.268±0.02
+0.542±0.041
+0.323±0.016
+0.025±0.005
+0.194±0.02
+BALL PITCH X/Y 0.4/0.4
+42BALL COUNT
+PACKAGE HEIGHT
+BALL HEIGHT
+SI THICKNESS+PI+UBM
+N
+H
+NOTCH DIRECTION
+H
+H1
+SIDE VIEW
+Seating Plance
+H3 BACK COATING
+0.2555
+0.2233
+WG 1 N - L V 2
+SC 4 2 C 7 / I 6
+Y W W
+X X X X X X X X X
+Y A C 0 N
+PIN1(A1)
+
+--- page 103 ---
+4 Package Diagrams 4.2 CS42 Package Outline (2.4mm x 2.9mm) 
+ 
+UG103-2.9.5E 89(143) 
+ 
+Figure 4-4 Recommended PCB Layout CS42 
+A1
+D
+E
+e
+D 2.91
+E 2.45
+e 0.40
+b 0.20  Unit:mm
+b
+TOP VIEW
+ 
+
+--- page 104 ---
+4 Package Diagrams 4.3 CS42H Package Outline (2.4mm x 2.9mm) 
+ 
+UG103-2.9.5E 90(143) 
+ 
+4.3 CS42H Package Outline (2.4mm x 2.9mm) 
+Figure 4-5 Package Outline CS42H 
+ 
+ 
+A
+B
+C
+D
+654321
+E
+F
+G
+TOP VIEW
+A
+B
+C
+D
+123456
+E
+F
+G
+A1
+a
+b
+D
+E
+BOTTOM VIEW
+SYMBOL
+D*E
+a/b
+H1
+H2
+ITEM DATA( )
+PACKAGE SIZE
+BALL DIAMETER
+BALL PITCH X/Y
+BALL COUNT
+PACKAGE HEIGHT
+BALL HEIGHT
+SI THICKNESS+PI+UBM
+N
+H
+NOTCH DIRECTION
+H
+H2
+H1
+SIDE VIEW
+Seating Plance
+H3 BACK COATING
+H3
+G W 1 N - L V
+SC 4 2 H C 7
+Y W W
+X X X X X X X X X
+Y A C 0 N
+PIN1(A1)
+2
+0.2705
+0.2705
+0.2383
+0.2383
+/ I 6
+MM
+2.4766*2.941±0.02
+0.268±0.02
+0.4*0.4
+42
+0.542*0.041
+0.194±0.02
+0.323±0.016
+0.025*±0.005
+
+--- page 105 ---
+4 Package Diagrams 4.3 CS42H Package Outline (2.4mm x 2.9mm) 
+ 
+UG103-2.9.5E 91(143) 
+ 
+Figure 4-6 Recommended PCB Layout CS42H 
+A1
+D
+E
+e
+D 2.94
+E 2.48
+e 0.40
+b 0.20  Unit:mm
+b
+TOP VIEW
+ 
+
+--- page 106 ---
+4 Package Diagrams 4.4 CS72 Package Outline (3.6mm x 3.3mm) 
+ 
+UG103-2.9.5E 92(143) 
+ 
+4.4 CS72 Package Outline (3.6mm x 3.3mm) 
+Figure 4-7 Package Outline CS72 
+ 
+ 
+Figure 4-8 Recommended PCB Layout CS72 
+A1
+D
+E
+e
+D 3.31
+E 3.61
+e 0.40
+b 0.20
+ Unit:mm
+b
+GW1N_CS72_3R61_3R31_0R40
+TOP VIEW
+ 
+ 
+0.2034
+0.2034
+0.25321
+0.25319
+3.3064*3.6068±0.025
+0.26±0.03
+0.4/0.4
+0.54±0.05
+0.2±0.025
+0.315±0.015
+0.025±0.01
+72
+MM
+
+--- page 107 ---
+4 Package Diagrams 4.5 CS100H Package Outline (4mm x 4mm) 
+ 
+UG103-2.9.5E 93(143) 
+ 
+4.5 CS100H Package Outline (4mm x 4mm) 
+Figure 4-9 Package Outline CS100H 
+ 
+ 
+
+
+--- page 108 ---
+4 Package Diagrams 4.5 CS100H Package Outline (4mm x 4mm) 
+ 
+UG103-2.9.5E 94(143) 
+ 
+Figure 4-10 Recommended PCB Layout CS100H 
+D 4.00
+E 4.00
+e 0.40
+b 0.20
+ Unit:mm
+b
+GW1N_CS100H_4R00_4R00_0R40
+TOP VIEW
+A1
+D
+E
+e
+ 
+
+--- page 109 ---
+4 Package Diagrams 4.6 QN32 Package Outline (5mm x 5mm, GW1N-4) 
+ 
+UG103-2.9.5E 95(143) 
+ 
+4.6 QN32 Package Outline (5mm x 5mm, GW1N-4) 
+Figure 4-11 Package Outline QN32(GW1N-4) 
+ 
+ 
+ 
+
+
+--- page 110 ---
+4 Package Diagrams 4.6 QN32 Package Outline (5mm x 5mm, GW1N-4) 
+ 
+UG103-2.9.5E 96(143) 
+ 
+Figure 4-12 Recommended PCB Layout QN32(GW1N-4) 
+D
+E
+D 5.00
+E 5.00
+D2 3.6
+E2 3.6
+P 4.90
+e 0.50
+L 0.85
+b 0.30
+b
+TOP VIEW
+P
+P
+LE2
+D2
+e
+Unit:mm
+ 
+
+--- page 111 ---
+4 Package Diagrams 4.7 QN32 Package Outline (5mm x 5mm, GW1N-2) 
+ 
+UG103-2.9.5E 97(143) 
+ 
+4.7 QN32 Package Outline (5mm x 5mm, GW1N-2) 
+Figure 4-13 Package Outline QN32(GW1N-2) 
+ 
+ 
+D
+E
+D2
+E2
+b
+e
+K
+EXPOSED THERMAL
+PAD ZONE
+c
+A1
+A
+BOTTOM VIEWTOP VIEW
+SIDE VIEW
+PIN 1#
+(Laser Mark) h
+h
+Nd
+Ne
+b1
+L
+L1
+4.90 5.10
+SYMBOL MILLIMETER
+MIN NOM MAX
+A
+A1 0
+b 0.20 0.30
+b1
+D
+D2
+e 0.50BSC
+E
+E2
+0.050.02
+0.25
+0.18REF
+5.00
+3.15
+0.35 0.450.40L
+3.05 3.25
+0.525REFK
+h
+4.90 5.105.00
+3.153.05 3.25
+0.30 0.400.35
+Nd 3.50BSC
+Ne 3.50BSC
+c 0.203REF
+0.10REFL1
+0.800.70 0.75
+：
+
+--- page 112 ---
+4 Package Diagrams 4.7 QN32 Package Outline (5mm x 5mm, GW1N-2) 
+ 
+UG103-2.9.5E 98(143) 
+ 
+Figure 4-14 Recommended PCB Layout QN32(GW1N-2) 
+D
+E
+D 5.00
+E 5.00
+D2 3.6
+E2 3.6
+P 4.90
+e 0.50
+L 0.85
+b 0.30
+b
+TOP VIEW
+P
+P
+LE2
+D2
+e
+Unit:mm
+ 
+
+--- page 113 ---
+4 Package Diagrams 4.8 QN32X Package Outline (5mm x 5mm) 
+ 
+UG103-2.9.5E 99(143) 
+ 
+4.8 QN32X Package Outline (5mm x 5mm) 
+Figure 4-15 Package Outline QN32X 
+ 
+ 
+D
+E
+D2
+E2
+b
+e
+K
+EXPOSED THERMAL
+PAD ZONE
+c
+A1
+A
+BOTTOM VIEWTOP VIEW
+SIDE VIEW
+PIN 1#
+(Laser Mark) h
+h
+Nd
+Ne
+b1
+L
+L1
+4.90 5.10
+SYMBOL MILLIMETER
+MIN NOM MAX
+A
+A1 0
+b 0.20 0.30
+b1
+D
+D2
+e 0.50BSC
+E
+E2
+0.050.02
+0.25
+0.18REF
+5.00
+3.15
+0.35 0.450.40L
+3.05 3.25
+0.525REFK
+h
+4.90 5.105.00
+3.153.05 3.25
+0.30 0.400.35
+Nd 3.50BSC
+Ne 3.50BSC
+c 0.203REF
+0.10REFL1
+0.800.70 0.75
+：
+
+--- page 114 ---
+4 Package Diagrams 4.8 QN32X Package Outline (5mm x 5mm) 
+ 
+UG103-2.9.5E 100(143) 
+ 
+Figure 4-16 Recommended PCB Layout QN32X 
+D
+E
+D 5.00
+E 5.00
+D2 3.25
+E2 3.25
+P 4.90
+e 0.50
+L 0.85
+b 0.30
+b
+TOP VIEW
+P
+P
+LE2
+D2
+e
+Unit:mm
+ 
+
+--- page 115 ---
+4 Package Diagrams 4.9 QN48/QN48H Package Outline (6mm x 6mm, GW1N-
+2/4) 
+ 
+UG103-2.9.5E 101(143) 
+ 
+4.9 QN48/QN48H Package Outline (6mm x 6mm, GW1N-
+2/4) 
+Figure 4-17 Package Outline QN48/QN48H(GW1N-2/4) 
+ 
+ 
+
+
+--- page 116 ---
+4 Package Diagrams 4.9 QN48/QN48H Package Outline (6mm x 6mm, GW1N-
+2/4) 
+ 
+UG103-2.9.5E 102(143) 
+ 
+Figure 4-18 Recommended PCB Layout QN48/QN48H(GW1N-2/4) 
+D
+E
+D 6.00
+E 6.00
+D2 4.3
+E2 4.3
+P 5.90
+e 0.40
+L 0.85
+b 0.20
+b
+TOP VIEW
+P
+P
+LE2
+D2
+e
+Unit:mm
+ 
+
+--- page 117 ---
+4 Package Diagrams 4.10 QN48/QN48F Package Outline (6mm x 6mm, GW1N-
+9) 
+ 
+UG103-2.9.5E 103(143) 
+ 
+4.10 QN48/QN48F Package Outline (6mm x 6mm, 
+GW1N-9) 
+Figure 4-19 Package Outline QN48/QN48F(GW1N-9) 
+ 
+ 
+0.75 0.800.70
+
+--- page 118 ---
+4 Package Diagrams 4.10 QN48/QN48F Package Outline (6mm x 6mm, GW1N-
+9) 
+ 
+UG103-2.9.5E 104(143) 
+ 
+Figure 4-20 Recommended PCB Layout QN48/QN48F(GW1N-9) 
+D
+E
+D 6.00
+E 6.00
+D2 4.3
+E2 4.3
+P 5.90
+e 0.40
+L 0.85
+b 0.20
+b
+TOP VIEW
+P
+P
+LE2
+D2
+e
+Unit:mm
+ 
+
+--- page 119 ---
+4 Package Diagrams 4.11 QN48X/QN48XF Package Outline (7mm x 7mm) 
+ 
+UG103-2.9.5E 105(143) 
+ 
+4.11 QN48X/QN48XF Package Outline (7mm x 7mm) 
+Figure 4-21 Package Outline QN48X/QN48XF 
+ 
+ 
+h
+h
+6.90 7.00 7.10
+Ne 5.50BSC
+c
+0.250.18 0.30
+0A1 0.050.02
+0.75
+7.00 7.10
+5.40
+e 0.50BSC
+E2
+0.70 0.80
+E
+D2
+A
+D
+0.230.18 0.20
+b
+MAXNOMMIN
+MILLIMETER
+SYMBOL
+5.40
+6.90
+L 0.450.35 0.40
+0.30 0.40h 0.35
+5.50BSCNd
+D
+E
+E2
+D2
+Ne
+L
+e b
+Nd
+PAD ZONE
+EXPOSED THERMAL
+BOTTOM VIEW
+5.30 5.50
+5.30 5.50
+c
+A
+A1
+TOP VIEW
+DETAIL A
+DETAIL A
+2:1
+PIN 1(Laser Mark)
+
+--- page 120 ---
+4 Package Diagrams 4.12 CM64 Package Outline (4.1mm x 4.1mm) 
+ 
+UG103-2.9.5E 106(143) 
+ 
+Figure 4-22 Recommended PCB Layout QN48X/QN48XF 
+D
+E
+D 7.00
+E 7.00
+D2 5.5
+E2 5.5
+P 6.90
+e 0.50
+L 0.85
+b 0.30
+b
+TOP VIEW
+P
+P
+L
+e
+Unit:mm
+D2
+E2
+ 
+4.12 CM64 Package Outline (4.1mm x 4.1mm) 
+Figure 4-23 Package Outline CM64 
+ 
+ 
+0.32638
+0.32638
+6
+0.28678825
+0.28678375
+4.0736*4.1528±0.025
+0.26±0.03
+0.500004/0.500004
+0.62±0.05
+0.2±0.025
+0.395±0.015
+0.025±0.01
+64
+MM
+
+--- page 121 ---
+4 Package Diagrams 4.12 CM64 Package Outline (4.1mm x 4.1mm) 
+ 
+UG103-2.9.5E 107(143) 
+ 
+Figure 4-24 Recommended PCB Layout CM64 
+A1
+D
+E
+e
+D 4.07
+E 4.15
+e 0.50
+b 0.20
+ Unit:mm
+b
+TOP VIEW
+ 
+  
+
+--- page 122 ---
+4 Package Diagrams 4.13 QN88/QN88F Package Outline (10mm x 10mm) 
+ 
+UG103-2.9.5E 108(143) 
+ 
+4.13 QN88/QN88F Package Outline (10mm x 10mm) 
+Figure 4-25 Package Outline QN88/QN88F 
+ 
+Note! 
+For GW1N-LV9QN88, GW1N-UV9QN88, GW1N-LV9QN88F, GW1N-LV4QN88, 
+GW1N-UV4QN88, GW1N-LV2QN88、and GW1N-UV2QN88, the value of A(NOM) is 
+0.85mm. 
+ 
+
+
+--- page 123 ---
+4 Package Diagrams 4.13 QN88/QN88F Package Outline (10mm x 10mm) 
+ 
+UG103-2.9.5E 109(143) 
+ 
+Figure 4-26 Recommended PCB Layout QN88/QN88F 
+D
+E
+D 10.00
+E 10.00
+D2 6.8
+E2 6.8
+P 9.90
+e 0.40
+L 0.85
+b 0.20
+b
+TOP VIEW
+P
+P
+L
+e
+Unit:mm
+D2
+E2
+ 
+
+--- page 124 ---
+4 Package Diagrams 4.14 LQ100/LQ100X Package Outline (14mm x 14mm) 
+ 
+UG103-2.9.5E 110(143) 
+ 
+4.14 LQ100/LQ100X Package Outline (14mm x 14mm) 
+Figure 4-27 Package Outline LQ100/LQ100X 
+ 
+ 
+
+
+--- page 125 ---
+4 Package Diagrams 4.14 LQ100/LQ100X Package Outline (14mm x 14mm) 
+ 
+UG103-2.9.5E 111(143) 
+ 
+Figure 4-28 Recommended PCB Layout LQ100/LQ100X 
+TOP VIEW
+D 14.00
+E 14.00
+P 15.40
+e 0.50
+L 1.55
+b 0.30
+Unit:mm
+D
+b
+L
+E
+P
+P
+e
+ 
+
+--- page 126 ---
+4 Package Diagrams 4.15 LQ144/LQ144X/LQ144F Package Outline (20mm x 
+20mm) 
+ 
+UG103-2.9.5E 112(143) 
+ 
+4.15 LQ144/LQ144X/LQ144F Package Outline (20mm x 
+20mm) 
+Figure 4-29 Package Outline LQ144 /LQ144X/LQ144F 
+ 
+
+
+--- page 127 ---
+4 Package Diagrams 4.15 LQ144/LQ144X/LQ144F Package Outline (20mm x 
+20mm) 
+ 
+UG103-2.9.5E 113(143) 
+ 
+Figure 4-30 Recommended PCB Layout LQ144 /LQ144X/LQ144F 
+TOP VIEW
+D 20.00
+E 20.00
+P 21.40
+e 0.50
+L 1.55
+b 0.30
+Unit:mm
+D
+b
+L
+E
+P
+P
+e
+ 
+
+--- page 128 ---
+4 Package Diagrams 4.16 EQ144 Package Outline (20mm x 20mm) 
+ 
+UG103-2.9.5E 114(143) 
+ 
+4.16 EQ144 Package Outline (20mm x 20mm) 
+Figure 4-31 Package Outline EQ144 
+ 
+D2
+E2
+5.00REF
+5.00REF
+
+--- page 129 ---
+4 Package Diagrams 4.16 EQ144 Package Outline (20mm x 20mm) 
+ 
+UG103-2.9.5E 115(143) 
+ 
+Figure 4-32 Recommended PCB Layout EQ144 
+TOP VIEW
+D 20.00
+E 20.00
+P 21.40
+D2 5
+E2 5
+e 0.50
+L 1.55
+b 0.26
+Unit:mm
+D
+b
+L
+E
+P
+P
+E2
+D2 e
+ 
+
+--- page 130 ---
+4 Package Diagrams 4.17 LQ176 Package Outline (20mm x 20mm) 
+ 
+UG103-2.9.5E 116(143) 
+ 
+4.17 LQ176 Package Outline (20mm x 20mm) 
+Figure 4-33 Package Outline LQ176 
+ 
+A1
+AA2
+A3
+F
+b e
+EE1
+D
+D1
+c
+0.25
+L1
+L
+DETAIL: F
+b1b
+c1 c
+SECTION B-B
+21.80
+19.90 20.10
+22.2022.00
+20.00
+7__0θ
+1.00REFL1
+0.750.600.45L
+0.40BSCe
+E1
+E
+20.1020.0019.90D1
+22.2022.0021.80D
+0.140.130.12c1
+__0.13c
+0.190.160.13b1
+0.22__0.14b
+0.690.640.59A3
+1.501.401.30A2
+0.150.100.05A1
+1.60____A
+MAXNOMMIN
+MILLIMETER
+SYMBOL
+0.17
+eB 21.15 21.40__
+eB
+BB
+WITH PLATINGBASE METAL
+
+--- page 131 ---
+4 Package Diagrams 4.17 LQ176 Package Outline (20mm x 20mm) 
+ 
+UG103-2.9.5E 117(143) 
+ 
+Figure 4-34 Recommended PCB Layout LQ176 
+TOP VIEW
+D 20.00
+E 20.00
+P 21.40
+e 0.40
+L 1.55
+b 0.20
+Unit:mm
+D
+b
+L
+E
+P
+P
+e
+ 
+
+--- page 132 ---
+4 Package Diagrams 4.18 EQ176 Package Outline (20mm x 20mm) 
+ 
+UG103-2.9.5E 118(143) 
+ 
+4.18 EQ176 Package Outline (20mm x 20mm) 
+Figure 4-35 Package Outline EQ176 
+ 
+ 
+
+
+--- page 133 ---
+4 Package Diagrams 4.18 EQ176 Package Outline (20mm x 20mm) 
+ 
+UG103-2.9.5E 119(143) 
+ 
+Figure 4-36 Recommended PCB Layout EQ176 
+TOP VIEW
+Unit:mm
+D
+b
+L
+E
+P
+P
+D 20.00
+E 20.00
+P 21.40
+D2 6
+E2 6
+e 0.40
+L 1.55
+b 0.20
+E2
+D2
+e
+ 
+
+--- page 134 ---
+4 Package Diagrams 4.19 MG49 Package Outline (3.8mm x 3.8mm) 
+ 
+UG103-2.9.5E 120(143) 
+ 
+4.19 MG49 Package Outline (3.8mm x 3.8mm) 
+Figure 4-37 Package Outline MG49 
+ 
+ 
+
+
+--- page 135 ---
+4 Package Diagrams 4.19 MG49 Package Outline (3.8mm x 3.8mm) 
+ 
+UG103-2.9.5E 121(143) 
+ 
+Figure 4-38 Recommended PCB Layout MG49 
+A1
+D
+E
+e
+D 3.80
+E 3.80
+e 0.50
+b 0.23
+ Unit:mm
+b
+GW1N_MG49_3R80_3R80_0R50
+TOP VIEW
+ 
+
+--- page 136 ---
+4 Package Diagrams 4.20 MG100/MG100T Package Outline (5mm x 5mm) 
+ 
+UG103-2.9.5E 122(143) 
+ 
+4.20 MG100/MG100T Package Outline (5mm x 5mm) 
+Figure 4-39 Package Outline MG100/MG100T 
+ 
+ 
+E
+D
+E1
+D1
+100X
+
+--- page 137 ---
+4 Package Diagrams 4.20 MG100/MG100T Package Outline (5mm x 5mm) 
+ 
+UG103-2.9.5E 123(143) 
+ 
+Figure 4-40 Recommended PCB Layout MG100/MG100T 
+D 5.00
+E 5.00
+e 0.50
+b 0.23
+ Unit:mm
+b
+GW1N_MG100_5R00_5R00_0R50
+TOP VIEW
+A1
+D
+E
+e
+ 
+
+--- page 138 ---
+4 Package Diagrams 4.21 MG121/MG121X Package Outline (6mm x 6mm) 
+ 
+UG103-2.9.5E 124(143) 
+ 
+4.21 MG121/MG121X Package Outline (6mm x 6mm) 
+Figure 4-41 Package Outline MG121/MG121X 
+ 
+ 
+
+
+--- page 139 ---
+4 Package Diagrams 4.21 MG121/MG121X Package Outline (6mm x 6mm) 
+ 
+UG103-2.9.5E 125(143) 
+ 
+Figure 4-42 Recommended PCB Layout MG121/MG121X 
+D 6.00
+E 6.00
+e 0.50
+b 0.25
+ Unit:mm
+b
+GW1N_MG121_6R00_6R00_0R50
+TOP VIEW
+A1
+D
+E
+e
+ 
+
+--- page 140 ---
+4 Package Diagrams 4.22 MG132/MG132X/MG132H Package Outline (8mm x 
+8mm) 
+ 
+UG103-2.9.5E 126(143) 
+ 
+4.22 MG132/MG132X/MG132H Package Outline (8mm x 
+8mm) 
+Figure 4-43 Package Outline MG132/MG132X/MG132H 
+ 
+ 
+
+
+--- page 141 ---
+4 Package Diagrams 4.22 MG132/MG132X/MG132H Package Outline (8mm x 
+8mm) 
+ 
+UG103-2.9.5E 127(143) 
+ 
+Figure 4-44 Recommended PCB Layout MG132/MG132X/MG132H 
+D 8.00
+E 8.00
+e 0.50
+b 0.25
+ Unit:mm
+b
+GW1N_MG132_8R00_8R00_0R50
+TOP VIEW
+A1
+D
+E
+e
+ 
+
+--- page 142 ---
+4 Package Diagrams 4.23 MG160 Package Outline (8mm x 8mm) 
+ 
+UG103-2.9.5E 128(143) 
+ 
+4.23 MG160 Package Outline (8mm x 8mm) 
+Figure 4-45 Package Outline MG160 
+ 
+ 
+
+
+--- page 143 ---
+4 Package Diagrams 4.23 MG160 Package Outline (8mm x 8mm) 
+ 
+UG103-2.9.5E 129(143) 
+ 
+Figure 4-46 Recommended PCB Layout MG160 
+D 8.00
+E 8.00
+e 0.50
+b 0.25
+ Unit:mm
+b
+GW1N_MG160_8R00_8R00_0R50
+TOP VIEW
+A1
+D
+E
+e
+ 
+  
+
+--- page 144 ---
+4 Package Diagrams 4.24 MG196 Package Outline (8mm x 8mm) 
+ 
+UG103-2.9.5E 130(143) 
+ 
+4.24 MG196 Package Outline (8mm x 8mm) 
+Figure 4-47 Package Outline MG196 
+ 
+ 
+
+
+--- page 145 ---
+4 Package Diagrams 4.24 MG196 Package Outline (8mm x 8mm) 
+ 
+UG103-2.9.5E 131(143) 
+ 
+Figure 4-48 Recommended PCB Layout MG196 
+D 8.00
+E 8.00
+e 0.50
+b 0.20
+ Unit:mm
+b
+GW1N_MG196_8R00_8R00_0R50
+TOP VIEW
+A1
+D
+E
+e
+ 
+
+--- page 146 ---
+4 Package Diagrams 4.25 PG256M Package Outline (17mm x 17mm) 
+ 
+UG103-2.9.5E 132(143) 
+ 
+4.25 PG256M Package Outline (17mm x 17mm) 
+Figure 4-49 Package Outline PG256M 
+ 
+ 
+
+
+--- page 147 ---
+4 Package Diagrams 4.25 PG256M Package Outline (17mm x 17mm) 
+ 
+UG103-2.9.5E 133(143) 
+ 
+Figure 4-50 Recommended PCB Layout PG256M 
+D 17.00
+E 17.00
+e 1.00
+b 0.40
+ Unit:mm
+b
+GW1N_PG256M_17R00_17R00_1R00
+TOP VIEW
+A1
+D
+E
+e
+ 
+
+--- page 148 ---
+4 Package Diagrams 4.26 PG256 Package Outline (17mm x 17mm) 
+ 
+UG103-2.9.5E 134(143) 
+ 
+4.26 PG256 Package Outline (17mm x 17mm) 
+Figure 4-51 Package Outline PG256 
+ 
+ 
+
+
+--- page 149 ---
+4 Package Diagrams 4.26 PG256 Package Outline (17mm x 17mm) 
+ 
+UG103-2.9.5E 135(143) 
+ 
+Figure 4-52 Recommended PCB Layout PG256 
+D 17.00
+E 17.00
+e 1.00
+b 0.40
+ Unit:mm
+b
+GW1N_PG256_17R00_17R00_1R00
+TOP VIEW
+A1
+D
+E
+e
+ 
+
+--- page 150 ---
+4 Package Diagrams 4.27 UG169 Package Outline (11mm x 11mm) 
+ 
+UG103-2.9.5E 136(143) 
+ 
+4.27 UG169 Package Outline (11mm x 11mm) 
+Figure 4-53 Package Outline UG169 
+ 
+ 
+E
+D
+E1
+D1
+169X
+
+--- page 151 ---
+4 Package Diagrams 4.27 UG169 Package Outline (11mm x 11mm) 
+ 
+UG103-2.9.5E 137(143) 
+ 
+Figure 4-54 Recommended PCB Layout UG169 
+D 11.00
+E 11.00
+e 0.80
+b 0.45
+ Unit:mm
+b
+TOP VIEW
+A1
+D
+E
+e
+ 
+
+--- page 152 ---
+4 Package Diagrams 4.28 UG256 Package Outline (14mm x 14mm) 
+ 
+UG103-2.9.5E 138(143) 
+ 
+4.28 UG256 Package Outline (14mm x 14mm) 
+Figure 4-55 Package Outline UG256 
+ 
+ 
+
+
+--- page 153 ---
+4 Package Diagrams 4.28 UG256 Package Outline (14mm x 14mm) 
+ 
+UG103-2.9.5E 139(143) 
+ 
+Figure 4-56 Recommended PCB Layout UG256 
+D 14.00
+E 14.00
+e 0.80
+b 0.35
+ Unit:mm
+b
+GW1N_UG256_14R00_14R00_0R80
+TOP VIEW
+A1
+D
+E
+e
+ 
+
+--- page 154 ---
+4 Package Diagrams 4.29 UG332 Package Outline (17mm x 17mm) 
+ 
+UG103-2.9.5E 140(143) 
+ 
+4.29 UG332 Package Outline (17mm x 17mm) 
+Figure 4-57 Package Outline UG332 
+ 
+ 
+
+
+--- page 155 ---
+4 Package Diagrams 4.29 UG332 Package Outline (17mm x 17mm) 
+ 
+UG103-2.9.5E 141(143) 
+ 
+Figure 4-58 Recommended PCB Layout UG332 
+D 17.00
+E 17.00
+e 0.80
+b 0.35
+ Unit:mm
+b
+GW1N_UG332_17R00_17R00_0R80
+TOP VIEW
+A1
+D
+E
+e
+ 
+
+--- page 156 ---
+4 Package Diagrams 4.30 QN60 Package Outline (6mm x 6mm) 
+ 
+UG103-2.9.5E 142(143) 
+ 
+4.30 QN60 Package Outline (6mm x 6mm) 
+Figure 4-59 Package Outline QN60 
+ 
+ 
+
+
+--- page 157 ---
+4 Package Diagrams 4.30 QN60 Package Outline (6mm x 6mm) 
+ 
+UG103-2.9.5E 143(143) 
+ 
+Figure 4-60 Recommended PCB Layout QN60 
+D
+E
+D 6.00
+E 6.00
+D2 4.1
+E2 4.1
+P 6.00
+e 0.35
+L 0.80
+b 0.20
+b
+TOP VIEW
+P
+P
+LE2
+D2
+e
+Unit:mm
+ 
+
+--- page 158 ---
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 

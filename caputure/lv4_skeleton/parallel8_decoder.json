@@ -1,0 +1,48 @@
+[
+  {
+    "id": "parallel",
+    "channel": [
+      {
+        "clk": 0
+      },
+      {
+        "d0": 1
+      },
+      {
+        "d1": 2
+      },
+      {
+        "d2": 3
+      },
+      {
+        "d3": 4
+      },
+      {
+        "d4": 5
+      },
+      {
+        "d5": 6
+      },
+      {
+        "d6": 7
+      },
+      {
+        "d7": 8
+      }
+    ],
+    "options": {
+      "clock_edge": "rising",
+      "wordsize": 1,
+      "endianness": "little"
+    },
+    "version": 2,
+    "label": "PARLIO parallel8",
+    "stacked decoders": [],
+    "view_index": 0,
+    "show": {
+      "parallel": true,
+      "items": true,
+      "words": true
+    }
+  }
+]

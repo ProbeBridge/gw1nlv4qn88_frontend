@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1N-2C" pn="GW1N-LV2QN88C7/I6">gw1n2c-042</Device>
+    <FileList>
+        <File path="src/gowin_ddr/gowin_ddr.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_sample_to_channel_major.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_frontend_16bit.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_lv2_resource_skeleton.v" type="file.verilog" enable="1"/>
+        <File path="constraints/la_lv2_resource_skeleton.cst" type="file.cst" enable="1"/>
+        <File path="constraints/la_lv2_resource_skeleton.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

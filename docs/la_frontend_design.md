@@ -11,6 +11,8 @@ Current Gowin-generated IDES IP:
 - 16-lane IDES8: `src/gowin_ddr/gowin_ddr.v`
 - 1-lane IDES8 reference: `src/gowin_ddr_input1bit/gowin_ddr.v`
 
+Both generated files use module name `Gowin_DDR`. Keep them in separate Gowin projects unless the IP is regenerated with distinct module names. The 1bitx16 implementation project references only the 1-lane file and generates the shared `pclk` with a wrapper-level `CLKDIV`.
+
 The 16-lane IP output is `q[127:0]`. Its layout is sample-major:
 
 ```text
@@ -24,9 +26,17 @@ q[111:96]   = sample6, ch15..ch0
 q[127:112]  = sample7, ch15..ch0
 ```
 
+## Implementation Boundary
+
+The 128-bit `q`/`sample_major` bus and the 128-bit `channel_major` bus are internal datapath signals only. They must not be FPGA package IOs.
+
+The implementation top should expose only capture inputs, clocks/resets, control/status, and the eventual compressed output interface. Do not add package-level `probe` pins just to observe internal RLE state. Verify RLE records, frame headers, and output packet timing in simulation, then decode the simulated capture with sigrok tooling where useful.
+
 ## Decisions So Far
 
-Use the 16-lane Gowin-generated IDES8 IP instead of replacing it with 16 separate one-lane IP instances. This keeps the generated IP compact and matches the existing project.
+The current measured implementation is the 16-lane Gowin-generated IDES8 IP plus registered sample-major to channel-major transpose and an RLE placeholder sink.
+
+Both 16-lane and 16x one-lane variants have now completed Gowin PnR under the same clock-only constraints. The current comparison does not show a meaningful resource or timing difference between the two front-end shapes.
 
 Do not compress the 16-bit sample words directly. A single high-frequency clock-like channel would make every 16-bit sample appear changed and would destroy compression for the other low-entropy channels.
 
@@ -47,7 +57,85 @@ channel_major[15:8]      = ch1 samples 0..7
 channel_major[127:120]   = ch15 samples 0..7
 ```
 
-The transpose itself should cost effectively 0 LUTs. Add one `pclk` register stage after transpose for timing and clean module boundaries. This costs 128 FFs, which is acceptable on GW1N-LV4.
+The transpose itself is pure rewiring before the register stage. Add one `pclk` register stage after transpose for timing and clean module boundaries. This costs 128 FFs, which is acceptable on GW1N-LV4.
+
+Measured 16-lane baseline with `constraints/la_frontend_16bit.sdc`:
+
+```text
+Logic:     85/4608 (2%)
+Register: 136/3624 (4%)
+IO Port:   28/71   (40%)
+IOLOGIC:   32/56   (16 IDES8)
+CLKDIV:     1/6
+```
+
+Current timing constraint baseline:
+
+```text
+fclk: 10.000 ns, 100 MHz
+pclk: 40.000 ns, 25 MHz, constrained on Gowin net pclk_d
+Worst setup slack: 26.434 ns
+Worst hold slack:   1.328 ns
+```
+
+The first constrained PnR run completed bitstream generation with no TA1132 uncreated-clock warnings. This is a useful baseline for the current wrapper, but it is not a final board-level timing signoff because input/output delay constraints are still not defined.
+
+Measured 16x one-lane baseline with `constraints/la_frontend_1bitx16.sdc`:
+
+```text
+Logic:     84/4608 (2%)
+Register: 136/3624 (4%)
+IO Port:   28/71   (40%)
+IOLOGIC:   32/56   (16 IDES8)
+CLKDIV:     1/6
+Worst setup slack: 26.346 ns
+Worst hold slack:   1.281 ns
+```
+
+Comparison under the current clock-only constraints:
+
+```text
+Variant       Logic  Register  IO Port  IOLOGIC       CLKDIV  Worst setup  Worst hold
+16bit         85     136       28       32, 16 IDES8  1       26.434 ns    1.328 ns
+1bitx16       84     136       28       32, 16 IDES8  1       26.346 ns    1.281 ns
+```
+
+The 16-lane generated IP remains the simpler baseline because it is one generated IP block instead of sixteen wrapper instances. The 1bitx16 wrapper is useful as a structural comparison point, but it does not currently save IOLOGIC or register resources.
+
+## SPI-to-DAP/SWJ Bridge Direction
+
+The debug bridge should support both SWD and JTAG behind the same SPI command FIFO and result FIFO. Treat it as an SPI-to-DAP/SWJ batch executor, not as an FPGA-side CMSIS-DAP implementation.
+
+Shared transport:
+
+```text
+ESP32-P4 SPI master -> FPGA command FIFO -> SWJ executor -> FPGA result FIFO -> ESP32-P4 SPI master
+```
+
+Minimum target pins:
+
+```text
+SWCLK/TCK
+SWDIO/TMS
+TDI
+TDO
+target_reset_n, optional but strongly recommended at board level
+```
+
+SWD mode uses `SWCLK` plus bidirectional `SWDIO`. JTAG mode reuses `TCK` and `TMS`, and additionally drives `TDI` and samples `TDO`. This adds two required FPGA pins compared with SWD-only. On GW1N-LV2 QN88, that pushes the realistic top-level IO count past the 43 regular-I/O default, so the design must either enable Gowin dual-purpose pins as GPIO or reduce another interface.
+
+First FPGA command set:
+
+```text
+SET_MODE: SWD or JTAG
+SWD_BITS: shift fixed-count SWD request/data bits with turnaround controlled by opcode flags
+JTAG_BITS: shift TMS/TDI vectors and capture TDO bits
+SET_CLK_DIV: choose SWJ bit clock divider
+LINE_RESET: emit SWD/JTAG line reset sequence
+TARGET_RESET: drive optional target reset pin
+```
+
+Keep packet parsing simple: P4 prepares DAP transfers and batches bit-level or word-level operations; FPGA executes them with deterministic gaps and returns packed status/data words. Do not put the full DAP transaction scheduler or CMSIS-DAP command layer in the FPGA.
 
 ## Compression Direction
 

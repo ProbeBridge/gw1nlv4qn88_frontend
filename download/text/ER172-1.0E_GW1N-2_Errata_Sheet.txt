@@ -1,0 +1,96 @@
+
+--- page 1 ---
+GW1N-2 Errata Sheet  
+ER172-1.0E  
+ 
+www.gowinsemi.com 1(3) 
+ 
+GW1N-2 Errata  Sheet 
+Introduction 
+This errata sheet provides the issues found in GW1N-2 production 
+version A. These issues will be fixed in the upcoming version. 
+Table1 lists specific issues found in GW1N-2 production version A. 
+Table 1 GW1N-2 Production Version A Errata sheet 
+No. Issue Description Comment  
+1 SSPI mode SSPI mode is not supported 
+yet. 
+It’s planned to be resolved in 
+the upcoming version. 
+2 I2C background 
+upgrade 
+I2C background upgrade 
+eFlash is not supported yet. 
+It’s planned to be resolved in 
+the upcoming version. 
+Errata Details 
+This section provides a detailed description of the issues listed in Table 
+1. 
+SSPI Mode 
+Introduction 
+Except for JTAG configuration, GW1N-2 is designed to offer up to 
+seven GowinCONFIG configuration modes: AUTOBOOT, SSPI, MSPI, 
+CPU, SERIAL, DUAL BOOT, and I2C Slave. Different packages offer 
+different configuration modes. 
+For more detailed information, please refer to UG290, Gowin FPGA 
+Products Programming and Configuration User Guide. 
+Issue 
+SSPI mode is not supported in the QN48 and QN48M packages of 
+GW1N-2 production version A. 
+Planned Fix 
+GOWIN intends to resolve this issue in the upcoming version. 
+
+--- page 2 ---
+GW1N-2 Errata Sheet  
+ER172-1.0E  
+ 
+www.gowinsemi.com 2(3) 
+ 
+I2C Background Upgrade 
+Introduction 
+Background Upgrade allows the device to program the embedded 
+Flash or external Flash without affecting the current working state.GW1N-2 
+is designed to offer the feature of I2C Background upgrade.  
+For further detailed information, please refer to UG290, Gowin FPGA 
+Products Programming and Configuration User Guide. 
+Issue 
+I2C background upgrade eFlash is not supported yet in GW1N-2 
+production version A. 
+Planned Fix 
+GOWIN intends to resolve this issue in the upcoming version. 
+
+--- page 3 ---
+GW1N-2 Errata Sheet  
+ER172-1.0E  
+ 
+www.gowinsemi.com 3(3) 
+ 
+Support and Feedback 
+Gowin Semiconductor provides customers with comprehensive 
+technical support. If you have any questions, comments, or suggestions, 
+please feel free to contact us directly using the information provided below. 
+Website: www.gowinsemi.com 
+E-mail: support@gowinsemi.com 
++Tel: 00 86 0755 82620391 
+Revision History 
+Date Version Description 
+02/05/2021 1.0E Initial version published. 
+
+--- page 4 ---
+ 
+ 
+Copyright©2021 Guangdong Gowin Semiconductor Corporation. All Rights Reserved. 
+No part of this document may be reproduced or transmitted in any form or by any denotes, 
+electronic, mechanical, photocopying, recording or otherwise, without the prior written 
+consent of GOWINSEMI. 
+Disclaimer 
+GOWINSEMI®, LittleBee®, Arora, and the GOWINSEMI logos are trademarks of 
+GOWINSEMI and are registered in China, the U.S. Patent and Trademark Office, and other 
+countries. All other words and logos identified as trademarks or service marks are the 
+property of their respective holders, as described at www.gowinsemi.com. GOWINSEMI 
+assumes no liability and provides no warranty (either expressed or implied) and is not 
+responsible for any damage incurred to your hardware, software, data, or property resulting 
+from usage of the materials or intellectual property except as outlined in the GOWINSEMI 
+Terms and Conditions of Sale. All information in this document should be treated as 
+preliminary. GOWINSEMI may make changes to this document at any time without prior 
+notice. Anyone relying on this documentation should contact GOWINSEMI for the current 
+documentation and errata. 

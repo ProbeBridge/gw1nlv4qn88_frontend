@@ -1,0 +1,9 @@
+impl/
+reports/ipgen_cli_probe/
+reports/ipgen_probe/
+reports/gowin_*/
+reports/sim/
+*.fs
+*.bin
+*.binx
+*.gprj.user

@@ -1,0 +1,2631 @@
+
+--- page 1 ---
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Gowin IP Core Generator 
+User Guide 
+ 
+ 
+SUG284-1.5E, 11/23/2018 
+ 
+
+
+--- page 2 ---
+ 
+ 
+Copyright©2018 Guangdong Gowin Semiconductor Corporation. All Rights 
+Reserved. 
+No part of this document may be reproduced or transmitted in any form or by any denotes, 
+electronic, mechanical, photocopying, recording or otherwise, without the prior written 
+consent of GOWINSEMI. 
+Disclaimer 
+GOWINSEMI®, LittleBee®, Arora™, and the GOWINSEMI logos are trademarks of 
+GOWINSEMI and are registered in China, the U.S. Patent and Trademark Office, and other 
+countries. All other words and logos identified as trademarks or service marks are the 
+property of their respective holders, as described at www.gowinsemi.com.cn. GOWINSEMI 
+assumes no liability and provides no warranty (either expressed or implied) and is not 
+responsible for any damage incurred to your hardware, software, data, or property resulting 
+from usage of the materials or intellectual property except as outlined in the GOWINSEMI 
+Terms and Conditions of Sale. All information in this document should be treated as 
+preliminary. GOWINSEMI may make changes to this document at any time without prior 
+notice. Anyone relying on this documentation should contact GOWINSEMI for the current 
+documentation and errata.
+
+--- page 3 ---
+ 
+ 
+Revision History 
+Date Version Description 
+09/05/2018 1.3E Initial version published. 
+11/02/2018 1.4E  GW1NZ-1, GW1NSR-2C supported; 
+ The hardcore of I3C, SPMI added. 
+11/23/2018 1.5E  GW1NSR-2 supported; 
+ GW1N-6ES, GW1N-9ES, and GW1NR-9ES deleted. 
+
+--- page 4 ---
+1About This Guide 1.1Purpose 
+ 
+SUG284-1.5E i 
+ 
+Contents 
+  
+Contents ............................................................................................................... i 
+List of Figures .................................................................................................... iii 
+List of Tables ..................................................................................................... vii 
+1 About This Guide ............................................................................................. 1 
+1.1 Purpose .............................................................................................................................. 1 
+1.2 Supported Products ............................................................................................................ 1 
+1.3 Related Documents ............................................................................................................ 1 
+1.4 Abbreviations and Terminology ........................................................................................... 2 
+1.5 Support and Feedback ....................................................................................................... 2 
+2 Introduction ...................................................................................................... 3 
+3 IP Core Generation .......................................................................................... 4 
+3.1 Block Memory ..................................................................................................................... 8 
+3.1.1 SP .................................................................................................................................... 8 
+3.1.2 DP .................................................................................................................................. 14 
+3.1.3 SDP ............................................................................................................................... 21 
+3.1.4 ROM .............................................................................................................................. 26 
+3.2 DSP................................................................................................................................... 31 
+3.2.1 ALU54 ............................................................................................................................ 31 
+3.2.2 MULT ............................................................................................................................. 37 
+3.2.3 MULTADDALU ............................................................................................................... 43 
+3.2.4 MULTALU ....................................................................................................................... 48 
+3.2.5 PADD ............................................................................................................................. 54 
+3.3 CLOCK100 ........................................................................................................................ 60 
+3.3.1 PLL ................................................................................................................................ 60 
+3.3.2 DLL ................................................................................................................................ 69 
+3.3.3 OSC ............................................................................................................................... 74 
+3.4 User Flash ........................................................................................................................ 79 
+3.5 I3C .................................................................................................................................... 85 
+
+--- page 5 ---
+1About This Guide 1.1Purpose 
+ 
+SUG284-1.5E ii 
+ 
+3.6 SPMI ................................................................................................................................. 93 
+
+--- page 6 ---
+1About This Guide 1.1Purpose 
+ 
+SUG284-1.5E iii 
+ 
+List of Figures 
+Figure 3-1 IP Core Generator Page ................................................................................................... 4 
+Figure 3-2 Select Device .................................................................................................................... 6 
+Figure 3-3 IP Customization .............................................................................................................. 7 
+Figure3-4 SP Summary...................................................................................................................... 8 
+Figure 3-5 SP-IP Customization ........................................................................................................ 9 
+Figure 3-6 Language Drop-down List Box ......................................................................................... 10 
+Figure 3-7 Help .................................................................................................................................. 11 
+Figure 3-8 IP Customization .............................................................................................................. 12 
+Figure 3-9 SP Design File Instantiation ............................................................................................. 12 
+Figure 3-10 Instantiation Template File for the IP Design File ........................................................... 13 
+Figure 3-11 SP - IP Customization ..................................................................................................... 14 
+Figure 3-12 DP Summary Information ............................................................................................... 14 
+Figure 3-13 DP – IP Customization ................................................................................................... 15 
+Figure 3-14 DP Configuration Error ................................................................................................... 16 
+Figure 3-15 Help ................................................................................................................................ 17 
+Figure 3-16 DP - IP Customization .................................................................................................... 18 
+Figure 3-17 DP Design File Instantiation ........................................................................................... 19 
+Figure 3-18 Instantiation Template File for the IP Design File ........................................................... 20 
+Figure 3-19 DP – IP Customization ................................................................................................... 21 
+Figure 3-20 SDP Summary Information ............................................................................................. 21 
+Figure 3-21 SDP – IP Customization ................................................................................................. 22 
+Figure 3-22 SDP Configuration Error ................................................................................................. 23 
+Figure 3-23 Help ................................................................................................................................ 23 
+Figure 3-24 IP Customization ............................................................................................................ 24 
+Figure 3-25 SDP Design File Instantiation ......................................................................................... 25 
+Figure 3-26 Instantiation Template File for the IP Design File ........................................................... 25 
+Figure3-27 SDP – IP Customization .................................................................................................. 26 
+Figure 3-28 ROM Information ............................................................................................................ 27 
+Figure 3-29 ROM – IP Customization ................................................................................................ 27 
+Figure 3-30 Help ................................................................................................................................ 28 
+Figure 3-31 ROM - IP Customization ................................................................................................. 29 
+Figure 3-32 Design File of Gowin Primitive ROM Instantiation ......................................................... 30 
+
+--- page 7 ---
+1About This Guide 1.1Purpose 
+ 
+SUG284-1.5E iv 
+ 
+Figure 3-33 Instantiation template file for the IP design file ............................................................... 30 
+Figure 3-34 ROM –IP Customization Example .................................................................................. 31 
+Figure 3-35 ALU54 Summary ............................................................................................................ 32 
+Figure 3-36 ALU54 - IP Customization .............................................................................................. 32 
+Figure 3-37 DSP Displaying in Grey .................................................................................................. 33 
+Figure 3-38 Help ................................................................................................................................ 34 
+Figure 3-39 IP Customization ............................................................................................................ 35 
+Figure 3-40 The Design file for the Gowin Primitive ALU54 Instantiation .......................................... 36 
+Figure 3-41 Instantiation Template File for the IP Design File ........................................................... 36 
+Figure 3-42 ALU54 – IP Customization.............................................................................................. 37 
+Figure 3-43 MULT Summary .............................................................................................................. 38 
+Figure 3-44 MULT – IP Customization ............................................................................................... 38 
+Figure 3-45 Help ................................................................................................................................ 40 
+Figure 3-46 IP Customization ............................................................................................................ 41 
+Figure 3-47 Design File of Gowin Primitive MULT Instantiation ........................................................ 41 
+Figure 3-48 Instantiation Template File for the IP Design File ........................................................... 42 
+Figure 3-49 MULT – IP Customization ............................................................................................... 42 
+Figure 3-50 MULTADDALU Summary ............................................................................................... 43 
+Figure 3-51 MULT – IP Customization ............................................................................................... 44 
+Figure 3-52 Help ................................................................................................................................ 45 
+Figure 3-53 IP Customization ............................................................................................................ 46 
+Figure 3-54 Design File for the Gowin Primitive MULTADDSUM Instantiation .................................. 47 
+Figure 3-55 Instantiation Template File for the IP Design File ........................................................... 47 
+Figure 3-56 MULTADDALU - IP Customization ................................................................................. 48 
+Figure 3-57 MULTALU Summary ....................................................................................................... 49 
+Figure 3-58 MULTALU – IP Customization ........................................................................................ 49 
+Figure 3-59 Help ................................................................................................................................ 51 
+Figure 3-60 IP Customization ............................................................................................................ 52 
+Figure 3-61 Design File for the Gowin Primitive MULTADD Instantiation .......................................... 53 
+Figure 3-62 Instantiation Template File for the IP Design File ........................................................... 53 
+Figure 3-63 MULTALU - IP Customization ......................................................................................... 54 
+Figure 3-64 PADD Summary ............................................................................................................. 55 
+Figure 3-65 PADD – IP Customization ............................................................................................... 55 
+Figure 3-66 Help ................................................................................................................................ 57 
+Figure 3-67 IP Customization ............................................................................................................ 58 
+Figure 3-68 Design File for the Gowin Primitive PADD Instantiation ................................................. 59 
+Figure 3-69 Instantiation Template File for the IP Design File ........................................................... 59 
+Figure 3-70 PADD – IP Customization ............................................................................................... 60 
+Figure 3-71 PLL Summary ................................................................................................................. 61 
+Figure 3-72 PLL – IP Customization .................................................................................................. 62 
+
+--- page 8 ---
+1About This Guide 1.1Purpose 
+ 
+SUG284-1.5E v 
+ 
+Figure 3-73 Error - Illegal Configuration of Divide Factor .................................................................. 64 
+Figure 3-74 Error - Illegal Configuration of CLKOUTD ...................................................................... 64 
+Figure 3-75 Error - Unequal Frequency of CLKOUT ......................................................................... 65 
+Figure 3-76 Error - Unequal Frequency of CLKOUT ......................................................................... 65 
+Figure 3-77 Error - Illegal Configuration of VCO ................................................................................ 65 
+Figure 3-78 Info - Succeed ................................................................................................................ 65 
+Figure 3-79 Help ................................................................................................................................ 66 
+Figure 3-80 IP Customization ............................................................................................................ 67 
+Figure 3-81 Design File for the Gowin Primitive PLL Instantiation .................................................... 68 
+Figure 3-82 Instantiation Template File for the IP Design File ........................................................... 69 
+Figure 3-83 PLL – IP Customization .................................................................................................. 69 
+Figure 3-84 DLL Summary ................................................................................................................. 70 
+Figure 3-85 DLL – IP Customization .................................................................................................. 70 
+Figure 3-86 Help ................................................................................................................................ 71 
+Figure 3-87 IP Customization ............................................................................................................ 72 
+Figure 3-88 Design File of Gowin Primitive DLL Instantiation ........................................................... 73 
+Figure 3-89 Instantiation Template File for the IP Design File ........................................................... 73 
+Figure 3-90 DLL – IP Customization .................................................................................................. 74 
+Figure 3-91 OSC Summary ............................................................................................................... 74 
+Figure 3-92 OSC – IP Customization ................................................................................................. 75 
+Figure 3-93 Help ................................................................................................................................ 76 
+Figure 3-94 IP Customization ............................................................................................................ 76 
+Figure 3-95 Design File for the Gowin Primitive OSC Instantiation ................................................... 77 
+Figure 3-96 Instantiation Template File for the IP Design File ........................................................... 77 
+Figure 3-97 OSC – IP Customization ................................................................................................. 78 
+Figure 3-98 User Flash Overview ...................................................................................................... 79 
+Figure 3-99 User Flash – IP Customization ....................................................................................... 80 
+Figure 3-100 Help .............................................................................................................................. 81 
+Figure 3-101 IP Customization .......................................................................................................... 82 
+Figure 3-102 Design file of Gowin Primitive User Flash instantiation ................................................ 83 
+Figure 3-103 Instantiation Template File for the IP Design File ......................................................... 83 
+Figure 3-104 User Flash – IP Customization ..................................................................................... 84 
+Figure 3-105 I3C SDR Information .................................................................................................... 85 
+Figure 3-106 I3C Customization ........................................................................................................ 86 
+Figure 3-107 Help .............................................................................................................................. 87 
+Figure 3-108 IP Customization .......................................................................................................... 88 
+Figure 3-109 I3C Design File Instantiation ........................................................................................ 89 
+Figure 3-110 Instantiation template file for the IP design file ............................................................. 92 
+Figure 3-111 I3C IP Customization .................................................................................................... 93 
+Figure 3-112 SPMI Information .......................................................................................................... 94 
+
+--- page 9 ---
+1About This Guide 1.1Purpose 
+ 
+SUG284-1.5E vi 
+ 
+Figure 3-113 SPMI Customization ..................................................................................................... 94 
+Figure 3-114 Help ............................................................................................................................... 96 
+Figure 3-115 SPMI Customization ..................................................................................................... 97 
+Figure 3-116 SPMI Design File Instantiation ..................................................................................... 98 
+Figure 3-117 Instantiation Template File for the IP Design File ......................................................... 99 
+Figure 3-118 SPMI IP Customization ................................................................................................. 100 
+
+--- page 10 ---
+1About This Guide 1.1Purpose 
+ 
+SUG284-1.5E vii 
+ 
+List of Tables 
+Table 1-1 Abbreviations and Terminology .......................................................................................... 2 
+
+--- page 11 ---
+1About This Guide 1.1Purpose 
+ 
+SUG284-1.5E 1(100) 
+ 
+1About This Guide 
+1.1 Purpose 
+This manual provides an overview of how to use the IP Core 
+Generator that forms part of the Gowin Yunyuan software. This generator is 
+designed to help users create complex designs with a more convenient 
+way. Gowin Yunyuan software supports both Linux and Windows operating 
+systems. The software screenshots and the supported products listed in 
+this guide are based on the version Windows 1.8.1 Beta. As the software is 
+subject to change without notice, some information may not remain 
+relevant and may need to be adjusted according to the software that is in 
+use. 
+1.2 Supported Products 
+The information presented in this guide applies to the following 
+products: 
+1. GW1N series of FPGA products: GW1N-1, GW1N-2, GW1N-2B, 
+GW1N-4, GW1N-4B, GW1N-6, GW1N-9 
+2. GW1NR series of FPGA products: GW1NR-4, GW1NR-4B, GW1NR-9 
+3. GW1NS series of FPGA products: GW1NS-2, GW1NS-2C; 
+4. GW2A series of FPGA products: GW2A-55, GW2A-18; 
+5. GW2AR series of FPGA products: GW2AR-18; 
+6. GW1NZ series of FPGA products: GW1NZ-1; 
+7. GW1NSR series of FPGA products: GW1NSR-2C, GW1NSR-2. 
+1.3 Related Documents 
+The latest user guides are available on GOWINSEMI Website. You 
+can find the related documents at www.gowinsemi.com: 
+1. GW1N series of Products Data Sheet 
+2. GW1NR series of FPGA Products Data Sheet 
+3. GW1NS series of FPGA Products Data Sheet 
+4. GW2A series of FPGA Products Data Sheet 
+5. GW2AR series of FPGA Products Data Sheet 
+6. GW1NZ series of Products Data Sheet 
+7. GW1NSR series of FPGA Products Data Sheet 
+
+--- page 12 ---
+1About This Guide 1.4Abbreviations and Terminology 
+ 
+SUG284-1.5E 2(100) 
+ 
+1.4 Abbreviations and Terminology 
+Table 1-1 shows the abbreviations and terminology that is employed in 
+this manual. 
+Table 1-1 Abbreviations and Terminology 
+Abbreviations and 
+Terminology Name 
+FPGA Field Programmable Gate Array 
+IDE Integrated Development Environment 
+IP core Intellectual Property Core 
+DP/DPX9 Dual Port 
+SP/SPX9 Single Port 
+SDP/SDPX9 Semi Dual Port 
+ROM/ROMX9 Read Only Memory 
+PADD Pre-adder 
+MULT Multiplier 
+PLL Phase-locked Loop 
+DLL Delay-locked Loop  
+OSC Oscillator 
+SPMI System Power Management Interface 
+ 
+1.5 Support and Feedback 
+Gowin Semiconductor provides customers with comprehensive 
+technical support. If you have any questions, comments, or suggestions, 
+please feel free to contact us directly using the information provided below. 
+Website: www.gowinsemi.com  
+E-mail: support@gowinsemi.com 
+
+--- page 13 ---
+2Introduction  
+ 
+SUG284-1.5E 3(100) 
+ 
+2Introduction 
+The IP Core Generator that is available in the Gowin software is 
+predominantly used to generate instantiation components and IPs that 
+users can call to implement the required functions. They provide users with 
+a convenient way to create complex designs. The IP Core Generator 
+includes the Hard modules associated with primitives and the Soft IP Cores 
+associated with the reference designs.
+
+--- page 14 ---
+3IP Core Generation  
+ 
+SUG284-1.5E 4(100) 
+ 
+3IP Core Generation 
+Select “Tools > IP Core Generator" in the menu bar to open the IP 
+Core Generator page, as shown in Figure 3-1. 
+This page includes two parts: 
+ The modules associated with primitives; 
+ The IP Cores associated with the reference designs. 
+The Hard modules include Block Memory, CLOCK, DSP, I3C, SPMI, 
+and User Flash, etc; 
+The Soft IP Cores include CORDIC, Complex Multiplier, DDR, 
+DIVIDER, FFT, FIFO, I3C, MIPI, PSRAM, RAM Based Shift Register, 
+SDRAM Controller, etc. 
+This manual mainly provides an overview of how to use the Hard 
+modules. 
+Figure 3-1 IP Core Generator Page 
+ 
+
+
+--- page 15 ---
+3IP Core Generation  
+ 
+SUG284-1.5E 5(100) 
+ 
+ 
+ 
+There are two icons at the top of the core generator page. One is for 
+the target device, and  is used to open the IP core configuration files. 
+
+
+--- page 16 ---
+3IP Core Generation  
+ 
+SUG284-1.5E 6(100) 
+ 
+ "Target Device": Device to which the IP is to be targeted. 
+Click the right display box "Target Device" to select the device that 
+needs to be configured, as shown in Figure 3-2. 
+The name of the device selected will appear in the "Target Device" 
+display box (IP Customization> File). 
+Figure 3-2 Select Device 
+ 
+ 
+After the user has selected the device, the IP Core Generator will list 
+the the modules and IP Cores that are supported. 
+ The IP Cores or modules that are displayed in black are supported. 
+Double click on the name of the item to open the configuration window; 
+ The IP Cores or modules that are displayed in grey are not supported. 
+As shown in Figure 3-1, GW1N-4 does not support the DDR memory 
+interface.  
+" " can be used to open the configured IP core files. These can be 
+edited according to the user requirements. Click the icon to open the 
+"Select IP Config File" dialog box, and then select the IP Core Config file 
+".ipc". The “IP Customization” window will open for reconfiguration, as 
+shown in Figure 3-3. 
+
+
+--- page 17 ---
+3IP Core Generation  
+ 
+SUG284-1.5E 7(100) 
+ 
+Figure 3-3 IP Customization 
+ 
+
+
+--- page 18 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 8(100) 
+ 
+3.1 Block Memory 
+Currently, Block Memory (BSRAM) can be used to generate the 
+following modules: Single Port (SP), Semi-dual Port (SDP), Dual Port (DP), 
+and Read Only Memory (ROM). 
+3.1.1 SP 
+SP is a Single Port Block Memory that can be implemented by SP and 
+SPX9. The maximum capacity depends on the chip type. Click "SP" on the 
+IP Core Generator page. A brief introduction to the SP will be displayed on 
+the right-hand side of the screen, , as shown in Figure3-4. 
+Figure3-4 SP Summary 
+ 
+ 
+Double click on “SP”, and the “IP Customization” window will open, as 
+shown in Figure 3-5. This window includes file configuration, options 
+configuration, port configuration diagram, and the “Help” button. 
+
+
+--- page 19 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 9(100) 
+ 
+Figure 3-5 SP-IP Customization 
+ 
+ 
+1. File Configuration 
+The file configuration mainly includes the basic information related to 
+the SP instantiation file. 
+ Target Device: Display the configured device info.; 
+ Language: Hardware description language used to generate the IP 
+Core files. Click the right drop-down list box to select the target 
+language, including Verilog and VHDL, as shown in Figure 3-6. 
+ Module Name: Name given to the generated IP Core module. Enter the 
+module name in the text box on the right side. 
+ File Name: Name given to the generated IP Core. Enter the file name 
+in the text box that is displayed on the right side. 
+ Create In: Path to the directory in which the generated IP files will be 
+stored. Enter the target directory in the box on the right side or select 
+the target directory using the option button that appears next to the text 
+button. 
+ Add to Current Project: Decide whether to save the IP Core file to the 
+current project. 
+- If the check box is not selected, the IP Core file will only be saved 
+to the target directory. 
+- If the check box is selected, the IP Core file will be both saved to 
+the target directory and displayed in the design window of the 
+currently opened project. 
+Note! 
+ "Add to Current Project" is checked by default; 
+ IP Core generates an RTL file, so if the current project is a Post-Synthesis 
+Project, “Add to Current Project”  is grey and non -configurable. 
+
+
+--- page 20 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 10(100) 
+ 
+Figure 3-6 Language Drop-down List Box 
+  
+ 
+2. Options Configuration  
+Options configuration mainly includes configuration information related 
+to the MULTALU instantiation file, as shown in Figure 3-5. 
+ Width & Depth: Set SP Address Depth and Data Width. If the setting 
+cannot be implemented by one module, multiple modules will be used 
+to implement the current configuration.; 
+ Byte Enable: used to configure the use of Byte Enable. It can be 
+selected when the Data Width is equal to or greater than 9, and byte 
+size can be 8 bits or 9 bits; 
+ Resource Usage: Calculate and display the resource usage of Block 
+Ram, DFF, LUT, and MUX for the current configuration; 
+ Read/Write Mode: Configures Read/Write mode.  
+SP supports the following modes: 
+- Two Read modes: Bypass and Pipeline; 
+- Three Write modes: Normal, Write-Through, Read-before-Write. 
+ Reset Mode: Configure the reset mode of SP;  
+Reset Mode can be synchronous or asynchronous. 
+ Initialization: Configure the INIT value of SP.  
+Memory Initialization File: Allows you to select a memory initialization 
+file (.mi) for the module. INIT value is written in the Initialization File in 
+Binary or Hex formats. 
+Note! 
+The Memory Initialization File can be written or generated by the menus 
+“File->New->Memory File”. For detailed instructions on how to generate the memory file 
+and the associated file format, please refer to Gowin Yunyuan Software User Guide。 
+ 
+3. Ports Configuration Diagram 
+ The ports configuration diagram displays the current IP Core 
+configuration result. The Input/Output bit-width updates in real time 
+based on the "Options" configuration, as shown in Figure 3-5. 
+ "Address Depth" determines the bit-width of ad; "Data Width" 
+determines the bit-width of din and dout. 
+4. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-7. 
+
+
+--- page 21 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 11(100) 
+ 
+Figure 3-7 Help 
+ 
+ 
+The Help page contains the IP Core general description, and a brief 
+introduction to the "Options". 
+5. IP Generation Files 
+As shown in Figure 3-8, after customizing the IP, click “OK” to generate 
+three files based on the "File Name" specified in the File configuration: 
+ Design file for the Gowin primitive SP instantiation "gw_sp.v"; 
+ The instantiation template file for the IP design file "gw_sp_tmp.v"; 
+ The configuration files for the Gowin Primitive SP instantiation 
+"gw_sp.ipc". 
+Note! 
+If VHDL is selected as the hardware description language, the first two files will be named 
+with an .vhd suffix. Taking verilog for instance, the following sections introduce the 
+generated files.  
+
+
+--- page 22 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 12(100) 
+ 
+Figure 3-8 IP Customization 
+ 
+ 
+6. SP Design File Instantiation 
+The design file for the Gowin primitive SP instantiation is a complete 
+Verilog module. SP instantiation is generated according to the SP 
+configuration provided in the "IP Customization" window, as shown in 
+Figure 3-9. 
+Figure 3-9 SP Design File Instantiation 
+ 
+
+
+--- page 23 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 13(100) 
+ 
+7. The Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating the SP design file instantiation, as shown in Figure 
+3-10. 
+Figure 3-10 Instantiation Template File for the IP Design File 
+ 
+ 
+8. SP Generation Example 
+Generate a specific SP IP as follows:  
+- Width and Depth: 4096 x 4;  
+- Pipeline read mode;  
+- Write-through mode; 
+- Synchronous. 
+Take the GW1N-4-LQFP144 device for instance; the configuration 
+page is as shown in Figure 3-11. Select a memory initialization file (.mi) for 
+the module as required, and then click "OK" to generate the customized SP 
+IP design files. 
+The generated IP files are stored in the directory set in the "Create in" 
+text box. If “Add to Current Project” is checked, the generated IP design 
+files will be automatically added to the project.            
+
+
+--- page 24 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 14(100) 
+ 
+Figure 3-11 SP - IP Customization 
+ 
+ 
+3.1.2 DP 
+DP is the Dual Port Block Memory, which can be implemented by DP 
+and DPX9. The maximum capacity depends on the chip type. Click "DP" on 
+the IP Core Generator page. A brief introduction to the DP will be displayed 
+on the right of the screen, as shown in Figure 3-12. 
+Figure 3-12 DP Summary Information 
+ 
+
+
+--- page 25 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 15(100) 
+ 
+ 
+Double-click on the "DP" to open the "IP Customization" window. This 
+displays the file configuration, options configuration, port configuration 
+diagram, and the “Help” button, as shown in Figure 3-13. 
+Figure 3-13 DP – IP Customization 
+ 
+ 
+1. File Configuration 
+The File configuration window mainly includes the basic information 
+related to the DP instantiation file, as shown in Figure 3-13. 
+The DP file configuration is similar to that of SP. For the detailed 
+configuration, please refer to 3.1Block Memory>3.1.1SP > File 
+Configuration. 
+2. Options Configuration 
+Options configuration mainly includes the configuration information 
+related to the DP instantiation file, as shown in Figure 3-13. 
+DP Options configuration is similar to that of SP. For the detailed 
+configuration instructions, please refer to 3.1 Block Memory>3.1.1SP > 
+Options Configuration. 
+Pay attention to the following before configuring the DP: 
+ The address depth, data width, and read/write mode of DP Port A and 
+Port B can be configured independently. 
+ The address depth and data width of DP Port A and Port B must be 
+equal because Port A and Port B read from or write to the same 
+memory. 
+ The data width in the Memory initialization File should be consistent 
+with the data width of the port specified in the "Dimension Match". 
+Note! 
+ If the address depth and data width of DP Port A and Port B are different, an 
+error message will be displayed, as shown in Figure 3-14. 
+
+
+--- page 26 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 16(100) 
+ 
+ If the data width is different, the Init value of the generated DP instantiation is 0 
+by default, and  an error message will be displayed:  
+ Error (MG2105): Initial values' width is unequal to user's width. 
+Figure 3-14 DP Configuration Error 
+ 
+ 
+3. Ports Configuration Diagram 
+ The ports configuration diagram displays the current IP Core 
+configuration result. Input/Output bit-width updates in real time based 
+on the "Options" configuration, as shown in Figure 3-13. 
+ "Address Depth" determines the bit-width of ada and adb; "Data Width" 
+determines the bit-width of dia/doa and dib/dob. 
+4. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-15. 
+
+
+--- page 27 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 17(100) 
+ 
+Figure 3-15 Help 
+ 
+ 
+The Help page contains the IP Core general description, and a brief 
+introduction to the "Options". 
+IP Generation Files 
+As shown in Figure 3-16, after customizing the IP, click “OK” to 
+generate three files that are named according to the "File Name" specified 
+in the file configuration: 
+ The design file for the Gowin Primitive DP instantiation "gw_dp.v"; 
+ The instantiation template file for the IP design file "gw_dp_tmp.v"; 
+ The configuration files for the Gowin Primitive DP instantiation 
+"gw_dp.ipc". 
+If VHDL is selected as the hardware description language, the first two 
+files will be named with a .vhd suffix. Taking verilog for instance, the 
+following sections introduce the generated files. 
+
+
+--- page 28 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 18(100) 
+ 
+Figure 3-16 DP - IP Customization 
+ 
+ 
+DP Design File Instantiation 
+The design file of Gowin Primitive DP instantiation is a complete 
+verilog module. DP instantiation is generated according to the DP 
+configuration specified in the "IP Customization" window, as shown in 
+Figure 3-17. 
+
+
+--- page 29 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 19(100) 
+ 
+Figure 3-17 DP Design File Instantiation 
+ 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating the DP design file instantiation, as shown in Figure 
+3-18. 
+
+
+--- page 30 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 20(100) 
+ 
+Figure 3-18 Instantiation Template File for the IP Design File 
+ 
+ 
+ 
+DP Generation Example 
+Generate a specific DP IP as follows:  
+- Width and Depth: 8192 x 2;  
+- Bypass read mode and write-through write mode; 
+- Synchronous. 
+Take the GW1N-4-LQFP144 device for instance; the configuration 
+page is as shown in Figure 3-19. Select a memory initialization file (.mi) for 
+the module as required, and then click "OK" to generate the customized DP 
+IP design files. 
+The generated IP files are stored in the directory specified in the 
+directory set in the "Create in" textbox. If “Add to Current Project” is 
+checked, the generated IP design files will be automatically added to the 
+project. 
+
+
+--- page 31 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 21(100) 
+ 
+Figure 3-19 DP – IP Customization 
+ 
+ 
+ 
+3.1.3 SDP 
+SDP is a Semi-dual Port Block Memory that can be implemented by 
+SDP and SDPX9. The maximum capacity depends on the chip type. Click 
+"SDP" on the IP Core Generator page. A brief introduction to the SDP will 
+be displayed on the right of the screen, as shown in Figure 3-20. 
+Figure 3-20 SDP Summary Information 
+ 
+
+
+--- page 32 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 22(100) 
+ 
+ 
+Double click on the "SDP" to open the "IP Customization" window, This 
+displays the file configuration, options configuration, port configuration 
+diagram, and the “Help” button, as shown in Figure 3-21. 
+Figure 3-21 SDP – IP Customization 
+ 
+ 
+1. File Configuration 
+File configuration mainly includes the basic information related to the 
+SDP instantiation file, as shown in Figure 3-21. 
+The SDP file configuration is similar to that of SP. For the detailed 
+configuration instructions, please refer to 3.1Block Memory > 3.1.1SP> File 
+Configuration. 
+2. Options Configuration 
+Options configuration mainly includes the configuration information of 
+SDP instantiation file, as shown in Figure 3-21. 
+SDP options configuration is similar to that of SP. For the detailed 
+configuration instructions, please refer to 3.1Block Memory > 3.1.1SP> 
+Options Configuration. 
+Pay attention to the following before configuring the SDP: 
+ SDP only supports Port A write operation and Port B read operation; 
+Port B Read Mode can be Bypass or Pipeline; 
+ The address depth and data width of SDP Port A and Port B can be 
+configured independently. 
+ The address depth and data width of SDP Port A and Port B must be 
+equal because Port A and Port B read from or write to the same 
+memory. If not, Error message as shown in Figure 3-22 will pop up. 
+ The date width specified in the Memory initialization File should be 
+consistent with the data width of the port selected by the "Dimension 
+Match". If not, the Init value of the generated SDP instantiation is 0 by 
+
+
+--- page 33 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 23(100) 
+ 
+default, and the following error message will be displayed: 
+Error   (MG2105) : Initial values' width is unequal to user's width. 
+Figure 3-22 SDP Configuration Error 
+ 
+ 
+3. Ports Configuration Diagram 
+ The ports configuration diagram displays the current IP Core 
+configuration result. Input/Output bit-width updates in real time based 
+on the "Options" configuration, as shown in Figure 3-21. 
+ Port A "Address Depth" determines the bit-width of ada, and Port A 
+"Data Width" determines the bit-width of din; Port B "Address Depth" 
+determines the bit-width of adb, and Port B "Data Width" determines 
+the bit-width of dout. 
+4. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-23. 
+Figure 3-23 Help 
+ 
+ 
+
+
+--- page 34 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 24(100) 
+ 
+The Help page contains a general description of the IP Core, and a 
+brief introduction to the "Options". 
+IP Generation Files 
+As shown in Figure 3-24, after customizing the IP, click “OK” to 
+generate three files that are named according to "File Name" specified in 
+the file configuration: 
+ The design file for the Gowin Primitive SDP instantiation "gw_sdp.v"; 
+ The instantiation template file for the IP design file "gw_sdp_tmp.v"; 
+ The configuration file for the Gowin Primitive SDP instantiation 
+"gw_dp.ipc". 
+If VHDL is selected as the hardware description language, the first two 
+files will be named with a .vhd suffix. Taking verilog for instance, the 
+following sections introduce the generated files. 
+  
+Figure 3-24 IP Customization 
+ 
+ 
+SDP Design File Instantiation 
+The design file for the Gowin Primitive SDP instantiation is a complete 
+verilog module. SDP instantiation is generated according to the SDP 
+configuration specified in the "IP Customization" window, as shown in 
+Figure 3-25. 
+Note! 
+Din/Dout data width of the generated SDP instantiation is consistent with that of the SDP 
+configured in the "IP Customization" window. 
+
+
+--- page 35 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 25(100) 
+ 
+Figure 3-25 SDP Design File Instantiation 
+ 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating SDP design file instantiation, as shown in Figure 3-26. 
+Figure 3-26 Instantiation Template File for the IP Design File 
+ 
+ 
+ 
+
+
+--- page 36 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 26(100) 
+ 
+SDP Generation Example 
+Generate a specific SDP IP as follows:  
+- Width and Depth: 512 x 32;  
+- Bypass read mode; 
+- Synchronous. 
+Take the GW1N-4-LQFP144 device for instance; the configuration 
+page is as shown in Figure3-27. Select a memory initialization file (.mi) for 
+the module as required, and then click "OK" to generate the customized 
+SDP IP design files. 
+The generated IP files are stored in the directory specified in the 
+directory set in the "Create in" textbox. If “Add to Current Project” is 
+checked, the generated IP design files will be automatically added to the 
+project. 
+Figure3-27 SDP – IP Customization 
+ 
+ 
+3.1.4 ROM 
+ROM is the Read Only Memory, which can be implemented by ROM 
+and ROMX9. The maximum capacity depends on the chip type. Click the 
+"ROM" on the IP Core Generator page. A brief introduction to the ROM will 
+be displayed on the right of the screen, as shown in Figure 3-28. 
+
+
+--- page 37 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 27(100) 
+ 
+Figure 3-28 ROM Information 
+ 
+ 
+On the IP Core Generator page, double click the "ROM" to open the 
+"IP Customization" window. This displays File configuration, Options 
+configuration, port configuration diagram, and the “Help” button, as shown 
+in Figure 3-29. 
+Figure 3-29 ROM – IP Customization 
+ 
+ 
+1. File Configuration 
+
+
+--- page 38 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 28(100) 
+ 
+File configuration mainly includes the basic information related to the 
+ROM instantiation file, as shown in Figure 3-29. 
+ROM file configuration is similar to that of SP. For the detailed 
+configuration instructions, please refer to 3.1Block Memory > 3.1.1SP> File 
+Configuration. 
+2. Options Configuration 
+Options configuration mainly includes the configuration information 
+related to the ROM instantiation file, as shown in Figure 3-29. 
+ROM Options configuration is similar to that of SP. For the detailed 
+configuration instructions, please refer to 3.1Block Memory > 3.1.1SP> 
+Options Configuration. 
+Note! 
+ ROM only supports read operation; Read mode can be Bypass or Pipeline;  
+ The date width specified in the Memory initialization File should be consistent with the 
+data width configured. If not, the Init value of the generated ROM instantiation is 0 by 
+default, and the following error message will be displayed: 
+ Error (MG2105): Initial values' width is unequal to user's width. 
+ 
+3. Ports Configuration Diagram 
+Ports configuration diagram displays the current IP Core configuration 
+result. Input/Output bit-width updates in real time based on the "Options" 
+configuration, as shown in Figure 3-29. 
+"Address Depth" determines the bit-width of ad; "Data Width" 
+determines the bit-width of dout. 
+4. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-30. 
+Figure 3-30 Help 
+ 
+ 
+The Help page contains a general description of the IP Core, and a 
+brief introduction to the "Options". 
+
+
+--- page 39 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 29(100) 
+ 
+IP Generation Files 
+As shown in Figure 3-31, after customizing the IP, click “OK” to 
+generate three files that are named according to the "File Name" specified 
+in the File configuration: 
+ The design file for the Gowin Primitive ROM instantiation "gw_rom.v"; 
+ The instantiation template file for the IP design file "gw_rom_tmp.v"; 
+ The configuration files of Gowin Primitive ROM instantiation 
+"gw_rom.ipc". 
+If VHDL is selected as the hardware description language, the first two 
+files will be named with a .vhd suffix. Taking verilog for instance, the 
+following sections introduce the generated files. 
+Figure 3-31 ROM - IP Customization 
+ 
+ 
+Design File for the Gowin Primitive ROM Instantiation 
+The design file for the Gowin Primitive ROM instantiation is a complete 
+Verilog module. ROM instantiation is generated according to the ROM 
+configuration in "IP Customization" window, as shown in Figure 3-32. 
+Note! 
+Dout data width of the generated ROM instantiation is consistent with that of the ROM 
+configured in "IP Customization" window. 
+
+
+--- page 40 ---
+3IP Core Generation 3.1Block Memory 
+ 
+SUG284-1.5E 30(100) 
+ 
+Figure 3-32 Design File of Gowin Primitive ROM Instantiation 
+ 
+ 
+Instantiation template file for the IP design file 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating ROM design file instantiation, as shown in Figure 3-33. 
+Figure 3-33 Instantiation template file for the IP design file 
+ 
+ 
+ROM Generation Example 
+Generate a specific ROM IP as follows:  
+- Width and Depth: 1024 x 16;  
+- Bypass read mode; 
+- Synchronous. 
+Take the GW1N-4-LQFP144 device for instance; the configuration 
+
+
+--- page 41 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 31(100) 
+ 
+page is as shown in Figure 3-34. Select a memory initialization file (.mi) for 
+the module as required, and then click "OK" to generate the customized 
+ROM IP design files. 
+The generated IP files are stored in the directory specified in the 
+directory set in the "Create in" textbox. If “Add to Current Project” is 
+checked, the generated IP design files will be automatically added to the 
+project. 
+Figure 3-34 ROM –IP Customization Example 
+ 
+ 
+3.2 DSP 
+Currently, DSP module supports five Gowin devices generation: PADD, 
+MAC, MULTADD, and MULTADDSUM. 
+3.2.1 ALU54 
+ALU54 can be used to implement 54-bit arithmetic and logical 
+operations. Click "ALU54” on the IP Core Generator page. A brief 
+introduction to the ALU54 will be displayed on the right of the screen, as 
+shown in Figure 3-35. 
+
+
+--- page 42 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 32(100) 
+ 
+Figure 3-35 ALU54 Summary 
+ 
+ 
+On the IP Core Generator page, double-click "ALU54” to open the "IP 
+Customization" window, as shown in Figure 3-36. This displays file 
+configuration, options configuration, the port configuration diagram, and the 
+“Help” button. 
+Figure 3-36 ALU54 - IP Customization 
+ 
+ 
+
+
+--- page 43 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 33(100) 
+ 
+1. File Configuration 
+The file configuration mainly includes the basic information related to 
+the ALU54 instantiation file, as shown in Figure 3-36. 
+The ALU54 file configuration is similar to that of SP . For the detailed 
+configuration instructions, please refer to 3.1Block Memory > 3.1.1SP> File 
+Configuration. 
+Note! 
+If GW1N-1, which does not support DSP , is selected, “Options” configuration will be 
+greyed-out and un-available, as shown in Figure 3-37. 
+Figure 3-37 DSP Displaying in Grey 
+ 
+ 
+2. Options Configuration 
+Options configuration mainly includes configuration information related 
+to the ALU54 instantiation file, as shown in Figure 3-36. 
+  ALU Mode Option: Allows users to select the operation modes The 
+ALU can be configured to work in the following operation modes: 
+- A + B; 
+- A – B; 
+- Accum + A + B; 
+- Accum + A – B; 
+- Accum - A + B; 
+- Accum - A – B; 
+- B + CASI; 
+- Accum + B + CASI; 
+- Accum - B + CASI; 
+- A + B + CASI; 
+- A - B + CASI; 
+ Data Options: Allows users to set data options. 
+Configure ALU54 input data width. The data width of input port A/B can 
+be configured as 1-54 bit; 
+
+
+--- page 44 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 34(100) 
+ 
+Output width adjusts automatically according to the input width; 
+Data Type: Can be set as signed or unsigned. 
+ Register Options: Allows users to set registers working mode. 
+- Reset Mode: Sets whether the reset mode is synchronous or 
+asynchronous; 
+- Enable Input A Register: Allows users to enable or disable Input A 
+register; 
+- Enable Input B Register: Allows users to enable or disable Input B 
+register; 
+- Enable ACCLOAD Register: Allows users to enable or disable 
+ACCLOAD register; 
+- Enable Output Register: Allows you to enable or disable Output 
+register. 
+3. Ports Configuration Diagram 
+The ports configuration diagram displays the current IP core 
+configuration result. The Input/Output bit-width updates in real time based 
+on the "Options" configuration, as shown in Figure 3-36. 
+4. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-38. 
+Figure 3-38 Help 
+ 
+ 
+IP Generation Files 
+As shown in Figure 3-39, after customizing the IP, click “OK” to 
+generate three files that are named according to the "File Name" specified 
+in the file configuration: 
+ Design file for the Gowin Primitive ALU54 instantiation "gw_alu54.v"; 
+ The instantiation template file for the IP design file "gw_alu54_tmp.v"; 
+ The configuration file for the Gowin Primitive ALU54 instantiation 
+"gw_alu54.ipc". 
+If VHDL is selected as the hardware description language, the first two 
+
+
+--- page 45 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 35(100) 
+ 
+files will be named with an .vhd suffix. Taking verilog for instance, the 
+following sections introduce the generated files. 
+Figure 3-39 IP Customization 
+ 
+ 
+The Design file for the Gowin Primitive ALU54 Instantiation 
+The design file for the Gowin Primitive ALU54 instantiation is a 
+complete Verilog module. ALU54 instantiation is generated according to 
+the OSC configuration specified in the "IP Customization" window, as 
+shown in Figure 3-40. 
+
+
+--- page 46 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 36(100) 
+ 
+Figure 3-40 The Design file for the Gowin Primitive ALU54 Instantiation 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating the ALU54 design file instantiation, as shown in Figure 
+3-41. 
+Figure 3-41 Instantiation Template File for the IP Design File 
+ 
+ 
+ 
+ALU54 Generation Example 
+Generate a specific ALU54 IP with register as follows:  
+- Add operation: Addition of two 54-bit; 
+- Synchronous. 
+
+
+--- page 47 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 37(100) 
+ 
+Take the GW2A-55-PBGA1156 device for instance, the configuration 
+page is as shown in Figure 3-42. Click "OK" to generate the customized 
+ALU54 IP design files. 
+The generated ALU54 IP files are stored in the directory specified in 
+the "Create in" text box. If “Add to Current Project” is checked, the 
+generated IP design files will be automatically added to the project.              
+Figure 3-42 ALU54 – IP Customization 
+ 
+ 
+3.2.2 MULT 
+MULT can be configured as a multiplier. Click "MULT" on the IP Core 
+Generator page. A brief introduction to the MULT will be displayed on the 
+right of the screen, as shown in Figure 3-43. 
+
+
+--- page 48 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 38(100) 
+ 
+Figure 3-43 MULT Summary 
+ 
+ 
+Double-click "MULT" to open the “IP Customization” window, as shown 
+in Figure 3-44. This displays the File configuration, Options configuration, 
+port configuration diagram, and the “Help” button. 
+Figure 3-44 MULT – IP Customization 
+ 
+ 
+1. File Configuration 
+The file configuration mainly includes the basic information related to 
+
+
+--- page 49 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 39(100) 
+ 
+the MULT Instantiation file, as shown in Figure 3-44. 
+MULT file configuration is similar to that of SP. For the detailed 
+configuration instructions, please refer to 3.1Block Memory > 3.1.1SP> File 
+Configuration. 
+2. Options Configuration 
+Options configuration mainly includes configuration information related 
+to the MULT instantiation file, as shown in Figure 3-44. 
+ Data Options: Allows users to set data options. 
+- The maximum data width of Input A Width/ Input B Width is 36; 
+- Output width adjusts automatically according to input width and 
+generates MULT9X9, MULT18X18, or MULT36X36 according to 
+the width during the instantiation. 
+- Input A/B can be set as Parallel, Shift, or Dynamic. 
+- The data type can be set as Unsigned or Signed. 
+ Shift Output Options: Allows users to select whether to enable shift out. 
+This option can be set when both Input A Width and Input B Width are 
+less than or equal to 18. 
+Note! 
+If Either Input A Width or Input B Width is greater than 18, the Shift Output Options 
+will be greyed out and cannot be configured. 
+ Register Options: The function and operation of the register options are 
+the same as that of ALU54. Please refer to the Options Configuration 
+section in 3.2.1ALU54 for further details. 
+3. Ports Configuration Diagram 
+The ports configuration diagram displays the current IP Core 
+configuration result. The Input/Output bit-width updates in real time based 
+on the "Options" configuration, as shown in Figure 3-44. 
+4. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-45. The Help page contains a general description of the IP Core, 
+and a brief introduction to the "Options". 
+
+--- page 50 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 40(100) 
+ 
+Figure 3-45 Help 
+ 
+ 
+IP Generation Files 
+As shown in Figure 3-46, after customizing the IP, click “OK” to 
+generate three files that are named according to the "File Name" specified 
+in the File configuration: 
+ The design file for the Gowin Primitive MULT instantiation "gw_mult.v"; 
+ The instantiation template file for the IP design file "gw_mult_tmp.v"; 
+ The configuration file for the Gowin Primitive MULT instantiation 
+"gw_mult.ipc". 
+If VHDL is selected as the hardware description language, the first two 
+files will be named with an .vhd suffix. Taking verilog for instance, the 
+following sections introduce the generated files. 
+The “IP Customization” window is as shown in Figure 3-46. 
+
+
+--- page 51 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 41(100) 
+ 
+Figure 3-46 IP Customization 
+ 
+ 
+Design File for the Gowin Primitive MULT Instantiation 
+The design file for the Gowin Primitive MULT instantiation is a 
+complete Verilog module. MULT instantiation is generated according to the 
+MULT configuration specified in the “IP Customization” window, as shown 
+in Figure 3-47. 
+Figure 3-47 Design File of Gowin Primitive MULT Instantiation 
+ 
+
+
+--- page 52 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 42(100) 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating the PADD design file instantiation, as shown in Figure 
+3-48. 
+Figure 3-48 Instantiation Template File for the IP Design File 
+ 
+ 
+MULT Generation Example 
+Generate a specific MULT IP as follows:  
+ 9-bit signed multiplier;  
+ Bypass mode. 
+Take the GW2A-55-PBGA1156 device for instance; the configuration 
+page is as shown in Figure 3-49. Click "OK" to generate the customized 
+MULT IP design files. 
+The generated IP files are stored in the directory specified in the 
+directory set in the "Create in" textbox. If “Add to Current Project” is 
+checked, the generated IP design files will be automatically added to the 
+project.       
+Figure 3-49 MULT – IP Customization 
+ 
+ 
+
+
+--- page 53 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 43(100) 
+ 
+3.2.3 MULTADDALU 
+Each DSP macro can implement the sum of two 18x18 multipliers. 
+Click "MULTADDALU" in the IP Core Generator page. A brief introduction 
+to the MULTADDALU will be displayed on the right of the screen, as shown 
+in Figure 3-50. 
+Figure 3-50 MULTADDALU Summary 
+ 
+ 
+Double-click "MULTADDALU" to open the “IP Customization” window. 
+This displays the file configuration, options configuration, port configuration 
+diagram, and the “Help” button, as shown in Figure 3-51. 
+
+
+--- page 54 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 44(100) 
+ 
+Figure 3-51 MULT – IP Customization 
+ 
+ 
+1. File Configuration 
+The file configuration mainly includes the basic information related to 
+the MULTADDALU instantiation file, as shown in Figure 3-51. 
+The MULTADDALU file configuration is similar to that of SP. For the 
+detailed configuration instructions, please refer to 3.1Block Memory > 
+3.1.1SP> File Configuration. 
+2. Options Configuration 
+Options configuration mainly includes configuration information related 
+to the MULTADDALU instantiation file, as shown in Figure 3-51. 
+ MULTADDALU Mode Option: Allows users to select the operation 
+modes. The MULTADDALU can be configured to work in the following 
+operation modes: 
+- A0*B0 + A1*B1 
+- A0*B0 - A1*B1 
+- A0*B0 + A1*B1 + C 
+- A0*B0 + A1*B1 - C 
+- A0*B0 - A1*B1 + C 
+- A0*B0 - A1*B1 - C 
+- Accum + A0*B0 + A1*B1 
+- Accum + A0*B0 - A1*B1 
+- A0*B0 + A1*B1 + CASI 
+- A0*B0 - A1*B1 + CASI； 
+ The configuration of MULTADDALU Data Options and Register 
+Options is similar to that of MULT. For the detailed configuration 
+instructions, please refer to 3.2.2MULT. 
+3. Ports Configuration Diagram 
+The ports configuration diagram displays the current IP Core 
+
+
+--- page 55 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 45(100) 
+ 
+configuration result. The Input/Output bit-width updates in real time based 
+on "Data Options" and "Register Options" configuration, as shown in Figure 
+3-51. 
+4. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-52. 
+Figure 3-52 Help 
+ 
+ 
+The Help page contains the IP Core general description, and a brief 
+introduction to the "Data Options" and "Register Options". 
+IP Generation Files 
+As shown in Figure 3-53, after customizing the IP, click “OK” to 
+generate three files that are named according to the "File Name" specified 
+in the File configuration: 
+ The design file for the Gowin Primitive MULTADDALU instantiation 
+"gw_multaddalu.v"; 
+ The Instantiation template file for the IP design file "gw_ multaddalu 
+_tmp.v"; 
+ The Configuration files for the Gowin Primitive MULTADDALU 
+instantiation "gw_multaddalu.ipc". 
+If VHDL is selected as the hardware description language, the first two 
+files will be named with an .vhd suffix. Taking verilog for instance, the 
+following sections introduce the generated files. 
+
+
+--- page 56 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 46(100) 
+ 
+Figure 3-53 IP Customization 
+ 
+ 
+Design File for the Gowin Primitive MULTADDALU Instantiation 
+The design file for the Gowin Primitive MULTADDALU instantiation is a 
+complete Verilog module. MULTADDALU instantiation is generated 
+according to the MULTADDALU configuration specified in the “IP 
+Customization” window, as shown in Figure 3-54. 
+
+
+--- page 57 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 47(100) 
+ 
+Figure 3-54 Design File for the Gowin Primitive MULTADDSUM Instantiation 
+ 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating MULTADDALU design file instantiation, as shown in 
+Figure 3-55. 
+Figure 3-55 Instantiation Template File for the IP Design File 
+ 
+ 
+MULTADDALU Generation Example 
+Generate a specific MULTADDALU IP as follows:  
+- Two sums of 18-bit signed multipliers;  
+- Synchronous reset; 
+
+
+--- page 58 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 48(100) 
+ 
+- Bypass mode. 
+Take the GW2A-55-PBGA1156 device for instance, the configuration 
+page is as shown in Figure 3-56. Click "OK" to generate the customized 
+MULTADDALU IP design files. 
+The generated IP files are stored in the directory specified in the 
+directory set in the "Create in" textbox. If “Add to Current Project” is 
+checked, the generated IP design files will be automatically added to the 
+project.    
+Figure 3-56 MULTADDALU - IP Customization 
+ 
+ 
+3.2.4 MULTALU 
+MULTALU can implement the Multiplier ALU mode. Click "MULTALU" 
+on the IP Core Generator page. A brief introduction to the MULTALU will be 
+displayed on the right of the screen, as shown in Figure 3-57. 
+
+
+--- page 59 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 49(100) 
+ 
+Figure 3-57 MULTALU Summary 
+ 
+ 
+Double-click "MULTALU" to open the “IP Customization” window. This 
+displays the file configuration, options configuration, port configuration 
+diagram, and the “Help” button, as shown in Figure 3-58. 
+Figure 3-58 MULTALU – IP Customization 
+ 
+ 
+1. File Configuration 
+
+
+--- page 60 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 50(100) 
+ 
+The File configuration mainly includes the basic information related to 
+the MULTALU instantiation file, as shown in Figure 3-58. 
+The MULTALU file configuration is similar to that of SP . For the 
+detailed configuration, please refer to 3.1Block Memory > 3.1.1SP> File 
+Configuration. 
+2. Options Configuration 
+Options configuration mainly includes configuration information related 
+to the MULTALU instantiation file, as shown in Figure 3-58. 
+ MULTALU Mode Option: 
+MULTALU can generate two modules according to the input port width: 
+MULTALU36X18 or MULTALU18X18. When the Input A width and Input B 
+width is less than or equal to 18, the MULTALU36X18 mode will be 
+greyed-out, and MULTALU18X18 mode can be configured as: 
+- A*B + C 
+- A*B - C 
+- Accum + A*B + C 
+- Accum + A*B - C 
+- Accum - A*B + C 
+- Accum - A*B - C 
+- A*B + CASI 
+- Accum + A*B + CASI 
+- Accum - A*B + CASI 
+- A*B + D + CASI 
+- A*B - D + CASI 
+ When Input B width is greater than 18, the MULTALU18X18 mode will 
+be greyed out, and the MULTALU36X18 mode can be configured as: 
+- A*B + C 
+- A*B - C 
+- Accum + A*B 
+- A*B + CASI 
+ The configuration of the MULTALU Data Options and Register Options 
+is similar to that of MULT. For the detailed configuration instructions, 
+please refer to 3.2.2MULT. 
+3. Ports Configuration Diagram 
+The ports configuration diagram displays the current IP Core 
+configuration result. Input/Output bit-width updates in real time based on 
+the "Options" configuration, as shown in Figure 3-58. 
+4. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-59. 
+
+--- page 61 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 51(100) 
+ 
+Figure 3-59 Help 
+ 
+ 
+IP Generation Files 
+As shown in Figure 3-60, after customizing the IP, click “OK” to 
+generate three files that are named according to the "File Name" specified 
+in the File configuration: 
+ The design file for the Gowin Primitive MULTALU instantiation 
+"gw_multalu.v"; 
+ The instantiation template file for the IP design file "gw_ multalu 
+_tmp.v"; 
+ The configuration file for the Gowin Primitive MULTALU instantiation 
+"gw_multalu.ipc". 
+If VHDL is selected as the hardware description language, the first two 
+files will be named with an .vhd suffix. Taking verilog for instance, the 
+following sections introduce the generated files. 
+
+
+--- page 62 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 52(100) 
+ 
+Figure 3-60 IP Customization 
+ 
+ 
+Design File for the Gowin Primitive MULTALU Instantiation 
+The design file for the Gowin Primitive MULTALU instantiation is a 
+complete Verilog module. MULTALU instantiation is generated according to 
+the MULTALU configuration in the “IP Customization” window, as shown in 
+Figure 3-61. 
+
+
+--- page 63 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 53(100) 
+ 
+Figure 3-61 Design File for the Gowin Primitive MULTADD Instantiation 
+ 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating MULTALU design file instantiation, as shown in Figure 
+3-62. 
+Figure 3-62 Instantiation Template File for the IP Design File 
+ 
+ 
+
+
+--- page 64 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 54(100) 
+ 
+MULTALU Generation Example 
+Generate a specific MULTALU IP as follows:  
+- 18-bit signed multipliers add; 
+- Register mode; 
+- Synchronous. 
+Take the GW2A-55-PBGA1156 device for instance; the configuration 
+page is as shown in Figure 3-63. Click "OK" to generate the customized 
+MULTADD IP design files. 
+The generated IP files are stored in the directory specified in the 
+directory set in the "Create in" textbox. If “Add to Current Project” is 
+checked, the generated IP design files will be automatically added to the 
+project. 
+Figure 3-63 MULTALU - IP Customization 
+ 
+ 
+3.2.5 PADD 
+PADD can be configured as a pre-adder, pre-subtracter, or shifter. 
+Click the "PADD" in the IP Core Generator page. A brief introduction to the 
+PADD will be displayed on the right of the screen, as shown in Figure 3-64. 
+
+
+--- page 65 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 55(100) 
+ 
+Figure 3-64 PADD Summary 
+ 
+ 
+Double-click on "PADD" to open the “IP Customization” window. This 
+displays the file configuration, options configuration, port configuration 
+diagram, and the “Help” button, as shown in Figure 3-65. 
+Figure 3-65 PADD – IP Customization 
+ 
+ 
+1. File Configuration 
+
+
+--- page 66 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 56(100) 
+ 
+The file configuration mainly includes the basic information related to 
+the PADD instantiation file, as shown in Figure 3-65. 
+The PADD file configuration is similar to that of SP. For the detailed 
+configuration, please refer to 3.1Block Memory > 3.1.1SP> File 
+Configuration. 
+2. Options Configuration 
+Options configuration mainly includes configuration information related 
+to the PADD instantiation file, as shown in Figure 3-65. 
+ Data Options: Allows users to set data options. 
+- The maximum data width of the input ports (Input A Width/ Input B 
+Width) is 18; 
+- The output width automatically adjusts according to the input width, 
+and the width determines whether PADD9 or PADD18 are 
+generated during instantiation. 
+- Input A Source: Users can select Parallel A or Shift; 
+- Input B Source: Users can select Parallel or Backward Shift. 
+ Shift Output and Add/Sub Options: Allows users to enable or disable 
+Shift Output, Backward Shift Output, and add/sub operation. 
+- Check "Enable Shift Output" to enable shift output; 
+- Check "Enable Backward Shift Output" to enable backward shift 
+output; 
+- Configure "Add/Sub Operation" to select if the Adder is in add, 
+subtract, or dynamic mode, or PADD performs add/sub operation 
+per ports signal. 
+ Register Options: Allows users to set registers working mode. 
+- Reset Mode: Sets whether the reset mode is synchronous or 
+asynchronous; 
+- Enable Input A Register: Allows users to enable or disable Input A 
+register; 
+- Enable Input B Register: Allows users to enable or disable Input B 
+register; 
+- Enable Output Register: Allows users to enable or disable Output 
+register. 
+3. Ports Configuration Diagram 
+The ports configuration diagram displays current IP Core configuration 
+result. The Input/Output bit-width updates in real time based on the 
+"Options" configuration, as shown in Figure 3-65. 
+4. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-66. The Help page contains a general description of the IP Core, 
+and a brief introduction to the "Options". 
+
+--- page 67 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 57(100) 
+ 
+Figure 3-66 Help 
+ 
+ 
+IP Generation Files 
+As shown in Figure 3-67, after customizing the IP, click “OK” to 
+generate three files that are named according to the "File Name" specified 
+in the File configuration: 
+ The design file for the Gowin Primitive PADD instantiation "gw_padd.v"; 
+ The instantiation template file for the IP design file "gw_padd_tmp.v"; 
+ The configuration file for the Gowin Primitive PADD instantiation 
+"gw_padd.ipc". 
+If VHDL is selected as the hardware description language, the first two 
+files will be named with a .vhd suffix. Taking verilog for instance, the 
+following sections introduce the generated files. 
+
+
+--- page 68 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 58(100) 
+ 
+Figure 3-67 IP Customization 
+ 
+ 
+Design File for the Gowin Primitive PADD Instantiation 
+The design file for the Gowin Primitive PADD instantiation is a 
+complete Verilog module. PADD instantiation is generated according to the 
+PADD configuration provided in the"IP Customization" window, as shown in 
+Figure 3-68. 
+
+
+--- page 69 ---
+3IP Core Generation 3.2DSP 
+ 
+SUG284-1.5E 59(100) 
+ 
+Figure 3-68 Design File for the Gowin Primitive PADD Instantiation 
+ 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating PADD design file instantiation, as shown in Figure 
+3-69. 
+Figure 3-69 Instantiation Template File for the IP Design File 
+ 
+ 
+PADD Generation Example 
+Generate a specific PADD IP as follows: 
+- Input Width:18;  
+- Add operation; 
+- Synchronous. 
+
+
+--- page 70 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 60(100) 
+ 
+Take theGW2A-55-PBGA1156 device for instance, the configuration 
+page is as shown in Figure 3-70. Click "OK" to generate the customized 
+PADD IP design files. 
+The generated IP files are stored in the directory specified in the 
+directory set in the "Create in" textbox. If “Add to Current Project” is 
+checked, the generated IP design files will be automatically added to the 
+project. 
+Figure 3-70 PADD – IP Customization 
+ 
+ 
+3.3 CLOCK 
+The CLOCK module currently supports three Gowin devices 
+generation: PLL, DLL, and OSC. 
+3.3.1 PLL 
+Based on the "clkin" input, PLL adjusts the clock phase, duty cycle, 
+and frequency (multiplication and division) to output different phases and 
+frequencies. Click "PLL" on the IP Core Generator page. A brief 
+introduction to the PLL will be displayed on the right of the screen, as 
+shown in Figure 3-71. 
+
+
+--- page 71 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 61(100) 
+ 
+Figure 3-71 PLL Summary 
+ 
+ 
+The formulas for PLL output calculation are as follows: 
+1. fCLKOUT = (fCLKIN*FDIV)/IDIV 
+2. fCLKOUTD = fCLKOUT/SDIV  
+3. fVCO = fCLKOUT*ODIV 
+Note! 
+ fCLKIN: The frequency of input clock CLKIN; 
+ fCLKOUT: The frequency of output clock CLKOUT; 
+ fCLKOUTD: The frequency of output clock CLKOUTD, and CLKOUTD is the clock 
+"CLKOUT" after division. 
+ fVCO: VCO oscillation frequency. 
+ 
+Double-click on the "PLL" to open the “IP Customization” window. This 
+displays the file configuration, options configuration, port configuration 
+diagram, and the “Help” button, as shown in Figure 3-72. 
+
+
+--- page 72 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 62(100) 
+ 
+Figure 3-72 PLL – IP Customization 
+ 
+ 
+1. File Configuration 
+The file configuration mainly includes the basic information related to 
+the PLL instantiation file, as shown in Figure 3-72. 
+The PLL file configuration is similar to that of SP. For the detailed 
+configuration instructions, please refer to 3.1Block Memory > 3.1.1SP> File 
+Configuration. 
+2. Options Configuration 
+Options configuration mainly includes configuration information related 
+to the PLL instantiation file, as shown in Figure 3-72. 
+ General: Allows users to select "General Mode" or "Advanced Mode", 
+select "Static Mode" or "Dynamic Mode" for PLL Phase And Duty Cycle 
+Adjustment, and enable or disable PLL Reset. 
+- Mode: Used to set the IP Core configuration mode as "General 
+Mode" or "Advanced Mode". 
+- PLL Phase and Duty Cycle Adjustment: Allows users to select 
+Static Mode or Dynamic Mode. 
+- PLL Reset: Allows users to enable or disable PLL Reset. 
+- PLL Power Down: Allows users to configure the reset_p port to 
+enable PLL in power down mode. 
+ CLKIN: Allows you to set input clock frequency, divide factor, and 
+IDESEL Reset. 
+- Clock Frequency: Specify the frequency in MHz. The frequency 
+range is determined by the device selected. 
+- Divide Factor:  Allows users to set t he Divide Factor as "Dynamic" 
+or "Static" in advanced mode. In static mode, Divide Factor value 
+can be set as a specific value, which ranges from 1 to 64. If the 
+configuration is illegal, an error message will be displayed when 
+
+
+--- page 73 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 63(100) 
+ 
+the user clicks on "Calculate" or "OK" as shown in Figure 3-73. 
+- CLKIN Divider Reset: Allows users to configure the CLKIN Divider 
+Reset. 
+ CLKFB: Allows users to set the source of the PLL feedback and divide 
+factor. 
+- Source: Specify the source of feedback as Internal or External; 
+- Divide Factor: Allows users to set the Divide Factor as "Dynamic" 
+or "Static" in advanced mode. In static mode, Divide Factor value 
+can be set as a specific value, which ranges from 1 to 64. If the 
+configuration is illegal, an error message will be displayed when 
+the user clicks on "Calculate" or "OK", as shown in Figure 3-73  
+ Enable LOCK: Allows users to select whether to enable LOCK. 
+ CLKOUT: Allows users to specify the expected frequency tolerance 
+fields of PLL clkout and VCO parameters.. 
+- Bypass: Allows users to enable/disable clkout bypass; 
+- Expected Frequency: Set the output clock frequency in general 
+mode. The frequency range is determined by the device selected. 
+- Tolerance (%):  Set a tolerance for the CLKOUT expected 
+frequency and actual frequency calculated. 
+- VCO Divide Factor: Allows users to set Divide Factor as "Dynamic" 
+or "Static" in advanced mode. In static mode, the Divide Factor 
+value can be set as a specific value, and the range is 
+2/4/8/16/32/48/64/80/96/112/128.  If the configuration is illegal, an 
+error message will be displayed when the user clicks on 
+"Calculate" or "OK", as shown in Figure 3-73. 
+- Actual Frequency: Clicking the “Calculate” button displays the 
+actual frequency that the PLL can produce. 
+ CLKOUTP: Allows users to set Duty Cycle Fine Tuning 
+(Dynamic) ,Phase And Duty Cycle Adjustment (Static) and 
+enable/disable CLKOUTP. 
+- Enable CLKOUTP: Used to enable/disable CLKOUTP; 
+- Bypass: Allows users to enable/disable CLKOUTP bypass; 
+- Phase And Duty Cycle Adjustment (Static): Set (Phase [degree]) 
+and (Duty Cycle [*1/16]) in static mode. 
+ CLKOUTD: Allows users to specify the source, expected frequency, 
+and divide factor of the clock divider, and enable/disable CLKOUTD 
+Reset. 
+- Enable CLKOUTD: Used to enable/disable CLKOUTD; 
+- Bypass: Allows users to enable/disable CLKOUTD bypass; 
+- Source: Select the source of CLKOUTD as "CLKOUT" or 
+"CLKOUTP"; 
+- Expected Frequency: Set the output clock frequency in General 
+mode. The frequency range is determined by the device selected. 
+- Tolerance(%):  Set a tolerance for the CLKOUTD expected 
+frequency and actual frequency calculated. 
+- Divide Factor (2~128): Select the divide factor from the drop-down 
+list in advanced mode. Only even numbers between 2 and 128 can 
+be selected.  If an odd number is set, error message will be 
+displayed when the user clicks on "OK", as shown in Figure 3-74; 
+- Actual Frequency: Clicking the “Calculate” button displays the 
+
+--- page 74 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 64(100) 
+ 
+actual frequency that the PLL can produce. 
+ CLKOUTD3: Allows users to set the source of CLKOUTD3. 
+- Enable CLKOUTD3: Used to enable/disable CLKOUTD3; 
+Selecting this option will produce a clkoutd3 port in the generated 
+module. It is equal to clkout/3. 
+- Source: Select the source of CLKOUTD3 as "CLKOUT" or 
+"CLKOUTP"; 
+ CLKOUTD/CLKOUTD3 Divider Reset: can be checked when 
+CLKOUTD or CLKOUTD3 is enabled; used to configure the 
+CLKOUTD/ CLKOUTD3 Divider Reset. 
+ Calculate: This tool calculates the Divide Factor settings based on the 
+input/output frequency in general mode. If the actual frequency 
+calculated is different to the expected frequency, an "Error" window will 
+pop up and the illegal value will be marked in red. 
+- Figure 3-75 is the error message that is displayed when the actual 
+frequency and expected frequency of CLKOUT are different; 
+- Figure 3-76 is the error message that is displayed when the actual 
+frequency and expected frequency of CLKOUTD are different. 
+- In advanced mode, the tool calculates the output frequencies 
+based on divide factors. 
+- If the calculated results are illegal, an "error" message will pop up, 
+and the illegal value will be marked in red, as shown in Figure 3-77. 
+- Otherwise, a success message prompt will be displayed as shown 
+in Figure 3-78. 
+Figure 3-73 Error - Illegal Configuration of Divide Factor 
+ 
+ 
+Figure 3-74 Error - Illegal Configuration of CLKOUTD 
+  
+ 
+
+
+--- page 75 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 65(100) 
+ 
+Figure 3-75 Error - Unequal Frequency of CLKOUT 
+ 
+Figure 3-76 Error - Unequal Frequency of CLKOUT 
+ 
+ 
+Figure 3-77 Error - Illegal Configuration of VCO 
+ 
+ 
+Figure 3-78 Info - Succeed 
+ 
+ 
+3. Ports Configuration Diagram 
+The ports configuration diagram displays the current IP Core 
+configuration result. The number of Input/Output ports updates in real time 
+based on the options configuration, as shown in Figure 3-72. 
+4. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-79. Help page contains the IP Core general description, and brief 
+introduction of "Options". 
+
+
+--- page 76 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 66(100) 
+ 
+Figure 3-79 Help 
+ 
+ 
+IP Generation Files 
+As shown in Figure 3-80, after customizing the IP, click “OK” to 
+generate three files that are named according to the "File Name" specified 
+in the File configuration: 
+ The design file of the Gowin Primitive PLL instantiation "gw_pll.v"; 
+ The instantiation template file for the IP design file "gw_pll_tmp.v"; 
+ The configuration files for the Gowin Primitive PLL instantiation 
+"gw_pll.ipc". 
+If VHDL is selected as the hardware description language, the first two 
+files will be named with an .vhd suffix. Taking verilog for instance, the 
+following sections introduce the generated files. 
+
+
+--- page 77 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 67(100) 
+ 
+Figure 3-80 IP Customization 
+ 
+ 
+ 
+Design File for the Gowin Primitive PLL Instantiation 
+The design file for the Gowin Primitive PLL instantiation is a complete 
+Verilog module. PLL instantiation is generated according to the MULT 
+configuration displayed in the “IP Customization” window, as shown in 
+Figure 3-81. 
+
+
+--- page 78 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 68(100) 
+ 
+Figure 3-81 Design File for the Gowin Primitive PLL Instantiation 
+ 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating PLL design file instantiation, as shown in Figure 3-82. 
+
+
+--- page 79 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 69(100) 
+ 
+Figure 3-82 Instantiation Template File for the IP Design File 
+ 
+ 
+PLL Generation Example 
+Generate a specific PLL IP as follows:  
+ Input clock: 100MHz;  
+ Output clock: 300MHz;  
+ Enable CLKOUTP , and the phase adjustment degree is 45° ; 
+ Enable CLKOUTD, and the expected output frequency is 150MHz. 
+Take the GW1N-4-PBGA256 device and general mode for instance; 
+the configuration page is as shown in Figure 3-83. Click "OK" to generate 
+the customized PLL IP design files. 
+The generated IP files are stored in the directory specified in the 
+directory set in the "Create in" textbox. If “Add to Current Project” is 
+checked, the generated IP design files will be automatically added to the 
+project. 
+Figure 3-83 PLL – IP Customization 
+ 
+ 
+3.3.2 DLL 
+Delay Lock Loop (DLL) is mainly used to ensure accurate time delay 
+by the equal and precise division of the input signal cycle. Click "DLL" on 
+the IP Core Generator page. A brief introduction to the DLL will be 
+displayed on the right of the screen, as shown in Figure 3-84. 
+
+
+--- page 80 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 70(100) 
+ 
+Figure 3-84 DLL Summary 
+ 
+ 
+Double-click "DLL" to open the “IP Customization” window. This displays 
+the File configuration, Options configuration, port configuration diagram, 
+and the “Help” button, as shown in Figure 3-85. 
+Figure 3-85 DLL – IP Customization                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
+ 
+ 
+1. File Configuration 
+
+
+--- page 81 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 71(100) 
+ 
+The file configuration mainly includes the basic information  related to 
+the DLL instantiation file, as shown in Figure 3-85. 
+The DLL file configuration is similar to that of SP. For the detailed 
+configuration instructions, please refer to 3.1Block Memory > 3.1.1SP> File 
+Configuration. 
+2. Options Configuration 
+The options configuration mainly includes the configuration information 
+related to the DLL instantiation file, as shown in Figure 3-85. 
+ Lock and Code: Select LOCK&STEP output mode. 
+- Force Lock and Code: In this mode, the LOCK value is 1, and the 
+STEP value is forcibly set to 255. 
+- Generated From DLL Loop: This mode ensures that the LOCK and 
+STEP values are all generated by the DLL. 
+ Delay Code (degree): Specify a delay code (degree) for the DLL. The 
+options are 101° , 112° , 123°  , 135° , 79° , 68° , 57° , 45° , and 90° . 
+ Lock Mode: Allows users to select Normal Lock Mode or Fast Lock 
+Mode. 
+- Normal Lock Mode: The DLL parameter DIV_SEL is set to 1'b0; 
+- Fast Lock Mode: The DLL parameter DIV_SEL is set to 1'b1. 
+3. Ports Configuration Diagram 
+The ports configuration diagram displays the current IP Core 
+configuration result, as shown in Figure 3-85. 
+4. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-86. 
+Figure 3-86 Help 
+ 
+ 
+IP Generation Files 
+As shown in Figure 3-87, after customizing the IP, click “OK” to 
+generate three files that are named according to the "File Name" specified 
+in the File configuration: 
+ The design file for the Gowin Primitive DLL instantiation "gw_dll.v"; 
+ The instantiation template file for the IP design file "gw_dll_tmp.v"; 
+ The configuration file for the Gowin Primitive DLL instantiation 
+"gw_dll.ipc". 
+If VHDL is selected as the hardware description language, the first two 
+files will be named with an .vhd suffix. Taking verilog for instance, the 
+
+
+--- page 82 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 72(100) 
+ 
+following sections introduce the generated files. 
+Figure 3-87 IP Customization 
+ 
+ 
+Design File for the Gowin Primitive DLL Instantiation 
+The design file for the Gowin Primitive DLL instantiation is a complete 
+Verilog module. DLL instantiation is generated according to the DLL 
+configuration that is displayed in the “IP Customization” window, as shown 
+in Figure 3-88. 
+
+
+--- page 83 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 73(100) 
+ 
+Figure 3-88 Design File of Gowin Primitive DLL Instantiation 
+ 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating DLL design file instantiation, as shown in Figure 3-89.  
+Figure 3-89 Instantiation Template File for the IP Design File 
+ 
+ 
+DLL Generation Example 
+Generate a specific DLL IP as follows:  
+- Delay Code is 45°； 
+- Fast lock mode. 
+Take the GW1N-4-LQFP144 device for instance; the configuration 
+page is as shown in Figure 3-90. Click "OK" to generate the customized 
+DLL IP design files. 
+The generated IP files are stored in the directory specified in the 
+directory set in the "Create in" textbox. If “Add to Current Project” is 
+checked, the generated IP design files will be automatically added to the 
+project. 
+
+
+--- page 84 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 74(100) 
+ 
+Figure 3-90 DLL – IP Customization 
+ 
+ 
+3.3.3 OSC 
+OSC is the internal clock oscillator. It has a maximum frequency of 
+250MHz. Click "OSC" on the IP Core Generator page. A brief introduction 
+to the OSC will be displayed on the right of the screen, as shown in Figure 
+3-91. 
+Figure 3-91 OSC Summary 
+ 
+
+
+--- page 85 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 75(100) 
+ 
+ 
+Double-click “OSC”, and the “IP Customization” window will open, as 
+shown in Figure 3-92. This displays the File configuration, Options 
+configuration, port configuration diagram, and the “Help” button. 
+Figure 3-92 OSC – IP Customization 
+ 
+ 
+1. File Configuration 
+The file configuration mainly includes the basic information related to 
+the OSC instantiation file, as shown in Figure 3-92. 
+The OSC file configuration is similar to that of SP. For the detailed 
+configuration instructions, please refer to 3.1Block Memory > 3.1.1SP> File 
+Configuration. 
+2. Options Configuration 
+Options configuration mainly includes configuration information related 
+to the OSC instantiation file, as shown in Figure 3-92. 
+Frequency Divider: Allows users to select any even number between 2 
+and 128. 
+3. Ports Configuration Diagram 
+Ports configuration diagram displays the current IP Core configuration 
+result, as shown in Figure 3-92. 
+4. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-93. Help page contains the IP Core general description, and a 
+brief introduction to the "Options". 
+
+
+--- page 86 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 76(100) 
+ 
+Figure 3-93 Help 
+ 
+ 
+IP Generation Files 
+As shown in Figure 3-94, after customizing the IP, click “OK” to 
+generate three files that are named according to the "File Name" specified 
+in the File configuration: 
+ The design file for the Gowin Primitive OSC instantiation "gw_osc.v"; 
+ The instantiation template file for the IP design file "gw_osc_tmp.v"; 
+ The configuration file fo r the Gowin Primitive OSC instantiation 
+"gw_osc.ipc". 
+If VHDL is selected as the hardware description language, the first two 
+files will be named with a .vhd suffix. Taking verilog for instance, the 
+following sections introduce the generated files. 
+Figure 3-94 IP Customization 
+ 
+ 
+Design File for the Gowin Primitive OSC Instantiation 
+The design file for the Gowin Primitive OSC instantiation is a complete 
+
+
+--- page 87 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 77(100) 
+ 
+Verilog module. OSC instantiation is generated according to the OSC 
+configuration in "IP Customization" window, as shown in Figure 3-95. 
+Figure 3-95 Design File for the Gowin Primitive OSC Instantiation 
+ 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating OSC design file instantiation, as shown in Figure 3-96. 
+Figure 3-96 Instantiation Template File for the IP Design File 
+ 
+ 
+OSC Generation Example 
+ Users can generate a specific OSC IP with 2.5MHz clock frequency. 
+Take the GW1N-4-LQFP144 device for instance; the configuration page is 
+as shown in Figure 3-97. Click "OK" to generate the customized OSC IP 
+design files. 
+The generated IP files are stored in the directory specified in the 
+directory set in the "Create in" textbox. If “Add to Current Project” is 
+checked, the generated IP design files will be automatically added to the 
+project. 
+
+
+--- page 88 ---
+3IP Core Generation 3.3CLOCK 
+ 
+SUG284-1.5E 78(100) 
+ 
+Figure 3-97 OSC – IP Customization 
+
+
+--- page 89 ---
+3IP Core Generation 3.4User Flash 
+ 
+SUG284-1.5E 79(102) 
+ 
+3.4 User Flash 
+ Click "User Flash" on the IP Core Generator page. A brief 
+introduction to the User Flash will be displayed on the right of the 
+screen, as shown in Figure 3-98. 
+Figure 3-98 User Flash Overview 
+ 
+ 
+Double-click “User Flash”, and the “IP Customization” window will 
+open as shown in Figure 3-99. This displays the File configuration, Options 
+configuration, port configuration diagram, and the “Help” button. 
+
+
+--- page 90 ---
+3IP Core Generation 3.4User Flash 
+ 
+SUG284-1.5E 80(100) 
+ 
+Figure 3-99 User Flash – IP Customization 
+ 
+ 
+1. File Configuration 
+The file configuration mainly includes the basic information related to 
+the User Flash instantiation file, as shown in Figure 3-99. 
+The User Flash file configuration is similar to that of SP. For the 
+detailed configuration instructions, please refer to 3.1Block Memory > 
+3.1.1SP> File Configuration. 
+Note! 
+Currently, GW1N-1/GW1N-2/ GW1N-2B/GW1N-4/ GW1N-4B/ GW1N-6/ GW1N-6ES/ 
+GW1N-9/ GW1N-9ES/GW1NR-4/ GW1NR-4B/ GW1NR-9/ GW1NR-9ES/GW1NS-2/ 
+GW1NS-2C/ GW1NZ-1/GW1NSR-2C support user flash. If you select any other devices, 
+the "OK" button in the “IP Customization” window will be grayed out, and no IP can be 
+generated. 
+2. Ports Configuration Diagram 
+The ports configuration diagram displays the current IP Core 
+configuration result, and User Flash input bit-width updates in real time 
+based on the target device, as shown in Figure 3-99. 
+3. Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-100. Help page contains the IP Core general description, and a 
+brief introduction to the "Options". 
+
+
+--- page 91 ---
+3IP Core Generation 3.4User Flash 
+ 
+SUG284-1.5E 81(100) 
+ 
+Figure 3-100 Help 
+ 
+ 
+IP Generation Files 
+As shown in Figure 3-101, after customizing the IP , click “OK” to 
+generate three files that are named according to the “File Name" specified 
+in the file configuration: 
+ The design file for the Gowin Primitive User Flash instantiation “gw_ 
+user_flash.v”; 
+ The instantiation template file for the IP design file "gw_ user_lash 
+_tmp.v"; 
+ The configuration file for the Gowin Primitive User Flash instantiation 
+“gw_ user_flash.ipc”. 
+If VHDL is selected as the hardware description language, the first two 
+files will be named with an .vhd suffix. Taking verilog for instance, the 
+following sections introduce the generated files. 
+
+
+--- page 92 ---
+3IP Core Generation 3.4User Flash 
+ 
+SUG284-1.5E 82(100) 
+ 
+Figure 3-101 IP Customization 
+ 
+ 
+Design file for the Gowin Primitive User Flash instantiation 
+The design file for the Gowin Primitive User Flash instantiation is a 
+complete Verilog module. User Flash instantiation is generated according 
+to the User Flash configuration that is displayed in the “IP Customization” 
+window, as shown in Figure 3-102. The generated GW1N-4 design files 
+instantiation is the primitive FLASH256K. 
+
+
+--- page 93 ---
+3IP Core Generation 3.4User Flash 
+ 
+SUG284-1.5E 83(100) 
+ 
+Figure 3-102 Design file of Gowin Primitive User Flash instantiation 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating the user flash design file instantiation, as shown in 
+Figure 3-103. 
+Figure 3-103 Instantiation Template File for the IP Design File 
+ 
+ 
+User Flash Generation Example 
+As shown in Figure 3-104, take FLASH256K generation supported by 
+GW1N-4 for instance, select the GW1N-4 device, and select the package 
+as required in the “IP Customization” window. Then click "OK" to generate 
+the customized User Flash IP design files. 
+The generated IP files are stored in the directory set in "Create in". If 
+“Add to Current Project” is checked, the generated IP design files will be 
+automatically added to the project. 
+
+
+--- page 94 ---
+3IP Core Generation 3.4User Flash 
+ 
+SUG284-1.5E 84(100) 
+ 
+Figure 3-104 User Flash – IP Customization 
+ 
+ 
+
+
+--- page 95 ---
+3IP Core Generation 3.5I3C 
+ 
+SUG284-1.5E 85(100) 
+ 
+3.5 I3C 
+I3C IP offers the features of high-speed and low power and be 
+compatible with the other key features of I2C and SPI. The I3C IP provides 
+registers for users to control and realize specific functions. Click "I3C > I3C 
+SDR" on the "IP Core Generator" page. A brief introduction to the I3C will 
+be displayed on the right of the screen, as shown in Figure 3-105. 
+Figure 3-105 I3C SDR Information 
+
+
+--- page 96 ---
+3IP Core Generation 3.5I3C 
+ 
+SUG284-1.5E 86(102) 
+ 
+Double-click “I3C SDR”, and the “IP Customization” window will open 
+as shown in Figure 3-106. This displays the File configuration, Options 
+configuration, port configuration diagram, and the “Help” button. 
+Figure 3-106 I3C Customization 
+ 
+ 
+1. File Configuration 
+The file configuration mainly includes the basic information related to 
+the I3C instantiation file, as shown in Figure 3-106. 
+The I3C file configuration is similar to that of SP. For the detailed 
+configuration instructions, please refer to 3.1Block Memory > 3.1.1SP> File 
+Configuration. 
+Note! 
+Only GW1NZ-1 supports I3C at present. If you select the other devices as the target 
+device, the I3C will be grey, and no corresponding device can be generated. 
+2. Ports Configuration Diagram 
+Ports configuration diagram displays the current IP Core configuration 
+result, as shown in Figure 3-106. 
+3. Options Configuration 
+Options configuration mainly includes the configuration information of 
+I3C instantiation file, as shown in Figure 3-106. 
+SLAVE STATIC ADDRESS - Specify the static address of the Slave. 
+4. Hlep 
+    Click "Help" to open IP Core configuration information, as shown in 
+Figure 3-107. Help page contains the IP Core general description, and a 
+brief introduction to the "Options". 
+
+
+--- page 97 ---
+3IP Core Generation 3.5I3C 
+ 
+SUG284-1.5E 87(100) 
+ 
+Figure 3-107 Help 
+ 
+IP Generation Files 
+As shown in Figure 3-108, after customizing the IP , click “OK” to 
+generate three files that are named according to the "File Name" specified 
+in the File configuration: 
+ The design file for the Gowin Primitive I3C instantiation "gw_i3c.v"; 
+ The instantiation template file for the IP design file "gw_ i3c _tmp.v"; 
+ The configuration file for the Gowin Primitive I3C instantiation “gw_ 
+user_flash.ipc”. 
+Taking verilog for instance, the following sections introduce the 
+generated files. 
+
+
+--- page 98 ---
+3IP Core Generation 3.5I3C 
+ 
+SUG284-1.5E 88(100) 
+ 
+Figure 3-108 IP Customization 
+ 
+ 
+I3C Design File Instantiation  
+The design file for the Gowin Primitive I3C instantiation is a complete 
+Verilog module. I3C instantiation is generated according to the I3C 
+configuration that is displayed in the "Customize IP" window, as shown in 
+Figure 3-109. The generated GW1NZ-1 design files instantiation is the 
+primitive I3C hardcore. 
+
+
+--- page 99 ---
+3IP Core Generation 3.5I3C 
+ 
+SUG284-1.5E 89(100) 
+ 
+Figure 3-109 I3C Design File Instantiation  
+ 
+
+
+--- page 100 ---
+3IP Core Generation 3.5I3C 
+ 
+SUG284-1.5E 90(100) 
+ 
+ 
+
+
+--- page 101 ---
+3IP Core Generation 3.5I3C 
+ 
+SUG284-1.5E 91(100) 
+ 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+
+
+--- page 102 ---
+3IP Core Generation 3.5I3C 
+ 
+SUG284-1.5E 92(100) 
+ 
+file while generating I3C design file instantiation, as shown in Figure 
+3-11010. 
+Figure 3-110 Instantiation template file for the IP design file 
+ 
+ 
+I3C Generation Example 
+As shown in Figure 3-111, take I3C generation supported by GW1NZ-1 
+for instance, select the GW1NZ-LV1CS16C5/I4 device and select the 
+package as required and configure the "Options" in the "IP Customization" 
+window. Then click "OK" to generate the customized I3C IP design files. 
+The generated I3C IP files are stored in the directory specified in the 
+directory set in the "Create in" textbox. If “Add to Current Project” is 
+checked, the generated IP design files will be automatically added to the 
+project. 
+
+
+--- page 103 ---
+3IP Core Generation 3.6SPMI 
+ 
+SUG284-1.5E 93(100) 
+ 
+Figure 3-111 I3C IP Customization 
+ 
+ 
+3.6 SPMI 
+SPMI is a two-wire serial interface that connects the integrated Power 
+Controller (PC) of a System-on-Chip (SoC) processor system with one or 
+more Power Management Integrated Circuits (PMIC) Voltage regulation 
+systems. SPMI enables systems to dynamically adjust the supply and 
+substrate bias voltages of the voltage domains inside the SoC using a 
+single SPMI bus. Click "SPMI" on the IP Core Generator page. A brief 
+introduction to the SPMI will be displayed on the right of the screen, as 
+shown in Figure 3-112. 
+
+
+--- page 104 ---
+3IP Core Generation 3.6SPMI 
+ 
+SUG284-1.5E 94(100) 
+ 
+Figure 3-112 SPMI Information 
+ 
+ 
+Double-click on the "SPMI" to open the "IP Customization" window. 
+This displays the file configuration, options configuration, port configuration 
+diagram, and the “Help” button, as shown in Figure 3-113. 
+Figure 3-113 SPMI Customization 
+ 
+
+
+--- page 105 ---
+3IP Core Generation 3.6SPMI 
+ 
+SUG284-1.5E 95(100) 
+ 
+ 
+File Configuration 
+The file configuration mainly includes the basic information related to 
+the SPMI instantiation file, as shown in Figure 3-113. 
+The SPMI file configuration is similar to that of SP. For the detailed 
+configuration, please refer to 3.1Block Memory>3.1.1SP > File 
+Configuration. 
+Note! 
+Only GW1NZ-1 supports SPMI at present. If you select the other devices as the target 
+device, the SPMI will be grey, and no corresponding device can be generated. 
+Options Configuration 
+Options configuration mainly includes the configuration information of 
+SPMI instantiation file, as shown in Figure 3-113. 
+Functional Configuration： 
+- Shutdown by VCCEN: Shutdown by the "VCCEN" external pin. If 
+this option is checked, the communication function of SPMI will be 
+disabled. 
+- Master/Slave:  Set SPMI as Master or Slave. 
+- Master Configuration: 
+- MID: Set the identifier of the master server of SPMI. 
+- Respond Delay: Set the response delay time. 
+- SCLK Normal Period: Set SCLK period in normal mode. 
+- SCLK Low Period: Set the SCLK period as sleep mode. 
+- Slave Configuration: 
+- SID:  Set the identifier of the SPMI Slave. 
+General configuration: 
+- Enable State Code Register: Enable or disable the state code 
+register. If "Enable State Code Register" is checked, the output 
+state code will pass a register. 
+- Request Pipeline Steps: Set the sampling time delay step of the 
+request signal. 
+- Enable Decode Command: Enable or disable decode. If "Enable 
+Decode Command" is checked, SPMI will decode the reset, sleep, 
+shutdown, and wakeup commands. 
+- Enable Decode Command: Enable or disable reset command. 
+- Clock From External: Enable or disable the external clock. 
+- Clock Frequency: System clock frequency. 
+Ports Configuration 
+Ports configuration diagram displays the current IP Core configuration 
+result, as shown in Figure 3-113. 
+Help 
+Click "Help" to open the IP Core configuration information, as shown in 
+Figure 3-114. 
+
+--- page 106 ---
+3IP Core Generation 3.6SPMI 
+ 
+SUG284-1.5E 96(100) 
+ 
+Figure 3-114 Help 
+ 
+ 
+The Help page contains a general description of the IP Core, and a 
+brief introduction to the "Options". 
+IP Generation Files 
+As shown in Figure 3-115, after customizing the IP , click “OK” to 
+generate three files that are named according to the "File Name" specified 
+in the File configuration: 
+ Design file for the Gowin primitive SPMI instantiation "gw_spmi.v"; 
+ The instantiation template file for the IP design file "gw_spmi_tmp.v"; 
+ The configuration files for the Gowin Primitive SPMI instantiation 
+"gw_sp.ipc". 
+Taking verilog for instance, the following sections introduce the 
+generated files. 
+
+
+--- page 107 ---
+3IP Core Generation 3.6SPMI 
+ 
+SUG284-1.5E 97(100) 
+ 
+Figure 3-115 SPMI Customization 
+ 
+ 
+SPMI Design File Instantiation 
+The design file for the Gowin Primitive SPMI instantiation is a complete 
+Verilog module. SPMI instantiation is generated according to the SPMI 
+configuration that is displayed in the "IP Customization" window, as shown 
+in Figure 3-116. 
+
+
+--- page 108 ---
+3IP Core Generation 3.6SPMI 
+ 
+SUG284-1.5E 98(100) 
+ 
+Figure 3-116 SPMI Design File Instantiation 
+ 
+
+
+--- page 109 ---
+3IP Core Generation 3.6SPMI 
+ 
+SUG284-1.5E 99(100) 
+ 
+Instantiation Template File for the IP Design File 
+For efficiency purposes, the IP Core Generator generates the template 
+file while generating SPMI design file instantiation, as shown in Figure 
+3-117. 
+Figure 3-117 Instantiation Template File for the IP Design File 
+ 
+SPMI Generation Example 
+As shown in Figure 3-118, take SPMI generation supported by 
+GW1NZ-1 for instance, select the GW1NZ-LV1QN32C6/I5 device and 
+select the package as required and configure the "Options" in the "IP 
+Customization" window. Then click "OK" to generate the customized SPMI 
+IP design files. 
+The generated IP files are stored in the directory specified in the 
+directory set in the "Create in" textbox. If “Add to Current Project” is 
+checked, the generated IP design files will be automatically added to the 
+project. 
+
+
+--- page 110 ---
+3IP Core Generation 3.6SPMI 
+ 
+SUG284-1.5E 100(100) 
+ 
+Figure 3-118 SPMI IP Customization 
+ 
+ 
+
+
+--- page 111 ---
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 

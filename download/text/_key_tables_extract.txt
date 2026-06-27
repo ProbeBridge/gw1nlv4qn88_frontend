@@ -1,0 +1,371 @@
+
+==== DS100E_GW1N_series_FPGA_Products_Data_Sheet.pdf ====
+
+-- page 16 --
+1 General Description 1.1 Features | - Greater than 10 years of Drain options | data retention at +85℃ | - Hot socketing |  Configuration Flash（GW1N-  High-performance DSP | 1P5/2/4/9） blocks(GW1N-4/9) | - NOR Flash - High-performance digital | signal processing | - 10,000 write cycles | - Supports 9 x 9,18 x 18,36 x | - Greater than 10 years of | 36 bit multipliers and 54-bit | data retention at +85℃ | accumulators |  Hard MIPI D-PHY RX | - Supports cascading of | core(GW1N-2) | multipliers | - Supports MIPI DSI and MIPI | - Supports pipeline mode and | CSI-2 RX | bypass mode | - IO Bank6 in CS42, CS42H, | - Pre-addition operation for | QN48H, QN88, MG132H, | the filter function | and CS100H packages | supports MIPI D-PHY RX - Supports barrel shifters | - MIPI data rate up to 2Gbps  Abundant basic logic cells | per lane | - 4-input LUTs (LUT4s) | - Supports up to 4 data lanes | - Supports shift registers and | and 1 clock lane | shadow SRAMs |  MIPI D-PHY RX/TX Implemented |  Block SRAMs with multiple | by Using GPIOs | modes | - Supports MIPI CSI-2 and | - Supports Dual Port mode, | MIPI DSI RX/TX with a data | Single Port mode, and | rate of up to 1.2Gbps per | Semi-Dual Port mode | lane | - Supports byte-enable | - Three IO types are | available：TLVDS, ELVDS,  Flexible PLLs | and MIPI IO - Frequency adjustment | (multiplication and division) |  Multiple I/O standards | and phase adjustment | - LVCMOS33/25/18/15/12； | - Supports global clocks | LVTTL33, SSTL33/25/18 I, | SSTL33/25/18 II，  Built-in Flash programming | SSTL15；HSTL18 I, - Instant-on | HSTL18 II, HSTL15 I；PCI, | - Supports security bit | LVDS25, RSDS, LVDS25E, | operation | BLVDSE, MLVDSE, | LVPECLE, RSDSE - Supports AUTO BOOT and | DUAL BOOT | - Input hysteresis options |  Configuration | - Drive strength options | - JTAG configuration | - Individual Bus Keeper, Pull- | up/Pull-down, and Open - Supports background | DS100-3.3.3E 2(77)
+tables 0
+
+-- page 17 --
+1 General Description 1.1 | upgrade configuration modes: | AUTOBOOT, SSPI, MSPI, | - Supports up to seven | CPU, SERIAL, DUAL | GowinCONFIG | BOOT, I2C Slave | 1.2 Product Resources | Table 1-1 Product Resources | Device GW1N-1 GW1N-1P5 GW1N-2 GW1N-4 GW1N-9 | LUT4s 1,152 1,584 2,304 4,608 8,640 | Flip-Flops (FFs) 864 1,584 2,016 3,456 6,480 | Shadow | SRAM(SSRAM) 0 12K 18K 0 16K | Capacity (bits) | Block | SRAM(BSRAM) 72K 72K 72K 180K 468K | Capacity(bits) | Number of | 4 4 4 10 26 | BSRAMs | User Flash(bits) 96K 96K 96K 256K 608K | Multipliers(18 x 18 | 0 0 0 16 20 | Multipliers) | Hard MIPI D-PHY | 0 0 1 0 0 | RX Core[5] | PLLs 1 1 1 2 2 | I/O Banks 4 6 6[2] 4 4 | Maximum | 120 125 125 218 276 | GPIOs[4] | Core Voltage (LV | 1.2V 1.2V 1.2V 1.2V 1.2V | Version) | Core Voltage (UV | 1.8V/2.5V/3.3V[1] 1.8V/2.5V/3.3V 1.8V[3]/2.5V/3.3V | Version) | Note! |  [1] For the GW1N-1 device, only the LQ100X package supports the UV version at | present. |  [2] The GW1N-2 device in the CS42/QN48H/MG132H/QN88/CS42H/CS100H | packages has seven IO banks. |  [3] For UV version GW1N-4/GW1N-9 devices, if V CC and Vccx share a pin in a | package, the Vccx range (2.5V~3.3V) of GW1N-4/GW1N-9 will limit the Vcc range to | 2.5 V~3.3V, in this case Vcc does not support 1.8V. | DS100-3.3.3E 3(77)
+tables 1
+table 0 rows 14
+ | Device |  |  | GW1N-1 |  |  | GW1N-1P5 |  |  | GW1N-2 |  |  | GW1N-4 |  |  | GW1N-9 | 
+LUT4s |  |  | 1,152 |  |  | 1,584 |  |  | 2,304 |  |  | 4,608 |  |  | 8,640 |  | 
+Flip-Flops (FFs) |  |  | 864 |  |  | 1,584 |  |  | 2,016 |  |  | 3,456 |  |  | 6,480 |  | 
+Shadow SRAM(SSRAM) Capacity (bits) |  |  | 0 |  |  | 12K |  |  | 18K |  |  | 0 |  |  | 16K |  | 
+Block SRAM(BSRAM) Capacity(bits) |  |  | 72K |  |  | 72K |  |  | 72K |  |  | 180K |  |  | 468K |  | 
+Number of BSRAMs |  |  | 4 |  |  | 4 |  |  | 4 |  |  | 10 |  |  | 26 |  | 
+User Flash(bits) |  |  | 96K |  |  | 96K |  |  | 96K |  |  | 256K |  |  | 608K |  | 
+Multipliers(18 x 18 Multipliers) |  |  | 0 |  |  | 0 |  |  | 0 |  |  | 16 |  |  | 20 |  | 
+Hard MIPI D-PHY RX Core[5] |  |  | 0 |  |  | 0 |  |  | 1 |  |  | 0 |  |  | 0 |  | 
+PLLs |  |  | 1 |  |  | 1 |  |  | 1 |  |  | 2 |  |  | 2 |  | 
+I/O Banks |  |  | 4 |  |  | 6 |  |  | 6[2] |  |  | 4 |  |  | 4 |  | 
+Maximum GPIOs[4] |  |  | 120 |  |  | 125 |  |  | 125 |  |  | 218 |  |  | 276 |  | 
+Core Voltage (LV Version) |  |  | 1.2V |  |  | 1.2V |  |  | 1.2V |  |  | 1.2V |  |  | 1.2V |  | 
+Core Voltage (UV Version) |  |  | 1.8V/2.5V/3.3V[1] |  |  | 1.8V/2.5V/3.3V |  |  |  |  |  | 1.8V[3]/2.5V/3.3V |  |  |  |  | 
+
+-- page 18 --
+1 General Description 1.3 Package Information |  [4] This is the maximum number of GPIOs the device can provide without package | limitation. Please refer to Table 1-2 for the maximum number of user I/Os available | for the specific packages. |  [5] Currently, the GW1N-2 device in the | CS42/QN48H/MG132H/QN88/CS42H/CS100H packages supports hard MIPI D-PHY | RX. | 1.3 Package Information | Table 1-2 Device-Package Combinations and Maximum User I/Os (True LVDS | Pairs) | Package Pitch(mm) Size(mm) GW1N-1 GW1N-1P5 GW1N-2 GW1N-4 GW1N-9 | CM64 0.5 4.1 x 4.1 - - - 56（16） | CS100H 0.4 4 x 4 - - 79（21） - - | CS30[1] 0.4 2.3 x 2.2 24 - - - - | CS42 0.4 2.4 x 2.9 - - 25（7） - - | CS42H 0.4 2.4 x 2.9 - - 21（3） - - | CS72 0.4 3.6 x 3.3 - - - 58（19） - | EQ144 0.5 20 x 20 - - - - 121（28） | EQ176 0.4 20 x 20 - - - - 148（37） | FN32 0.4 4 x 4 - - - - | LQ100 0.5 14 x 14 - 81（16） 81（15） 80（13） 80（20） | LQ100X 0.5 14 x 14 - 81（16） 81（15） - - | LQ144 0.5 20 x 20 - - 114（28） 120（22） 121（28） | LQ144F[2] 0.5 20 x 20 - - 116（27） - - | LQ144X 0.5 20 x 20 - - 114（28） - - | LQ176 0.4 20 x 20 - - - - 148（37） | MG100 0.5 5 x 5 - - - - 88（25） | MG100T 0.5 5 x 5 - - - - 88（17） | MG121 0.5 6 x 6 - - 101（28） - - | MG121X 0.5 6 x 6 - - 101（28） - - | MG132 0.5 8 x 8 - - 105（29） - - | DS100-3.3.3E 4(77)
+tables 1
+table 0 rows 21
+Package | Pitch(mm) | Size(mm) | GW1N-1 | GW1N-1P5 | GW1N-2 | GW1N-4 | GW1N-9
+CM64 | 0.5 | 4.1 x 4.1 | - | - |  | - | 56（16）
+CS100H | 0.4 | 4 x 4 | - | - | 79（21） | - | -
+CS30[1] | 0.4 | 2.3 x 2.2 | 24 | - | - | - | -
+CS42 | 0.4 | 2.4 x 2.9 | - | - | 25（7） | - | -
+CS42H | 0.4 | 2.4 x 2.9 | - | - | 21（3） | - | -
+CS72 | 0.4 | 3.6 x 3.3 | - | - | - | 58（19） | -
+EQ144 | 0.5 | 20 x 20 | - | - | - | - | 121（28）
+EQ176 | 0.4 | 20 x 20 | - | - | - | - | 148（37）
+FN32 | 0.4 | 4 x 4 | - | - |  | - | -
+LQ100 | 0.5 | 14 x 14 | - | 81（16） | 81（15） | 80（13） | 80（20）
+LQ100X | 0.5 | 14 x 14 | - | 81（16） | 81（15） | - | -
+LQ144 | 0.5 | 20 x 20 | - | - | 114（28） | 120（22） | 121（28）
+LQ144F[2] | 0.5 | 20 x 20 | - | - | 116（27） | - | -
+LQ144X | 0.5 | 20 x 20 | - | - | 114（28） | - | -
+LQ176 | 0.4 | 20 x 20 | - | - | - | - | 148（37）
+MG100 | 0.5 | 5 x 5 | - | - | - | - | 88（25）
+MG100T | 0.5 | 5 x 5 | - | - | - | - | 88（17）
+
+-- page 19 --
+1 General Description 1.3 Package Information | Package Pitch(mm) Size(mm) GW1N-1 GW1N-1P5 GW1N-2 GW1N-4 GW1N-9 | MG132H 0.5 8 x 8 - - 95（29） - - | MG132X 0.5 8 x 8 - - 105 (29) 106（23） - | MG160 0.5 8 x 8 - - - 132（25） 132（38） | MG196 0.5 8 x 8 - - - - 114（35） | MG49 0.5 3.8 x 3.8 - - 42（11） - - | PG256 1.0 17 x 17 - - - 208（32） 208（36） | PG256M 1.0 17 x 17 - - - 208（32） - | QN32 0.5 5 x 5 - - 22（1） 24（3） - | QN32X 0.5 5 x 5 - - 22（1） - - | QN48 0.4 6 x 6 - - 41（12） 41（9） 41（12） | QN48F 0.4 6 x 6 - - - - 40（11） | QN48H 0.4 6 x 6 - - 31（8） - - | QN48X 0.5 7 x 7 - 40（10） - - - | QN48XF 0.5 7 x 7 - 40（11） - - - | QN60 0.35 6 x 6 - - - - 45（11） | QN88 0.4 10 x 10 - - 58（17） 71（11） 71（19） | UG169 0.8 11 x 11 - - - 130（27） 130（38） | UG256 0.8 14 x 14 - - - - 208（36） | UG332 0.8 17 x 17 - - - - 274（43） | Note! |  When JTAGSEL_N and the JTAG pins (TCK, TMS, TDI, TDO) are multiplexed as | GPIOs, note that a low-level JTAGSEL_N (input or output) will force the JTAG pins to | revert to dedicated configuration I/Os. However, this behavior does not apply when | mode[2:0] = 001 (input or output). |  The package types in this manual are referred to by acronyms, see 4.1 Part Naming | for more information. |  [1] GW1N-1 CS30 only supports SSPI mode. |  [2] GW1N-2 LQ144F is an EOL package. | DS100-3.3.3E 5(77)
+tables 1
+table 0 rows 20
+Package | Pitch(mm) | Size(mm) | GW1N-1 | GW1N-1P5 | GW1N-2 | GW1N-4 | GW1N-9
+MG132H | 0.5 | 8 x 8 | - | - | 95（29） | - | -
+MG132X | 0.5 | 8 x 8 | - | - | 105 (29) | 106（23） | -
+MG160 | 0.5 | 8 x 8 | - | - | - | 132（25） | 132（38）
+MG196 | 0.5 | 8 x 8 | - | - | - | - | 114（35）
+MG49 | 0.5 | 3.8 x 3.8 | - | - | 42（11） | - | -
+PG256 | 1.0 | 17 x 17 | - | - | - | 208（32） | 208（36）
+PG256M | 1.0 | 17 x 17 | - | - | - | 208（32） | -
+QN32 | 0.5 | 5 x 5 | - | - | 22（1） | 24（3） | -
+QN32X | 0.5 | 5 x 5 | - | - | 22（1） | - | -
+QN48 | 0.4 | 6 x 6 | - | - | 41（12） | 41（9） | 41（12）
+QN48F | 0.4 | 6 x 6 | - | - | - | - | 40（11）
+QN48H | 0.4 | 6 x 6 | - | - | 31（8） | - | -
+QN48X | 0.5 | 7 x 7 | - | 40（10） | - | - | -
+QN48XF | 0.5 | 7 x 7 | - | 40（11） | - | - | -
+QN60 | 0.35 | 6 x 6 | - | - | - | - | 45（11）
+QN88 | 0.4 | 10 x 10 | - | - | 58（17） | 71（11） | 71（19）
+UG169 | 0.8 | 11 x 11 | - | - | - | 130（27） | 130（38）
+
+-- page 20 --
+1 General Description 1.3 Package Information | Table1-3 Configuration Modes Supported by Different Packages(GW1N-1P5, | GW1N2) | Configuration | Device Package Mode[2:0] Notes | Mode | QN32 | CS42 | LQ100 | JTAG | LQ144 000 – | Autoboot | LQ144F | MG121 | MG132 | LQ100X | When I2C is supported, the | LQ144X | SDA and SCL pins need to | MG121X JTAG be pulled up externally. | When Mode[2:0] is | MG132X 100 I2C | configured as 100 and | MG49 Autoboot Autoboot is used, the SDA | pin needs to be pulled up | QN32X | externally. | CS42H | JTAG | QN48 | GW1N-2[1] | 00X Autoboot – | QN48H | SSPI | When I2C is supported, the | JTAG SDA and SCL pins need to | be pulled up externally. | MG132H X0X I2C When Mode[2,0] is | CS100H Autob oot configured as 100 and | Autoboot is used, the SDA | SSPI | pin needs to be pulled up | externally. | JTAG | I2C | Autoboot | SSPI | QN88 XXX – | MSPI | DUAL BOOT | SERIAL | CPU | DS100-3.3.3E 6(77)
+tables 1
+table 0 rows 7
+Device | Package | Mode[2:0] |  | Configuration |  | Notes
+ |  |  |  | Mode |  | 
+GW1N-2[1] | QN32 CS42 LQ100 LQ144 LQ144F MG121 MG132 | 000 | JTAG Autoboot |  |  | –
+ | LQ100X LQ144X MG121X MG132X MG49 QN32X CS42H | 100 | JTAG I2C Autoboot |  |  | When I2C is supported, the SDA and SCL pins need to be pulled up externally. When Mode[2:0] is configured as 100 and Autoboot is used, the SDA pin needs to be pulled up externally.
+ | QN48 QN48H | 00X | JTAG Autoboot SSPI |  |  | –
+ | MG132H CS100H | X0X | JTAG I2C Autob oot SSPI |  |  | When I2C is supported, the SDA and SCL pins need to be pulled up externally. When Mode[2,0] is configured as 100 and Autoboot is used, the SDA pin needs to be pulled up externally.
+ | QN88 | XXX | JTAG I2C Autoboot SSPI MSPI DUAL BOOT SERIAL CPU |  |  | –
+
+-- page 21 --
+1 General Description 1.3 Package Information | Configuration | Device Package Mode[2:0] Notes | Mode | When I2C is supported, the | SDA and SCL pins need to | JTAG be pulled up externally. | LQ100X When Mode[2,0] is | 100 I2C | QN48X configured as 100 and | Autoboot Autoboot is used, the SDA | GW1N-1P5 | pin needs to be pulled up | externally. | LQ100 JTAG | 000 – | QN48XF Autoboot | Note! | [1] For the GW1N-2 device, if its MODE[2] value is fixed to 1, its loading frequency can | only be 2.5MHz. | DS100-3.3.3E 7(77)
+tables 1
+table 0 rows 4
+Device | Package | Mode[2:0] |  | Configuration |  | Notes
+ |  |  |  | Mode |  | 
+GW1N-1P5 | LQ100X QN48X | 100 | JTAG I2C Autoboot |  |  | When I2C is supported, the SDA and SCL pins need to be pulled up externally. When Mode[2,0] is configured as 100 and Autoboot is used, the SDA pin needs to be pulled up externally.
+ | LQ100 QN48XF | 000 | JTAG Autoboot |  |  | –
+
+==== UG171E_GW1N-2_Pinout.pdf ====
+
+-- page 6 --
+GW1N Series of FPGA Products | GW1N-2 Pinout | Bank | I/O Bank0 I/O Bank0 | I I I | / / / | O O O | B B B | a a a | n n n | k k k | 5 5 1 | I / I / I / GW1N-2 I / | O O O O | B GW1N-2 B B (CS42/QN48H/MG132H/QN88 B | a a a a | n n n n | k k k /CS42H) k | 4 1 4 6 | I I I | / / / | O O O | B B B | a a a | n n n | k k k | 3 3 1 | I/O Bank2 I/O Bank2 | Note! | [1] Each Bank has independent reference voltage (VREF). | [2] You can select to use IOB internal VREF (equals to 0.5 * VCCIO). | [3] You can also select to use external VREF input (use any I/O pins as external VREF input). | © 2025 GOWINSEMI UG171-1.8.1E 6(16)
+tables 2
+table 0 rows 7
+ | I/O Bank0 | 
+I / O B a n k 5 | GW1N-2 | 
+ |  | 
+I / O B a n k 4 |  | I / O B a n k 1
+ |  | 
+I / O B a n k 3 |  | 
+ | I/O Bank2 | 
+table 1 rows 7
+ | I/O Bank0 | 
+I / O B a n k 5 | GW1N-2 (CS42/QN48H/MG132H/QN88 /CS42H) | I / O B a n k 1
+ |  | 
+I / O B a n k 4 |  | I / O B a n k 6
+ |  | 
+I / O B a n k 3 |  | I / O B a n k 1
+ | I/O Bank2 | 
+
+-- page 7 --
+GW1N Series of FPGA Products | GW1N-2 Pinout | Pin List | Note! | [1] UV version | [2] LV version | [3] The pin is internally grounded. | [4] The pin is internally short-circuited to VCCIO. | [5] The IOT14A/IOT14B pin in QN32/CS42/QN48/QN48H/LQ100/LQ144/MG132/MG121/LQ144F package does not support SDA/SCL configuration function. | [6] The package is in the EOL stage. | Pin Name Function BANK C Fu o n n c fi t g io u n ration Differential Pair LVDS X16 CS42[2] MG132X[1] MG132X[2] LQ100X[1] LQ100X[2] LQ144X[1] LQ144X[2] QN48 QN48H[2] MG132H[2] MG132[1] MG132[2] LQ100[1] LQ100[2] LQ144[1] LQ144[2] MG121X[1] MG121X[2] MG121[1] MG121[2] MG49 QN32X[1] QN32X[2] QN88[1] QN88[2] CS42H[2] QN32[1] QN32[2] CS100H[2] LQ144F[2][6] | IOB11A I/O 2 True_of_IOB11B True x16 P8 P8 40 40 57 57 P8 P8 P8 40 40 57 57 K8 K8 K8 K8 G4_B11A K5 57 | IOB11B I/O 2 Comp_of_IOB11A True none M8 M8 41 41 58 58 M8 M8 M8 41 41 58 58 L8 L8 L8 L8 J5 58 | IOB12A/FASTRD_N I/O 2 FASTRD_N True_of_IOB12B none none P9 P9 42 42 59 59 P9 P9 P9 42 42 59 59 J7 J7 J7 J7 G4_B12A 59 | IOB12B I/O 2 Comp_of_IOB12A none none N9 N9 43 43 60 60 N9 N9 N9 43 43 60 60 60 | IOB13A I/O 2 True_of_IOB13B True x16 M9 M9 61 61 33 33 M9 M9 M9 61 61 H9 H9 H9 H9 G5 38 38 G3 H5 61 | IOB13B I/O 2 Comp_of_IOB13A True none N10 N10 62 62 32 32 N10 N10 N10 62 62 J9 J9 J9 J9 F5 37 37 G5 62 | IOB14A I/O 2 True_of_IOB14B none none 63 63 63 63 G3_B14A 63 | IOB14B I/O 2 Comp_of_IOB14A none none | IOB15A I/O 2 True_of_IOB15B True x16 M10 M10 65 65 M10 M10 M10 65 65 K9 K9 K9 K9 G3_B15A K4 65 | IOB15B I/O 2 Comp_of_IOB15A True none P11 P11 67 67 P11 P11 P11 67 67 L9 L9 L9 L9 J4 67 | IOB16A I/O 2 True_of_IOB16B none none 45 45 68 68 45 45 68 68 40 40 G3_B16A 68 | IOB16B/DOUT/WE_N I/O 2 DOUT/WE_N Comp_of_IOB16A none none 47 47 69 69 47 47 69 69 41 41 69 | IOB17A I/O 2 True_of_IOB17B True x16 M11 M11 M11 M11 M11 K10 K10 K10 K10 H4 | IOB17B I/O 2 Comp_of_IOB17A True none P12 P12 P12 P12 P12 L10 L10 L10 L10 G4 | IOB18A/SSPI_CS_N I/O 2 SSPI_CS_N True_of_IOB18B none none G2 N12 N12 48 48 70 70 34 34 N12 N12 N12 48 48 70 70 L2 L2 L2 L2 16 16 42 42 16 16 K3 70 | IOB18B/SI I/O 2 SI Comp_of_IOB18A none none G1 P13 P13 49 49 71 71 35 35 P13 P13 P13 49 49 71 71 K2 K2 K2 K2 17 17 44 44 17 17 J3 71 | IOB2A I/O 2
+tables 1
+table 0 rows 72
+Note! [1] UV version [2] LV version [3] The pin is internally grounded. [4] The pin is internally short-circuited to VCCIO. [5] The IOT14A/IOT14B pin in QN32/CS42/QN48/QN48H/LQ100/LQ144/MG132/MG121/LQ144F package does not support SDA/SCL configuration function. [6] The package is in the EOL stage. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+Pin Name | Function | BANK | Configuration Function | Differential Pair | LVDS | X16 | CS42[2] | MG132X[1] | MG132X[2] | LQ100X[1] | LQ100X[2] | LQ144X[1] | LQ144X[2] | QN48 | QN48H[2] | MG132H[2] | MG132[1] | MG132[2] | LQ100[1] | LQ100[2] | LQ144[1] | LQ144[2] | MG121X[1] | MG121X[2] | MG121[1] | MG121[2] | MG49 | QN32X[1] | QN32X[2] | QN88[1] | QN88[2] | CS42H[2] | QN32[1] | QN32[2] | CS100H[2] | LQ144F[2][6]
+IOB11A | I/O | 2 |  | True_of_IOB11B | True | x16 |  | P8 | P8 | 40 | 40 | 57 | 57 |  |  | P8 | P8 | P8 | 40 | 40 | 57 | 57 | K8 | K8 | K8 | K8 |  |  |  |  |  | G4_B11A |  |  | K5 | 57
+IOB11B | I/O | 2 |  | Comp_of_IOB11A | True | none |  | M8 | M8 | 41 | 41 | 58 | 58 |  |  | M8 | M8 | M8 | 41 | 41 | 58 | 58 | L8 | L8 | L8 | L8 |  |  |  |  |  |  |  |  | J5 | 58
+IOB12A/FASTRD_N | I/O | 2 | FASTRD_N | True_of_IOB12B | none | none |  | P9 | P9 | 42 | 42 | 59 | 59 |  |  | P9 | P9 | P9 | 42 | 42 | 59 | 59 | J7 | J7 | J7 | J7 |  |  |  |  |  | G4_B12A |  |  |  | 59
+IOB12B | I/O | 2 |  | Comp_of_IOB12A | none | none |  | N9 | N9 | 43 | 43 | 60 | 60 |  |  | N9 | N9 | N9 | 43 | 43 | 60 | 60 |  |  |  |  |  |  |  |  |  |  |  |  |  | 60
+IOB13A | I/O | 2 |  | True_of_IOB13B | True | x16 |  | M9 | M9 |  |  | 61 | 61 | 33 | 33 | M9 | M9 | M9 |  |  | 61 | 61 | H9 | H9 | H9 | H9 | G5 |  |  | 38 | 38 | G3 |  |  | H5 | 61
+IOB13B | I/O | 2 |  | Comp_of_IOB13A | True | none |  | N10 | N10 |  |  | 62 | 62 | 32 | 32 | N10 | N10 | N10 |  |  | 62 | 62 | J9 | J9 | J9 | J9 | F5 |  |  | 37 | 37 |  |  |  | G5 | 62
+IOB14A | I/O | 2 |  | True_of_IOB14B | none | none |  |  |  |  |  | 63 | 63 |  |  |  |  |  |  |  | 63 | 63 |  |  |  |  |  |  |  |  |  | G3_B14A |  |  |  | 63
+IOB14B | I/O | 2 |  | Comp_of_IOB14A | none | none |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+IOB15A | I/O | 2 |  | True_of_IOB15B | True | x16 |  | M10 | M10 |  |  | 65 | 65 |  |  | M10 | M10 | M10 |  |  | 65 | 65 | K9 | K9 | K9 | K9 |  |  |  |  |  | G3_B15A |  |  | K4 | 65
+IOB15B | I/O | 2 |  | Comp_of_IOB15A | True | none |  | P11 | P11 |  |  | 67 | 67 |  |  | P11 | P11 | P11 |  |  | 67 | 67 | L9 | L9 | L9 | L9 |  |  |  |  |  |  |  |  | J4 | 67
+IOB16A | I/O | 2 |  | True_of_IOB16B | none | none |  |  |  | 45 | 45 | 68 | 68 |  |  |  |  |  | 45 | 45 | 68 | 68 |  |  |  |  |  |  |  | 40 | 40 | G3_B16A |  |  |  | 68
+IOB16B/DOUT/WE_N | I/O | 2 | DOUT/WE_N | Comp_of_IOB16A | none | none |  |  |  | 47 | 47 | 69 | 69 |  |  |  |  |  | 47 | 47 | 69 | 69 |  |  |  |  |  |  |  | 41 | 41 |  |  |  |  | 69
+IOB17A | I/O | 2 |  | True_of_IOB17B | True | x16 |  | M11 | M11 |  |  |  |  |  |  | M11 | M11 | M11 |  |  |  |  | K10 | K10 | K10 | K10 |  |  |  |  |  |  |  |  | H4 | 
+IOB17B | I/O | 2 |  | Comp_of_IOB17A | True | none |  | P12 | P12 |  |  |  |  |  |  | P12 | P12 | P12 |  |  |  |  | L10 | L10 | L10 | L10 |  |  |  |  |  |  |  |  | G4 | 
+IOB18A/SSPI_CS_N | I/O | 2 | SSPI_CS_N | True_of_IOB18B | none | none | G2 | N12 | N12 | 48 | 48 | 70 | 70 | 34 | 34 | N12 | N12 | N12 | 48 | 48 | 70 | 70 | L2 | L2 | L2 | L2 |  | 16 | 16 | 42 | 42 |  | 16 | 16 | K3 | 70
+IOB18B/SI | I/O | 2 | SI | Comp_of_IOB18A | none | none | G1 | P13 | P13 | 49 | 49 | 71 | 71 | 35 | 35 | P13 | P13 | P13 | 49 | 49 | 71 | 71 | K2 | K2 | K2 | K2 |  | 17 | 17 | 44 | 44 |  | 17 | 17 | J3 | 71
+
+-- page 8 --
+GW1N Series of FPGA Products | GW1N-2 Pinout | Pin List | Note! | [1] UV version | [2] LV version | [3] The pin is internally grounded. | [4] The pin is internally short-circuited to VCCIO. | [5] The IOT14A/IOT14B pin in QN32/CS42/QN48/QN48H/LQ100/LQ144/MG132/MG121/LQ144F package does not support SDA/SCL configuration function. | [6] The package is in the EOL stage. | Pin Name Function BANK C Fu o n n c fi t g io u n ration Differential Pair LVDS X16 CS42[2] MG132X[1] MG132X[2] LQ100X[1] LQ100X[2] LQ144X[1] LQ144X[2] QN48 QN48H[2] MG132H[2] MG132[1] MG132[2] LQ100[1] LQ100[2] LQ144[1] LQ144[2] MG121X[1] MG121X[2] MG121[1] MG121[2] MG49 QN32X[1] QN32X[2] QN88[1] QN88[2] CS42H[2] QN32[1] QN32[2] CS100H[2] LQ144F[2][6] | IOR15A I/O 1 True_of_IOR15B True none J13 J13 84 84 M12 J13 J13 84 84 H1 H1 H1 H1 G6 J1 84 | IOR15B I/O 1 Comp_of_IOR15A True none K12 K12 83 83 M14 K12 K12 83 83 H2 H2 H2 H2 G7 J2 83 | IOR16A I/O 1 True_of_IOR16B none none K13 K13 58 58 82 82 K13 K13 58 58 82 82 H3 H3 H3 H3 82 | IOR16B I/O 1 Comp_of_IOR16A none none K14 K14 57 57 81 81 K14 K14 57 57 81 81 H4 H4 H4 H4 81 | IOR17A I/O 1 True_of_IOR17B True none L14 L14 78 78 N13 L14 L14 78 78 J2 J2 J2 J2 G2 K1 78 | IOR17B I/O 1 Comp_of_IOR17A True none M13 M13 77 77 N14 M13 M13 77 77 J3 J3 J3 J3 G1 K2 77 | IOR18A I/O 1 True_of_IOR18B none none M12 M12 54 54 76 76 M12 M12 54 54 76 76 76 | IOR18B I/O 1 Comp_of_IOR18A none none M14 M14 53 53 75 75 M14 M14 53 53 75 75 75 | IOR19A I/O 1 True_of_IOR19B none none N13 N13 52 52 74 74 N13 N13 52 52 74 74 J1 J1 J1 J1 74 | IOR19B I/O 1 Comp_of_IOR19A none none N14 N14 51 51 73 73 N14 N14 51 51 73 73 K1 K1 K1 K1 73 | IOR1A I/O 1 True_of_IOR1B True none B14 B14 107 107 47 B14 B14 B14 107 107 C2 C2 C2 C2 A2 A1 107 | IOR1B I/O 1 Comp_of_IOR1A True none C13 C13 106 106 46 C13 C13 C13 106 106 D3 D3 D3 D3 A1 A2 106 | IOR2A I/O 1 True_of_IOR2B none none 75 75 105 105 75 75 105 105 B1 B1 B1 B1 105 | IOR2B I/O 1 Comp_of_IOR2A none none 74 74 104 104 74 74 104 104 C1 C1 C1 C1 104 | IOR3A/D2 I/O 1 D2 True_of_IOR3B True none C14 C14 71 71 100 100 45 C14 C14 C14 71 71 100 100 D2 D2 D2 D2 E5 63 63 B1 103 | IOR3B/D3 I/O 1 D3 Comp_of_IOR3A True none D12 D12 70 70 99 99 44 D12 D12 D12 70 70 99 99 D1 D1 D1 D1 E4 B2 | IOR4A/D0 I/O 1
+tables 1
+table 0 rows 73
+Note! [1] UV version [2] LV version [3] The pin is internally grounded. [4] The pin is internally short-circuited to VCCIO. [5] The IOT14A/IOT14B pin in QN32/CS42/QN48/QN48H/LQ100/LQ144/MG132/MG121/LQ144F package does not support SDA/SCL configuration function. [6] The package is in the EOL stage. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+Pin Name | Function | BANK | Configuration Function | Differential Pair | LVDS | X16 | CS42[2] | MG132X[1] | MG132X[2] | LQ100X[1] | LQ100X[2] | LQ144X[1] | LQ144X[2] | QN48 | QN48H[2] | MG132H[2] | MG132[1] | MG132[2] | LQ100[1] | LQ100[2] | LQ144[1] | LQ144[2] | MG121X[1] | MG121X[2] | MG121[1] | MG121[2] | MG49 | QN32X[1] | QN32X[2] | QN88[1] | QN88[2] | CS42H[2] | QN32[1] | QN32[2] | CS100H[2] | LQ144F[2][6]
+IOR15A | I/O | 1 |  | True_of_IOR15B | True | none |  | J13 | J13 |  |  | 84 | 84 |  |  | M12 | J13 | J13 |  |  | 84 | 84 | H1 | H1 | H1 | H1 | G6 |  |  |  |  |  |  |  | J1 | 84
+IOR15B | I/O | 1 |  | Comp_of_IOR15A | True | none |  | K12 | K12 |  |  | 83 | 83 |  |  | M14 | K12 | K12 |  |  | 83 | 83 | H2 | H2 | H2 | H2 | G7 |  |  |  |  |  |  |  | J2 | 83
+IOR16A | I/O | 1 |  | True_of_IOR16B | none | none |  | K13 | K13 | 58 | 58 | 82 | 82 |  |  |  | K13 | K13 | 58 | 58 | 82 | 82 | H3 | H3 | H3 | H3 |  |  |  |  |  |  |  |  |  | 82
+IOR16B | I/O | 1 |  | Comp_of_IOR16A | none | none |  | K14 | K14 | 57 | 57 | 81 | 81 |  |  |  | K14 | K14 | 57 | 57 | 81 | 81 | H4 | H4 | H4 | H4 |  |  |  |  |  |  |  |  |  | 81
+IOR17A | I/O | 1 |  | True_of_IOR17B | True | none |  | L14 | L14 |  |  | 78 | 78 |  |  | N13 | L14 | L14 |  |  | 78 | 78 | J2 | J2 | J2 | J2 |  |  |  |  |  | G2 |  |  | K1 | 78
+IOR17B | I/O | 1 |  | Comp_of_IOR17A | True | none |  | M13 | M13 |  |  | 77 | 77 |  |  | N14 | M13 | M13 |  |  | 77 | 77 | J3 | J3 | J3 | J3 |  |  |  |  |  | G1 |  |  | K2 | 77
+IOR18A | I/O | 1 |  | True_of_IOR18B | none | none |  | M12 | M12 | 54 | 54 | 76 | 76 |  |  |  | M12 | M12 | 54 | 54 | 76 | 76 |  |  |  |  |  |  |  |  |  |  |  |  |  | 76
+IOR18B | I/O | 1 |  | Comp_of_IOR18A | none | none |  | M14 | M14 | 53 | 53 | 75 | 75 |  |  |  | M14 | M14 | 53 | 53 | 75 | 75 |  |  |  |  |  |  |  |  |  |  |  |  |  | 75
+IOR19A | I/O | 1 |  | True_of_IOR19B | none | none |  | N13 | N13 | 52 | 52 | 74 | 74 |  |  |  | N13 | N13 | 52 | 52 | 74 | 74 | J1 | J1 | J1 | J1 |  |  |  |  |  |  |  |  |  | 74
+IOR19B | I/O | 1 |  | Comp_of_IOR19A | none | none |  | N14 | N14 | 51 | 51 | 73 | 73 |  |  |  | N14 | N14 | 51 | 51 | 73 | 73 | K1 | K1 | K1 | K1 |  |  |  |  |  |  |  |  |  | 73
+IOR1A | I/O | 1 |  | True_of_IOR1B | True | none |  | B14 | B14 |  |  | 107 | 107 | 47 |  | B14 | B14 | B14 |  |  | 107 | 107 | C2 | C2 | C2 | C2 |  |  |  |  |  | A2 |  |  | A1 | 107
+IOR1B | I/O | 1 |  | Comp_of_IOR1A | True | none |  | C13 | C13 |  |  | 106 | 106 | 46 |  | C13 | C13 | C13 |  |  | 106 | 106 | D3 | D3 | D3 | D3 |  |  |  |  |  | A1 |  |  | A2 | 106
+IOR2A | I/O | 1 |  | True_of_IOR2B | none | none |  |  |  | 75 | 75 | 105 | 105 |  |  |  |  |  | 75 | 75 | 105 | 105 | B1 | B1 | B1 | B1 |  |  |  |  |  |  |  |  |  | 105
+IOR2B | I/O | 1 |  | Comp_of_IOR2A | none | none |  |  |  | 74 | 74 | 104 | 104 |  |  |  |  |  | 74 | 74 | 104 | 104 | C1 | C1 | C1 | C1 |  |  |  |  |  |  |  |  |  | 104
+IOR3A/D2 | I/O | 1 | D2 | True_of_IOR3B | True | none |  | C14 | C14 | 71 | 71 | 100 | 100 | 45 |  | C14 | C14 | C14 | 71 | 71 | 100 | 100 | D2 | D2 | D2 | D2 | E5 |  |  | 63 | 63 |  |  |  | B1 | 103
+IOR3B/D3 | I/O | 1 | D3 | Comp_of_IOR3A | True | none |  | D12 | D12 | 70 | 70 | 99 | 99 | 44 |  | D12 | D12 | D12 | 70 | 70 | 99 | 99 | D1 | D1 | D1 | D1 | E4 |  |  |  |  |  |  |  | B2 | 
+
+-- page 9 --
+GW1N Series of FPGA Products | GW1N-2 Pinout | Pin List | Note! | [1] UV version | [2] LV version | [3] The pin is internally grounded. | [4] The pin is internally short-circuited to VCCIO. | [5] The IOT14A/IOT14B pin in QN32/CS42/QN48/QN48H/LQ100/LQ144/MG132/MG121/LQ144F package does not support SDA/SCL configuration function. | [6] The package is in the EOL stage. | Pin Name Function BANK C Fu o n n c fi t g io u n ration Differential Pair LVDS X16 CS42[2] MG132X[1] MG132X[2] LQ100X[1] LQ100X[2] LQ144X[1] LQ144X[2] QN48 QN48H[2] MG132H[2] MG132[1] MG132[2] LQ100[1] LQ100[2] LQ144[1] LQ144[2] MG121X[1] MG121X[2] MG121[1] MG121[2] MG49 QN32X[1] QN32X[2] QN88[1] QN88[2] CS42H[2] QN32[1] QN32[2] CS100H[2] LQ144F[2][6] | VCC/VCCX Power N/A N1 72 N1 72 D5 D5 | VCC/VCCX Power N/A P14 108 P14 108 E5 E5 | VCC/VCCIO1 Power N/A 37 | VCC/VCCIO4/VCCIO5 Power N/A 18 18 | VCC/VCCIO4/VCCIO5 Power N/A 2 2 | V C C C C X /VCCIO4/VCCIO5/V Power N/A 18 18 | V C C C C X /VCCIO4/VCCIO5/V Power N/A 2 2 | VCCD/VCCIO1/VCCIOD Power N/A D3 | VCCD/VCCIOD Power N/A 1 C7 58 58 C3 F4 | VCCIO0 Power N/A A8 A8 80 80 118 118 1 12 A8 A8 A8 80 80 118 118 D6 D6 D6 D6 C5 24 71 71 B4 24 D6 118 | VCCIO0 Power N/A B10 B10 93 93 123 123 B10 B10 B10 93 93 123 123 31 82 82 31 135 | VCCIO0 Power N/A C5 C5 135 135 C5 C5 C5 135 135 123 | VCCIO0/VCCIO2 Power N/A A1 | VCCIO0/VCCX Power N/A 24 24 | VCCIO0/VCCX Power N/A 31 31 | VCCIO1 Power N/A D14 55 79 37 D14 D14 55 79 H5 H5 D5 19 19 65 65 B3 19 19 E4 | VCCIO1 Power N/A H14 73 88 L12 H14 73 88 | VCCIO1 Power N/A L12 102 L12 102 | V 5 CCIO1/VCCIO4/VCCIO Power N/A | VCCIO1/VCCX Power N/A D14 55 79 D14 55 79 H5 H5 79 | VCCIO1/VCCX Power N/A H14 73 88 H14 73 88 88 | VCCIO1/VCCX Power N/A L12 102 L12 102 102 | VCCIO2 Power N/A M6 M6 26 26 37 37 M6 M6 M6 26 26 37 37 H6 H6 H6 H6 7 7 23 23 F5 7 7 G6 51 | VCCIO2 Power N/A N11 N11 46 46 51 51 N11 N11 N11 46 46 51 51 15 15 39 39 15 15 66 | VCCIO2 Power N/A P1 P1 66 66 P1 P1 P1 66 66 37 | VCCIO2/VCCX Power N/A 36 36 | V 4/ C V C C I C O I 2 O /V 5 CCIO3/VCCIO Power N/A D3 | VCCIO3 Power N/A L1 L1 23 23 30 30 L1 L1 L1 23 23 30 30 H8 H8 H8 H8 6 6 17 17 6 6 G7 30 | V 5 CCIO3/VCCIO4/VCCIO Power N/A C4 25 25 C4 | VCCIO4 Power N/A G1 G1 11 11 16 16 G1 G1 G1 11 11 16 16 F8 F8 F8 F8 12 12 F7 16 | VCCIO5 Powe
+tables 1
+table 0 rows 50
+Note! [1] UV version [2] LV version [3] The pin is internally grounded. [4] The pin is internally short-circuited to VCCIO. [5] The IOT14A/IOT14B pin in QN32/CS42/QN48/QN48H/LQ100/LQ144/MG132/MG121/LQ144F package does not support SDA/SCL configuration function. [6] The package is in the EOL stage. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+Pin Name | Function | BANK | Configuration Function | Differential Pair | LVDS | X16 | CS42[2] | MG132X[1] | MG132X[2] | LQ100X[1] | LQ100X[2] | LQ144X[1] | LQ144X[2] | QN48 | QN48H[2] | MG132H[2] | MG132[1] | MG132[2] | LQ100[1] | LQ100[2] | LQ144[1] | LQ144[2] | MG121X[1] | MG121X[2] | MG121[1] | MG121[2] | MG49 | QN32X[1] | QN32X[2] | QN88[1] | QN88[2] | CS42H[2] | QN32[1] | QN32[2] | CS100H[2] | LQ144F[2][6]
+VCC/VCCX | Power | N/A |  |  |  |  |  | N1 |  |  |  | 72 |  |  |  |  | N1 |  |  |  | 72 |  | D5 |  | D5 |  |  |  |  |  |  |  |  |  |  | 
+VCC/VCCX | Power | N/A |  |  |  |  |  | P14 |  |  |  | 108 |  |  |  |  | P14 |  |  |  | 108 |  | E5 |  | E5 |  |  |  |  |  |  |  |  |  |  | 
+VCC/VCCIO1 | Power | N/A |  |  |  |  |  |  |  |  |  |  |  |  | 37 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+VCC/VCCIO4/VCCIO5 | Power | N/A |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 18 |  |  |  |  | 18 |  | 
+VCC/VCCIO4/VCCIO5 | Power | N/A |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 2 |  |  |  |  | 2 |  | 
+VCC/VCCIO4/VCCIO5/V CCX | Power | N/A |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 18 |  |  |  |  | 18 |  |  | 
+VCC/VCCIO4/VCCIO5/V CCX | Power | N/A |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 2 |  |  |  |  | 2 |  |  | 
+VCCD/VCCIO1/VCCIOD | Power | N/A |  |  |  |  | D3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+VCCD/VCCIOD | Power | N/A |  |  |  |  |  |  |  |  |  |  |  |  | 1 | C7 |  |  |  |  |  |  |  |  |  |  |  |  |  | 58 | 58 | C3 |  |  | F4 | 
+VCCIO0 | Power | N/A |  |  |  |  |  | A8 | A8 | 80 | 80 | 118 | 118 | 1 | 12 | A8 | A8 | A8 | 80 | 80 | 118 | 118 | D6 | D6 | D6 | D6 | C5 | 24 |  | 71 | 71 | B4 | 24 |  | D6 | 118
+VCCIO0 | Power | N/A |  |  |  |  |  | B10 | B10 | 93 | 93 | 123 | 123 |  |  | B10 | B10 | B10 | 93 | 93 | 123 | 123 |  |  |  |  |  | 31 |  | 82 | 82 |  | 31 |  |  | 135
+VCCIO0 | Power | N/A |  |  |  |  |  | C5 | C5 |  |  | 135 | 135 |  |  | C5 | C5 | C5 |  |  | 135 | 135 |  |  |  |  |  |  |  |  |  |  |  |  |  | 123
+VCCIO0/VCCIO2 | Power | N/A |  |  |  |  | A1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+VCCIO0/VCCX | Power | N/A |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 24 |  |  |  |  | 24 |  | 
+VCCIO0/VCCX | Power | N/A |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 31 |  |  |  |  | 31 |  | 
+VCCIO1 | Power | N/A |  |  |  |  |  | D14 |  | 55 |  | 79 |  | 37 |  | D14 | D14 |  | 55 |  | 79 |  | H5 |  | H5 |  | D5 | 19 | 19 | 65 | 65 | B3 | 19 | 19 | E4 | 
+
+-- page 10 --
+GW1N Series of FPGA Products | GW1N-2 Pinout | True LVDS | Note! | [1] UV Version | [2] LV Version | [3] The package is in the EOL stage. | Pin Name Function BANK C Fu o n n c fi t g io u n ration Differential Pair LVDS X16 CS42[2] MG132X[1] MG132X[2] LQ100X[1] LQ100X[2] LQ144X[1] LQ144X[2] QN48 QN48H[2] MG132H MG132[1] MG132[2] LQ100[1] LQ100[2] LQ144[1] LQ144[2] MG121X[1] MG121X[2] MG121[1] MG121[2] MG49 QN32X[1] QN32X[2] QN88[1] QN88[2] CS42H[2] QN32[1] QN32[2] CS100H[2] LQ144F[2][3] | BANK5 True LVDS Pair | IOL4A/LPLL_T_fb I/O 5 LPLL_T_fb True_of_IOL4B True x16 B5 B1 B1 1 1 15 16 B1 B1 B1 1 1 C9 C9 C9 C9 3 3 C10 1 | IOL4B/LPLL_C_fb I/O 5 LPLL_C_fb Comp_of_IOL4A True none B6 B2 B2 2 2 14 17 B2 B2 B2 2 2 E8 E8 E8 E8 5 5 C9 2 | IOL6A/GCLKT_7 I/O 5 GCLKT_7 True_of_IOL6B True x16 D5 C2 C2 3 3 5 5 18 18 C2 C2 C2 3 3 5 5 C10 C10 C10 C10 6 6 D10 5 | IOL6B/GCLKC_7 I/O 5 GCLKC_7 Comp_of_IOL6A True none D6 D1 D1 4 4 6 6 19 19 D1 D1 D1 4 4 6 6 C11 C11 C11 C11 7 7 D9 6 | IOL8A I/O 5 True_of_IOL8B True x16 C5 E3 E3 9 9 11 11 E3 E3 E3 9 9 11 11 D10 D10 D10 D10 8 8 D9_L8A 11 | IOL8B I/O 5 Comp_of_IOL8A True none C6 F2 F2 10 10 12 12 F2 F2 F2 10 10 12 12 D11 D11 D11 D11 9 9 E10 12 | BANK4 True LVDS Pair | IOL11A I/O 4 True_of_IOL11B True x16 H1 H1 15 15 20 20 H1 H1 H1 15 15 E10 E10 E10 E10 10 10 E10_L11A 15 | IOL11B I/O 4 Comp_of_IOL11A True none H3 H3 17 17 21 21 H3 H3 H3 17 17 E11 E11 E11 E11 11 11 D10_L11B 17 | IOL13A I/O 4 True_of_IOL13B True x16 E5 J1 J1 14 14 21 21 J1 J1 J1 14 14 21 21 G11 G11 G11 G11 D1 14 14 G9 21 | IOL13B I/O 4 Comp_of_IOL13A True none E6 J2 J2 15 15 22 22 J2 J2 J2 15 15 22 22 G10 G10 G10 G10 D2 13 13 G10 22 | BANK3 True LVDS Pair | IOL15A I/O 3 True_of_IOL15B True x16 F5 J3 J3 18 18 25 25 23 23 J3 J3 J3 18 18 25 25 G9 G9 G9 G9 16 16 G10_L15A 25 | IOL15B I/O 3 Comp_of_IOL15A True none F6 K2 K2 19 19 26 26 22 22 K2 K2 K2 19 19 26 26 G8 G8 G8 G8 15 15 E9 26 | IOL17A I/O 3 True_of_IOL17B True x16 G5 M1 M1 24 24 32 32 27 27 M1 M1 M1 24 24 32 32 K11 K11 K11 K11 F1 19 19 E9_L17A 34 | IOL17B I/O 3 Comp_of_IOL17A True none G6 M2 M2 25 25 33 33 24 24 M2 M2 M2 25 25 33 33 J10 J10 J10 J10 F2 18 18 G9_L17B 31 | BANK2 True LVDS Pair | IOB11A I/O 2 True_of_IOB11B True x16 P8 P8 40 40 57 57 P8 P8 P8 40 40 57 57 K8 
+tables 1
+table 0 rows 66
+Note! [1] UV Version [2] LV Version [3] The package is in the EOL stage. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+Pin Name | Function | BANK | Configuration Function | Differential Pair | LVDS | X16 | CS42[2] | MG132X[1] | MG132X[2] | LQ100X[1] | LQ100X[2] | LQ144X[1] | LQ144X[2] | QN48 | QN48H[2] | MG132H | MG132[1] | MG132[2] | LQ100[1] | LQ100[2] | LQ144[1] | LQ144[2] | MG121X[1] | MG121X[2] | MG121[1] | MG121[2] | MG49 | QN32X[1] | QN32X[2] | QN88[1] | QN88[2] | CS42H[2] | QN32[1] | QN32[2] | CS100H[2] | LQ144F[2][3]
+BANK5 True LVDS Pair |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+IOL4A/LPLL_T_fb | I/O | 5 | LPLL_T_fb | True_of_IOL4B | True | x16 | B5 | B1 | B1 |  |  | 1 | 1 | 15 | 16 | B1 | B1 | B1 |  |  | 1 | 1 | C9 | C9 | C9 | C9 |  |  |  | 3 | 3 |  |  |  | C10 | 1
+IOL4B/LPLL_C_fb | I/O | 5 | LPLL_C_fb | Comp_of_IOL4A | True | none | B6 | B2 | B2 |  |  | 2 | 2 | 14 | 17 | B2 | B2 | B2 |  |  | 2 | 2 | E8 | E8 | E8 | E8 |  |  |  | 5 | 5 |  |  |  | C9 | 2
+IOL6A/GCLKT_7 | I/O | 5 | GCLKT_7 | True_of_IOL6B | True | x16 | D5 | C2 | C2 | 3 | 3 | 5 | 5 | 18 | 18 | C2 | C2 | C2 | 3 | 3 | 5 | 5 | C10 | C10 | C10 | C10 |  |  |  | 6 | 6 |  |  |  | D10 | 5
+IOL6B/GCLKC_7 | I/O | 5 | GCLKC_7 | Comp_of_IOL6A | True | none | D6 | D1 | D1 | 4 | 4 | 6 | 6 | 19 | 19 | D1 | D1 | D1 | 4 | 4 | 6 | 6 | C11 | C11 | C11 | C11 |  |  |  | 7 | 7 |  |  |  | D9 | 6
+IOL8A | I/O | 5 |  | True_of_IOL8B | True | x16 | C5 | E3 | E3 | 9 | 9 | 11 | 11 |  |  | E3 | E3 | E3 | 9 | 9 | 11 | 11 | D10 | D10 | D10 | D10 |  |  |  | 8 | 8 |  |  |  | D9_L8A | 11
+IOL8B | I/O | 5 |  | Comp_of_IOL8A | True | none | C6 | F2 | F2 | 10 | 10 | 12 | 12 |  |  | F2 | F2 | F2 | 10 | 10 | 12 | 12 | D11 | D11 | D11 | D11 |  |  |  | 9 | 9 |  |  |  | E10 | 12
+BANK4 True LVDS Pair |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+IOL11A | I/O | 4 |  | True_of_IOL11B | True | x16 |  | H1 | H1 |  |  | 15 | 15 | 20 | 20 | H1 | H1 | H1 |  |  | 15 | 15 | E10 | E10 | E10 | E10 |  |  |  | 10 | 10 |  |  |  | E10_L11A | 15
+IOL11B | I/O | 4 |  | Comp_of_IOL11A | True | none |  | H3 | H3 |  |  | 17 | 17 | 21 | 21 | H3 | H3 | H3 |  |  | 17 | 17 | E11 | E11 | E11 | E11 |  |  |  | 11 | 11 |  |  |  | D10_L11B | 17
+IOL13A | I/O | 4 |  | True_of_IOL13B | True | x16 | E5 | J1 | J1 | 14 | 14 | 21 | 21 |  |  | J1 | J1 | J1 | 14 | 14 | 21 | 21 | G11 | G11 | G11 | G11 | D1 |  |  | 14 | 14 |  |  |  | G9 | 21
+IOL13B | I/O | 4 |  | Comp_of_IOL13A | True | none | E6 | J2 | J2 | 15 | 15 | 22 | 22 |  |  | J2 | J2 | J2 | 15 | 15 | 22 | 22 | G10 | G10 | G10 | G10 | D2 |  |  | 13 | 13 |  |  |  | G10 | 22
+BANK3 True LVDS Pair |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+IOL15A | I/O | 3 |  | True_of_IOL15B | True | x16 | F5 | J3 | J3 | 18 | 18 | 25 | 25 | 23 | 23 | J3 | J3 | J3 | 18 | 18 | 25 | 25 | G9 | G9 | G9 | G9 |  |  |  | 16 | 16 |  |  |  | G10_L15A | 25
+IOL15B | I/O | 3 |  | Comp_of_IOL15A | True | none | F6 | K2 | K2 | 19 | 19 | 26 | 26 | 22 | 22 | K2 | K2 | K2 | 19 | 19 | 26 | 26 | G8 | G8 | G8 | G8 |  |  |  | 15 | 15 |  |  |  | E9 | 26
+IOL17A | I/O | 3 |  | True_of_IOL17B | True | x16 | G5 | M1 | M1 | 24 | 24 | 32 | 32 | 27 | 27 | M1 | M1 | M1 | 24 | 24 | 32 | 32 | K11 | K11 | K11 | K11 | F1 |  |  | 19 | 19 |  |  |  | E9_L17A | 34
+
+-- page 11 --
+GW1N Series of FPGA Products | GW1N-2 Pinout | Power | Note! | VCCX should be greater than or equal to the Max. VCCIO. | [1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power. | [2] The package is in the EOL stage. | Recommended Operating Conditions of CS42 Package in GW1N-2 | Name Description Min. Max. | VCC Core voltage 1.14V 1.26V | VCCIO0/VCCIO2 VCCIO0 and VCCIO2 are internally short-circuited. 1.14V 3.6V | VCCIO3/VCCIO4/VCCIO5 VCCIO3, VCCIO4 and VCCIO5 are internally short-circuited. 1.14V 3.6V | VCCD/VCCIO1/VCCIOD[1] VCCD, VCCIO1, and VCCIOD are internally short-circuited. 1.14V 1.26V | VCCX Auxiliary voltage 1.71V 3.6V | Recommended Operating Conditions of MG132X/MG132/MG121X/MG121 Package in GW1N-2 (LV Version) | Name Description Min. Max. | VCC Core voltage 1.14V 1.26V | VCCIO0, VCCIO2, VCCIO3, VCCIO4, | I/O Bank voltage 1.14V 3.6V | VCCIO5 | VCCX/VCCIO1 Auxiliary voltage VCCX and VCCIO1 are internally short-circuited. 1.71V 3.6V | Recommended Operating Conditions of MG132X/MG132/MG121X/MG121 Package in GW1N-2 (UV Version) | Name Description Min. Max. | VCCX/VCC Core voltage VCC and auxiliary voltage VCCX are internally short-circuited. 1.71V 3.6V | VCCIO0, VCCIO1, VCCIO2, VCCIO3, | I/O Bank voltage 1.14V 3.6V | VCCIO4, VCCIO5 | Recommended Operating Conditions of LQ100X/LQ100 Package in GW1N-2 (LV Version) | Name Description Min. Max. | VCC Core voltage 1.14V 1.26V | VCCIO0, VCCIO2, VCCIO3, VCCIO4, | I/O Bank voltage 1.14V 3.6V | VCCIO5 | VCCX/VCCIO1 Auxiliary voltage VCCX and VCCIO1 are internally short-circuited. 1.71V 3.6V | © 2025 GOWINSEMI UG171-1.8.1E 11(16)
+tables 1
+table 0 rows 22
+Note! VCCX should be greater than or equal to the Max. VCCIO. [1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power. [2] The package is in the EOL stage. |  |  | 
+Recommended Operating Conditions of CS42 Package in GW1N-2 |  |  | 
+Name | Description | Min. | Max.
+VCC | Core voltage | 1.14V | 1.26V
+VCCIO0/VCCIO2 | VCCIO0 and VCCIO2 are internally short-circuited. | 1.14V | 3.6V
+VCCIO3/VCCIO4/VCCIO5 | VCCIO3, VCCIO4 and VCCIO5 are internally short-circuited. | 1.14V | 3.6V
+VCCD/VCCIO1/VCCIOD[1] | VCCD, VCCIO1, and VCCIOD are internally short-circuited. | 1.14V | 1.26V
+VCCX | Auxiliary voltage | 1.71V | 3.6V
+Recommended Operating Conditions of MG132X/MG132/MG121X/MG121 Package in GW1N-2 (LV Version) |  |  | 
+Name | Description | Min. | Max.
+VCC | Core voltage | 1.14V | 1.26V
+VCCIO0, VCCIO2, VCCIO3, VCCIO4, VCCIO5 | I/O Bank voltage | 1.14V | 3.6V
+VCCX/VCCIO1 | Auxiliary voltage VCCX and VCCIO1 are internally short-circuited. | 1.71V | 3.6V
+Recommended Operating Conditions of MG132X/MG132/MG121X/MG121 Package in GW1N-2 (UV Version) |  |  | 
+Name | Description | Min. | Max.
+VCCX/VCC | Core voltage VCC and auxiliary voltage VCCX are internally short-circuited. | 1.71V | 3.6V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3, VCCIO4, VCCIO5 | I/O Bank voltage | 1.14V | 3.6V
+Recommended Operating Conditions of LQ100X/LQ100 Package in GW1N-2 (LV Version) |  |  | 
+
+-- page 12 --
+GW1N Series of FPGA Products | GW1N-2 Pinout | Power | Note! | VCCX should be greater than or equal to the Max. VCCIO. | [1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power. | [2] The package is in the EOL stage. | Recommended Operating Conditions of LQ100X/LQ100 Package in GW1N-2 (UV Version) | Name Description Min. Max. | VCCX/VCC Core voltage VCC and auxiliary voltage VCCX are internally short-circuited. 1.71V 3.6V | VCCIO0, VCCIO1, VCCIO2, VCCIO3, | I/O Bank voltage 1.14V 3.6V | VCCIO4, VCCIO5 | Recommended Operating Conditions of LQ144X/LQ144 Package in GW1N-2 (LV Version) | Name Description Min. Max. | VCC Core voltage 1.14V 1.26V | VCCIO0, VCCIO2, VCCIO3, VCCIO4, | I/O Bank voltage 1.14V 3.6V | VCCIO5 | VCCX/VCCIO1 Auxiliary voltage VCCX and VCCIO1 are internally short-circuited. 1.71V 3.6V | Recommended Operating Conditions of LQ144X/LQ144 Package in GW1N-2 (UV Version) | Name Description Min. Max. | VCCX/VCC Core voltage VCC and auxiliary voltage VCCX are internally short-circuited. 1.71V 3.6V | VCCIO0, VCCIO1, VCCIO2, VCCIO3, | I/O Bank voltage 1.14V 3.6V | VCCIO4, VCCIO5 | Recommended Operating Conditions of QN48 Package in GW1N-2 | Name Description Min. Max. | LV version 1.14V 1.26V | VCC Core voltage | UV version 1.71V 3.6V | VCCIO0, VCCIO1 I/O Bank voltage 1.14V 3.6V | VCCIO3/VCCIO4/VCCIO5 I/O Bank voltage, VCCIO3, VCCIO4, and VCCIO5 are internally short-circuited. 1.14V 3.6V | VCCX/VCCIO2 Auxiliary voltage VCCX and VCCIO2 are internally short-circuited. 1.71V 3.6V | Note！ | It is highly recommended that the EPAD connect to GND, but not a requirement. | © 2025 GOWINSEMI UG171-1.8.1E 12(16)
+tables 1
+table 0 rows 22
+Note! VCCX should be greater than or equal to the Max. VCCIO. [1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power. [2] The package is in the EOL stage. |  |  |  | 
+Recommended Operating Conditions of LQ100X/LQ100 Package in GW1N-2 (UV Version) |  |  |  | 
+Name | Description |  | Min. | Max.
+VCCX/VCC | Core voltage VCC and auxiliary voltage VCCX are internally short-circuited. |  | 1.71V | 3.6V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3, VCCIO4, VCCIO5 | I/O Bank voltage |  | 1.14V | 3.6V
+Recommended Operating Conditions of LQ144X/LQ144 Package in GW1N-2 (LV Version) |  |  |  | 
+Name | Description |  | Min. | Max.
+VCC | Core voltage |  | 1.14V | 1.26V
+VCCIO0, VCCIO2, VCCIO3, VCCIO4, VCCIO5 | I/O Bank voltage |  | 1.14V | 3.6V
+VCCX/VCCIO1 | Auxiliary voltage VCCX and VCCIO1 are internally short-circuited. |  | 1.71V | 3.6V
+Recommended Operating Conditions of LQ144X/LQ144 Package in GW1N-2 (UV Version) |  |  |  | 
+Name | Description |  | Min. | Max.
+VCCX/VCC | Core voltage VCC and auxiliary voltage VCCX are internally short-circuited. |  | 1.71V | 3.6V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3, VCCIO4, VCCIO5 | I/O Bank voltage |  | 1.14V | 3.6V
+Recommended Operating Conditions of QN48 Package in GW1N-2 |  |  |  | 
+Name | Description |  | Min. | Max.
+VCC | Core voltage | LV version | 1.14V | 1.26V
+ |  | UV version | 1.71V | 3.6V
+
+-- page 13 --
+GW1N Series of FPGA Products | GW1N-2 Pinout | Power | Note! | VCCX should be greater than or equal to the Max. VCCIO. | [1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power. | [2] The package is in the EOL stage. | Recommended Operating Conditions of QN48H Package in GW1N-2 | Name Description Min. Max. | VCC/VCCIO1 Core voltage VCC and I/O Bank voltage VCCIO1 are internally short-circuited. 1.14V 1.26V | VCCIO0 I/O Bank voltage 1.14V 3.6V | VCCIO3/VCCIO4/VCCIO5 I/O Bank voltage, VCCIO3, VCCIO4, and VCCIO5 are internally short-circuited. 1.14V 3.6V | VCCX/VCCIO2 Auxiliary voltage VCCX and VCCIO2 are internally short-circuited. 1.71V 3.6V | VCCD/VCCIOD[1] VCCD and VCCIOD are internally short-circuited. 1.14V 1.26V | Note！ | It is highly recommended that the EPAD connect to GND, but not a requirement. | Recommended Operating Conditions of MG132H Package in GW1N-2 | Name Description Min. Max. | VCC Core voltage 1.14V 1.26V | VCCIO0, VCCIO1, VCCIO2, VCCIO3, | I/O Bank voltage 1.14V 3.6V | VCCIO4, VCCIO5 | VCCD/VCCIOD[1] VCCD and VCCIOD are internally short-circuited. 1.14V 1.26V | VCCX Auxiliary voltage 1.71V 3.6V | Recommended Operating Conditions of MG49 Package in GW1N-2 | Name Description Min. Max. | LV version 1.14V 1.26V | VCC Core voltage | UV version 1.71V 3.6V | VCCIO0, VCCIO1 I/O Bank voltage 1.14V 3.6V | VCCIO2/VCCIO3/VCCIO4/VCCIO5 I/O Bank voltage, VCCIO2, VCCIO3, VCCIO4, and VCCIO5 are internally short- 1.14V 3.6V | VCCX Auxiliary voltage 1.71V 3.6V | © 2025 GOWINSEMI UG171-1.8.1E 13(16)
+tables 1
+table 0 rows 22
+Note! VCCX should be greater than or equal to the Max. VCCIO. [1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power. [2] The package is in the EOL stage. |  |  |  | 
+Recommended Operating Conditions of QN48H Package in GW1N-2 |  |  |  | 
+Name | Description |  | Min. | Max.
+VCC/VCCIO1 | Core voltage VCC and I/O Bank voltage VCCIO1 are internally short-circuited. |  | 1.14V | 1.26V
+VCCIO0 | I/O Bank voltage |  | 1.14V | 3.6V
+VCCIO3/VCCIO4/VCCIO5 | I/O Bank voltage, VCCIO3, VCCIO4, and VCCIO5 are internally short-circuited. |  | 1.14V | 3.6V
+VCCX/VCCIO2 | Auxiliary voltage VCCX and VCCIO2 are internally short-circuited. |  | 1.71V | 3.6V
+VCCD/VCCIOD[1] | VCCD and VCCIOD are internally short-circuited. |  | 1.14V | 1.26V
+Note！ It is highly recommended that the EPAD connect to GND, but not a requirement. |  |  |  | 
+Recommended Operating Conditions of MG132H Package in GW1N-2 |  |  |  | 
+Name | Description |  | Min. | Max.
+VCC | Core voltage |  | 1.14V | 1.26V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3, VCCIO4, VCCIO5 | I/O Bank voltage |  | 1.14V | 3.6V
+VCCD/VCCIOD[1] | VCCD and VCCIOD are internally short-circuited. |  | 1.14V | 1.26V
+VCCX | Auxiliary voltage |  | 1.71V | 3.6V
+Recommended Operating Conditions of MG49 Package in GW1N-2 |  |  |  | 
+Name | Description |  | Min. | Max.
+VCC | Core voltage | LV version | 1.14V | 1.26V
+
+-- page 14 --
+GW1N Series of FPGA Products | GW1N-2 Pinout | Power | Note! | VCCX should be greater than or equal to the Max. VCCIO. | [1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power. | [2] The package is in the EOL stage. | Recommended Operating Conditions of QN32X Package in GW1N-2 (LV Version) | Name Description Min. Max. | VCCIO1, VCCIO2, VCCIO3 I/O Bank voltage 1.14V 3.6V | VCC/VCCIO4/VCCIO5 Core voltage, I/O Bank voltage VCCIO4 and VCCIO5 are internally short-circuited. 1.14V 1.26V | VCCIO0/VCCX Auxiliary voltage VCCX and VCCIO0 are internally short-circuited. 1.71V 3.6V | Note！ | It is highly recommended that the EPAD connect to GND, but not a requirement. | Recommended Operating Conditions of QN32X Package in GW1N-2 (UV Version) | Name Description Min. Max. | VCCX Auxiliary voltage VCCX 1.71V 3.6V | VCCIO0, VCCIO1, VCCIO2, VCCIO3 I/O Bank voltage 1.14V 3.6V | Core voltage, auxiliary voltage VCCX, I/O Bank voltage VCCIO4 and VCCIO5 are | VCC/VCCIO4/VCCIO5/VCCX 1.71V 3.6V | internally short-circuited. | Note！ | It is highly recommended that the EPAD connect to GND, but not a requirement. | Recommended Operating Conditions of QN88 Package in GW1N-2 | Name Description Min. Max. | LV version 1.14V 1.26V | VCC Core voltage | UV version 1.71V 3.6V | VCCIO0, VCCIO1, VCCIO2, VCCIO3, | I/O Bank voltage 1.14V 3.6V | VCCIO4, VCCIO5 | VCCD/VCCIOD[1] VCCD and VCCIOD are internally short-circuited. 1.14V 1.26V | VCCX Auxiliary voltage 1.71V 3.6V | Note！ | It is highly recommended that the EPAD connect to GND, but not a requirement. | © 2025 GOWINSEMI UG171-1.8.1E 14(16)
+tables 1
+table 0 rows 21
+Note! VCCX should be greater than or equal to the Max. VCCIO. [1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power. [2] The package is in the EOL stage. |  |  |  | 
+Recommended Operating Conditions of QN32X Package in GW1N-2 (LV Version) |  |  |  | 
+Name | Description |  | Min. | Max.
+VCCIO1, VCCIO2, VCCIO3 | I/O Bank voltage |  | 1.14V | 3.6V
+VCC/VCCIO4/VCCIO5 | Core voltage, I/O Bank voltage VCCIO4 and VCCIO5 are internally short-circuited. |  | 1.14V | 1.26V
+VCCIO0/VCCX | Auxiliary voltage VCCX and VCCIO0 are internally short-circuited. |  | 1.71V | 3.6V
+Note！ It is highly recommended that the EPAD connect to GND, but not a requirement. |  |  |  | 
+Recommended Operating Conditions of QN32X Package in GW1N-2 (UV Version) |  |  |  | 
+Name | Description |  | Min. | Max.
+VCCX | Auxiliary voltage VCCX |  | 1.71V | 3.6V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3 | I/O Bank voltage |  | 1.14V | 3.6V
+VCC/VCCIO4/VCCIO5/VCCX | Core voltage, auxiliary voltage VCCX, I/O Bank voltage VCCIO4 and VCCIO5 are internally short-circuited. |  | 1.71V | 3.6V
+Note！ It is highly recommended that the EPAD connect to GND, but not a requirement. |  |  |  | 
+Recommended Operating Conditions of QN88 Package in GW1N-2 |  |  |  | 
+Name | Description |  | Min. | Max.
+VCC | Core voltage | LV version | 1.14V | 1.26V
+ |  | UV version | 1.71V | 3.6V
+VCCIO0, VCCIO1, VCCIO2, VCCIO3, VCCIO4, VCCIO5 | I/O Bank voltage |  | 1.14V | 3.6V
+
+-- page 15 --
+GW1N Series of FPGA Products | GW1N-2 Pinout | Power | Note! | VCCX should be greater than or equal to the Max. VCCIO. | [1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power. | [2] The package is in the EOL stage. | Recommended Operating Conditions of CS42H Package in GW1N-2 | Name Description Min. Max. | VCC Core voltage 1.14V 1.26V | VCCIO0, VCCIO1, VCCIO2 I/O Bank voltage 1.14V 3.6V | VCCIO3/VCCIO4/VCCIO5 I/O Bank voltage, VCCIO3, VCCIO4, and VCCIO5 are internally short-circuited. 1.14V 3.6V | VCCD/VCCIOD[1] VCCD and VCCIOD are internally short-circuited. 1.14V 1.26V | VCCX Auxiliary voltage 1.71V 3.6V | Recommended Operating Conditions of LQ144F[2] Package in GW1N-2 | Name Description Min. Max. | VCC Core voltage 1.14V 1.26V | VCCIO0, VCCIO2, VCCIO3, VCCIO4, | I/O Bank voltage 1.14V 3.6V | VCCIO5 | VCCIO1/VCCX Auxiliary voltage VCCX and VCCIO are internally short-circuited. 1.71V 3.6V | Recommended Operating Conditions of QN32 Package in GW1N-2 (LV Version) | Name Description Min. Max. | VCCIO1, VCCIO2, VCCIO3 I/O Bank voltage 1.14V 3.6V | VCC/VCCIO4/VCCIO5 Core voltage, I/O Bank voltage VCCIO4 and VCCIO5 are internally short-circuited. 1.14V 1.26V | VCCIO0/VCCX Auxiliary voltage VCCX and VCCIO0 are internally short-circuited. 1.71V 3.6V | Note！ | It is highly recommended that the EPAD connect to GND, but not a requirement. | Recommended Operating Conditions of QN32 Package in GW1N-2 (UV Version) | Name Description Min. Max. | VCCIO0, VCCIO1, VCCIO2, VCCIO3 I/O Bank voltage 1.14V 3.6V | Core voltage, auxiliary voltage VCCX, I/O Bank voltage VCCIO4 and VCCIO5 are | VCC/VCCIO4/VCCIO5/VCCX 1.71V 3.6V | internally short-circuited. | VCCX Auxiliary voltage 1.71V 3.6V | Note！ | It is highly recommended that the EPAD connect to GND, but not a requirement. | © 2025 GOWINSEMI UG171-1.8.1E 15(16)
+tables 1
+table 0 rows 25
+Note! VCCX should be greater than or equal to the Max. VCCIO. [1] When MIPI HARD Core is not used, users can either leave VCCD and VCCIOD floating or connect them to 1.2V power. [2] The package is in the EOL stage. |  |  | 
+Recommended Operating Conditions of CS42H Package in GW1N-2 |  |  | 
+Name | Description | Min. | Max.
+VCC | Core voltage | 1.14V | 1.26V
+VCCIO0, VCCIO1, VCCIO2 | I/O Bank voltage | 1.14V | 3.6V
+VCCIO3/VCCIO4/VCCIO5 | I/O Bank voltage, VCCIO3, VCCIO4, and VCCIO5 are internally short-circuited. | 1.14V | 3.6V
+VCCD/VCCIOD[1] | VCCD and VCCIOD are internally short-circuited. | 1.14V | 1.26V
+VCCX | Auxiliary voltage | 1.71V | 3.6V
+Recommended Operating Conditions of LQ144F[2] Package in GW1N-2 |  |  | 
+Name | Description | Min. | Max.
+VCC | Core voltage | 1.14V | 1.26V
+VCCIO0, VCCIO2, VCCIO3, VCCIO4, VCCIO5 | I/O Bank voltage | 1.14V | 3.6V
+VCCIO1/VCCX | Auxiliary voltage VCCX and VCCIO are internally short-circuited. | 1.71V | 3.6V
+Recommended Operating Conditions of QN32 Package in GW1N-2 (LV Version) |  |  | 
+Name | Description | Min. | Max.
+VCCIO1, VCCIO2, VCCIO3 | I/O Bank voltage | 1.14V | 3.6V
+VCC/VCCIO4/VCCIO5 | Core voltage, I/O Bank voltage VCCIO4 and VCCIO5 are internally short-circuited. | 1.14V | 1.26V
+VCCIO0/VCCX | Auxiliary voltage VCCX and VCCIO0 are internally short-circuited. | 1.71V | 3.6V
+
+==== UG285E_Gowin_BSRAM_SSRAM_User_Guide.pdf ====
+
+-- page 12 --
+2 Overview 2.2 Configuration Mode | 2.2 Configuration Mode | Each BSRAM can be configured as 16 Kbits or18 Kbits. Data width | and address depth configuration is as shown in Table 2-1. | Table 2-1 Configuration Mode | Single Port Dual Port Semi-dual Port Read Only | Size | Mode Mode Mode Mode | 16K x 1 16K x 1 16K x 1 16K x 1 | 8K x 2 8K x 2 8K x 2 8K x 2 | 4K x 4 4K x 4 4K x 4 4K x 4 | 16Kbits | 2K x 8 2K x 8 2K x 8 2K x 8 | 1K x 16 1K x 16 1K x 16 1K x 16 | 512 x 32 – 512 x 32 512 x 32 | 2K x 9 2K x 9 2K x 9 2K x 9 | 18Kbits 1K x 18 1K x 18 1K x 18 1K x 18 | 512 x 36 – 512 x 36 512 x 36 | Each BSRAM has 14-bit address line, that is AD[13:0], and the | maximum address depth is 16,384. Different data widths use different | address lines, as shown in Table 2-2. | Table 2-2 BSRAM Data Width and Address Width | Size Mode Data Width[1] Address Depth Address Width | 16K x 1 [0:0] 16,384 [13:0] | 8K x 2 [1:0] 8,192 [13:1] | 4K x 4 [3:0] 4,096 [13:2] | 16Kbits | 2K x 8 [7:0] 2,048 [13:3] | 1K x 16 [15:0] 1,024 [13:4] | 512 x 32 [31:0] 512 [13:5] | 2K x 9 [8:0] 2,048 [13:3] | 18Kbits 1K x 18 [17:0] 1,024 [13:4] | 512 x 36 [35:0] 512 [13:5] | Note! | The BSRAM of C version GW1N-9/GW1NR-9 devices does not support data widths of 1 | bit and 2 bits. | Dual Port and Semi-dual Port support independent read/write clocks | and independent read/write data width. In Dual Port mode, the data widths | supported by Port A and Port B are as shown in Table 2-3. In Semi-dual | Port mode, the data widths supported by Port A and Port B are as shown | in Table 2-4. | UG285-1.4E 4(63)
+tables 2
+table 0 rows 11
+Size |  | Single Port |  |  | Dual Port |  |  | Semi-dual Port |  |  | Read Only | 
+ |  | Mode |  |  | Mode |  |  | Mode |  |  | Mode | 
+16Kbits | 16K x 1 |  |  | 16K x 1 |  |  | 16K x 1 |  |  | 16K x 1 |  | 
+ | 8K x 2 |  |  | 8K x 2 |  |  | 8K x 2 |  |  | 8K x 2 |  | 
+ | 4K x 4 |  |  | 4K x 4 |  |  | 4K x 4 |  |  | 4K x 4 |  | 
+ | 2K x 8 |  |  | 2K x 8 |  |  | 2K x 8 |  |  | 2K x 8 |  | 
+ | 1K x 16 |  |  | 1K x 16 |  |  | 1K x 16 |  |  | 1K x 16 |  | 
+ | 512 x 32 |  |  | – |  |  | 512 x 32 |  |  | 512 x 32 |  | 
+18Kbits | 2K x 9 |  |  | 2K x 9 |  |  | 2K x 9 |  |  | 2K x 9 |  | 
+ | 1K x 18 |  |  | 1K x 18 |  |  | 1K x 18 |  |  | 1K x 18 |  | 
+ | 512 x 36 |  |  | – |  |  | 512 x 36 |  |  | 512 x 36 |  | 
+table 1 rows 10
+ | Size |  |  | Mode |  |  | Data Width[1] |  |  | Address Depth |  |  | Address Width | 
+16Kbits |  |  | 16K x 1 |  |  | [0:0] |  |  | 16,384 |  |  | [13:0] |  | 
+ |  |  | 8K x 2 |  |  | [1:0] |  |  | 8,192 |  |  | [13:1] |  | 
+ |  |  | 4K x 4 |  |  | [3:0] |  |  | 4,096 |  |  | [13:2] |  | 
+ |  |  | 2K x 8 |  |  | [7:0] |  |  | 2,048 |  |  | [13:3] |  | 
+ |  |  | 1K x 16 |  |  | [15:0] |  |  | 1,024 |  |  | [13:4] |  | 
+ |  |  | 512 x 32 |  |  | [31:0] |  |  | 512 |  |  | [13:5] |  | 
+18Kbits |  |  | 2K x 9 |  |  | [8:0] |  |  | 2,048 |  |  | [13:3] |  | 
+ |  |  | 1K x 18 |  |  | [17:0] |  |  | 1,024 |  |  | [13:4] |  | 
+ |  |  | 512 x 36 |  |  | [35:0] |  |  | 512 |  |  | [13:5] |  | 
+
+==== ER172-1.0E_GW1N-2_Errata_Sheet.pdf ====
+
+-- page 1 --
+GW1N-2 Errata Sheet | ER172-1.0E | GW1N-2 Errata Sheet | Introduction | This errata sheet provides the issues found in GW1N-2 production | version A. These issues will be fixed in the upcoming version. | Table1 lists specific issues found in GW1N-2 production version A. | Table 1 GW1N-2 Production Version A Errata sheet | No. Issue Description Comment | 1 SSPI mode SSPI mode is not supported It’s planned to be resolved in | yet. the upcoming version. | 2 I2C background I2C background upgrade It’s planned to be resolved in | upgrade eFlash is not supported yet. the upcoming version. | Errata Details | This section provides a detailed description of the issues listed in Table | 1. | SSPI Mode | Introduction | Except for JTAG configuration, GW1N-2 is designed to offer up to | seven GowinCONFIG configuration modes: AUTOBOOT, SSPI, MSPI, | CPU, SERIAL, DUAL BOOT, and I2C Slave. Different packages offer | different configuration modes. | For more detailed information, please refer to UG290, Gowin FPGA | Products Programming and Configuration User Guide. | Issue | SSPI mode is not supported in the QN48 and QN48M packages of | GW1N-2 production version A. | Planned Fix | GOWIN intends to resolve this issue in the upcoming version. | www.gowinsemi.com 1(3)
+tables 1
+table 0 rows 3
+ | No. |  |  | Issue |  |  | Description |  |  | Comment | 
+1 | 1 |  | SSPI mode |  |  | SSPI mode is not supported yet. |  |  | It’s planned to be resolved in the upcoming version. |  | 
+2 |  |  | I2C background upgrade |  |  | I2C background upgrade eFlash is not supported yet. |  |  | It’s planned to be resolved in the upcoming version. |  | 
+
+-- page 2 --
+GW1N-2 Errata Sheet | ER172-1.0E | I2C Background Upgrade | Introduction | Background Upgrade allows the device to program the embedded | Flash or external Flash without affecting the current working state.GW1N-2 | is designed to offer the feature of I2C Background upgrade. | For further detailed information, please refer to UG290, Gowin FPGA | Products Programming and Configuration User Guide. | Issue | I2C background upgrade eFlash is not supported yet in GW1N-2 | production version A. | Planned Fix | GOWIN intends to resolve this issue in the upcoming version. | www.gowinsemi.com 2(3)
+tables 0
+
+-- page 3 --
+GW1N-2 Errata Sheet | ER172-1.0E | Support and Feedback | Gowin Semiconductor provides customers with comprehensive | technical support. If you have any questions, comments, or suggestions, | please feel free to contact us directly using the information provided below. | Website: www.gowinsemi.com | E-mail: support@gowinsemi.com | +Tel: 00 86 0755 82620391 | Revision History | Date Version Description | 02/05/2021 1.0E Initial version published. | www.gowinsemi.com 3(3)
+tables 1
+table 0 rows 2
+ | Date |  |  | Version |  |  | Description | 
+02/05/2021 |  |  | 1.0E |  |  | Initial version published. |  | 
