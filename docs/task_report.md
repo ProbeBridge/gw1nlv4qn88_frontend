@@ -149,3 +149,10 @@ Added a clock-lane-LP MIPI TX Advance probe using MIPI_TX_Advance_Top2. Verified
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Checked Gowin MIPI DSI/CSI-2 TX and D-PHY TX Advance documents. IPUG1037 lists I_BYTE_CLK Frequency as 10.0 to 160.0 MHz and describes it as the reference for converting D-PHY timing parameters, so the GUI default 50 MHz is not a hard stable-frequency limit. For the current 2-lane 8:1 export, 50 MHz gives 16 bits per byte clock, i.e. 100 MB/s theoretical CSI long-packet payload input. Effective encoded LA payload approaches 100 MB/s with large frames, about 99.32 MB/s for 2048-byte CSI-framed payloads ignoring D-PHY transition gaps. Current measured project timing remains: 66.667 MHz closes, 100 MHz fails inside encrypted Gowin packetizer BSRAM/FIFO control path.
+
+## 100 MHz MIPI TX closure options
+
+- Time: 2026-06-28 12:03:37
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Answered whether disabling the rest of the LA design could make 100 MHz byte clock pass. The current fpga_csi_tx_gui_ip_lpclk_probe project is already a minimal MIPI-only implementation containing MIPI_DSI_CSI2_TX_Top, MIPI_TX_Advance_Top2, a tiny fixed payload wrapper, and SDC. The 100 MHz failure therefore is not caused by LA/RLE/frame logic. Recommended routes are: try reduced-feature packetizer variants only as a quick check, use 16:1 mode at lower fabric clock if the GUI supports it for GW1N-LV4QN88, or replace the encrypted Gowin packetizer with a small pipelined LA-specific CSI-2 formatter feeding MIPI_TX_Advance_Top2 directly.
