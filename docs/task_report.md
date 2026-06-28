@@ -177,3 +177,10 @@ Implemented a minimal LA-specific CSI-2 packetizer feeding MIPI_TX_Advance_Top2 
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Added and evaluated the user-exported TLVDS MIPI_TX_Advance variant. TLVDS initially failed because QN88 has only 11 true-LVDS output pairs and none in Bank0; fixed this by constraining HS_CLK to 17/18, HS_DATA0 to 19/20, and HS_DATA1 to 25/26 in Bank2, while moving LP/control/debug pins away from Bank2 true-LVDS resources. TLVDS now PnR passes at 100, 110, and 115 MHz. Timing sweep result: 100 MHz is the recommended baseline; TLVDS 115 MHz passes with only +0.057 ns setup slack and is too marginal; 125 MHz and above fail setup timing in byteclk packetizer CRC/control paths. 200 MHz is not a realistic target because 8:1 mode would be 1.6 Gbps/lane, above Gowin GPIO soft-DPHY 1.2 Gbps/lane guidance and above ESP32-P4 CSI RX target, and it also fails fabric timing. Conclusion: use TLVDS over ELVDS for the QN88 CSI experiment if the board can route the fixed true-LVDS Bank2 pairs and the external MIPI emulation network is acceptable; keep 100 MHz byteclk for bring-up.
+
+## Pipelined CSI2 packetizer timing closure
+
+- Time: 2026-06-28 14:14:22
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented a pipelined CSI-2 LA packetizer: payload prefetch/skid, registered payload_ready, parallel CRC16 equations, precomputed ECC, emit output stage, frame_number_tx, and narrowed payload counter. Simulation passed and regenerated VCD/CSV/SR/DSL in caputure/csi2_la_packetizer. Gowin PnR: TLVDS 125 MHz passed with Fmax 130.389 MHz and worst slack +0.331 ns; TLVDS 130 MHz passed with +0.085 ns; TLVDS 150 MHz failed; ELVDS 125/150 failed in this run and is not the recommended QN88 path. Recommended CSI TX byteclk remains TLVDS 125 MHz.
