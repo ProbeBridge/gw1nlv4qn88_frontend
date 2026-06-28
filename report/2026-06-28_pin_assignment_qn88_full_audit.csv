@@ -1,0 +1,72 @@
+package,bank,pin,pin_name,function_class,signal,io_standard,bank_voltage,mode,shared_with,notes,status
+QN88,3,3,IOL2A,unused,unused_b3_3,LVCMOSxx,CFG_JTAG_OSC_VIO,unused,,Single-ended spare. The complementary true-LVDS pin is not packaged on QN88.,unused
+QN88,3,4,IOL3A/JTAGSEL_N/LPLL_T_in,config,jtagsel_n,LVCMOSxx,CFG_JTAG_OSC_VIO,config,,Keep board strap/control so FPGA JTAG remains usable.,reserved
+QN88,3,5,IOL10A/TMS,config,jtag_tms,LVCMOSxx,CFG_JTAG_OSC_VIO,config,,Keep for FPGA JTAG. Do not share with P4 unless a bus switch guarantees no contention.,reserved
+QN88,3,6,IOL10B/TCK,config,jtag_tck,LVCMOSxx,CFG_JTAG_OSC_VIO,config,,Keep for FPGA JTAG. Do not share with P4 unless a bus switch guarantees no contention.,reserved
+QN88,3,7,IOL10D/TDI,config,jtag_tdi,LVCMOSxx,CFG_JTAG_OSC_VIO,config,,Keep for FPGA JTAG. Do not share with P4 unless a bus switch guarantees no contention.,reserved
+QN88,3,8,IOL10E/TDO,config,jtag_tdo,LVCMOSxx,CFG_JTAG_OSC_VIO,config,,Keep for FPGA JTAG. Do not share with P4 unless a bus switch guarantees no contention.,reserved
+QN88,3,9,IOL10F/RECONFIG_N,config,reconfig_n_p4,LVCMOSxx,CFG_JTAG_OSC_VIO,always,,P4-visible reconfiguration/reset control.,assigned
+QN88,3,10,IOL10G/DONE,config,done_p4,LVCMOSxx,CFG_JTAG_OSC_VIO,always,,P4-visible configuration-done status.,assigned
+QN88,3,11,IOL11A/GCLKT_6,clock,osc_ref,LVCMOSxx,CFG_JTAG_OSC_VIO,always,,External active oscillator or precision sample reference. Keep this GCLK reserved.,assigned
+QN88,3,13,IOL15A,unused,unused_b3_13,LVCMOSxx,CFG_JTAG_OSC_VIO,unused,,Complete TLVDS pair with pin 14; unused in this QN88 full-audit draft.,unused
+QN88,3,14,IOL15B,unused,unused_b3_14,LVCMOSxx,CFG_JTAG_OSC_VIO,unused,,Complete TLVDS pair with pin 13; unused in this QN88 full-audit draft.,unused
+QN88,3,15,IOL17A,unused,unused_b3_15,LVCMOSxx,CFG_JTAG_OSC_VIO,unused,,Complete TLVDS pair with pin 16; unused in this QN88 full-audit draft.,unused
+QN88,3,16,IOL17B,unused,unused_b3_16,LVCMOSxx,CFG_JTAG_OSC_VIO,unused,,Complete TLVDS pair with pin 15; unused in this QN88 full-audit draft.,unused
+QN88,2,17,IOB2A,link_reuse,csi_hs_clk_p__par_d0,TLVDS/LVDS25 or LVCMOSxx,MIPI_LINK_VIO,link_alt,CSI HS clock P / PARLIO D0,CSI and PARLIO are alternate modes on the same connector group.,assigned
+QN88,2,18,IOB2B,link_reuse,csi_hs_clk_n__par_d1,TLVDS/LVDS25 or LVCMOSxx,MIPI_LINK_VIO,link_alt,CSI HS clock N / PARLIO D1,CSI and PARLIO are alternate modes on the same connector group.,assigned
+QN88,2,19,IOB4A,link_reuse,csi_hs_d0_p__par_d2,TLVDS/LVDS25 or LVCMOSxx,MIPI_LINK_VIO,link_alt,CSI HS data0 P / PARLIO D2,CSI and PARLIO are alternate modes on the same connector group.,assigned
+QN88,2,20,IOB4B,link_reuse,csi_hs_d0_n__par_d3,TLVDS/LVDS25 or LVCMOSxx,MIPI_LINK_VIO,link_alt,CSI HS data0 N / PARLIO D3,CSI and PARLIO are alternate modes on the same connector group.,assigned
+QN88,2,25,IOB6A,link_reuse,csi_hs_d1_p__par_d4,TLVDS/LVDS25 or LVCMOSxx,MIPI_LINK_VIO,link_alt,CSI HS data1 P / PARLIO D4,CSI and PARLIO are alternate modes on the same connector group.,assigned
+QN88,2,26,IOB6B,link_reuse,csi_hs_d1_n__par_d5,TLVDS/LVDS25 or LVCMOSxx,MIPI_LINK_VIO,link_alt,CSI HS data1 N / PARLIO D5,CSI and PARLIO are alternate modes on the same connector group.,assigned
+QN88,2,27,IOB8A,link_reuse,csi_lp_clk_p__par_d6,LVCMOS12/UDxx or LVCMOSxx,MIPI_LINK_VIO,link_alt,CSI LP clock P / PARLIO D6,LP IO standard must be confirmed from the exported MIPI IP and external D-PHY network.,provisional
+QN88,2,28,IOB8B,link_reuse,csi_lp_clk_n__par_d7,LVCMOS12/UDxx or LVCMOSxx,MIPI_LINK_VIO,link_alt,CSI LP clock N / PARLIO D7,LP IO standard must be confirmed from the exported MIPI IP and external D-PHY network.,provisional
+QN88,2,29,IOB10A,link_reuse,par_d12,LVCMOSxx,MIPI_LINK_VIO,parlio_only,,PARLIO expansion pin. Unused in CSI-only mode.,assigned
+QN88,2,30,IOB10B,link_reuse,par_d13,LVCMOSxx,MIPI_LINK_VIO,parlio_only,,PARLIO expansion pin. Unused in CSI-only mode.,assigned
+QN88,2,31,IOB12A,link_reuse,csi_lp_d0_p__par_d8,LVCMOS12/UDxx or LVCMOSxx,MIPI_LINK_VIO,link_alt,CSI LP data0 P / PARLIO D8,LP IO standard must be confirmed from the exported MIPI IP and external D-PHY network.,provisional
+QN88,2,32,IOB12B,link_reuse,csi_lp_d0_n__par_d9,LVCMOS12/UDxx or LVCMOSxx,MIPI_LINK_VIO,link_alt,CSI LP data0 N / PARLIO D9,LP IO standard must be confirmed from the exported MIPI IP and external D-PHY network.,provisional
+QN88,2,33,IOB14A,link_reuse,par_d14,LVCMOSxx,MIPI_LINK_VIO,parlio_only,,PARLIO expansion pin. Unused in CSI-only mode.,assigned
+QN88,2,34,IOB15A,link_reuse,par_d15,LVCMOSxx,MIPI_LINK_VIO,parlio_only,,PARLIO expansion pin. Unused in CSI-only mode.,assigned
+QN88,2,35,IOB20A/GCLKT_4,link_reuse,par_pclk,LVCMOSxx,MIPI_LINK_VIO,parlio_only,,PARLIO source-synchronous clock output. Do not use as the external reference input in the final board.,assigned
+QN88,2,36,IOB20B/GCLKC_4,unused,unused_b2_36,LVCMOSxx,MIPI_LINK_VIO,unused,,Unused in this QN88 full-audit draft. GCLKC is not counted as a single-ended GCLK input.,unused
+QN88,2,37,IOB26B,unused,unused_b2_37,LVCMOSxx,MIPI_LINK_VIO,unused,,Single-ended spare. The complementary true-LVDS pin is not packaged on QN88.,unused
+QN88,2,38,IOB27B,unused,unused_b2_38,LVCMOSxx,MIPI_LINK_VIO,unused,,Unused in this QN88 full-audit draft.,unused
+QN88,2,39,IOB28A,unused,unused_b2_39,LVCMOSxx,MIPI_LINK_VIO,unused,,Unused in this QN88 full-audit draft.,unused
+QN88,2,40,IOB28B,unused,unused_b2_40,LVCMOSxx,MIPI_LINK_VIO,unused,,Unused in this QN88 full-audit draft.,unused
+QN88,2,41,IOB30A,link_reuse,csi_lp_d1_p__par_d10,LVCMOS12/UDxx or LVCMOSxx,MIPI_LINK_VIO,link_alt,CSI LP data1 P / PARLIO D10,LP IO standard must be confirmed from the exported MIPI IP and external D-PHY network.,provisional
+QN88,2,42,IOB30B,link_reuse,csi_lp_d1_n__par_d11,LVCMOS12/UDxx or LVCMOSxx,MIPI_LINK_VIO,link_alt,CSI LP data1 N / PARLIO D11,LP IO standard must be confirmed from the exported MIPI IP and external D-PHY network.,provisional
+QN88,2,47,IOB36B,unused,unused_b2_47,LVCMOSxx,MIPI_LINK_VIO,unused,,Single-ended spare. The complementary true-LVDS pin is not packaged on QN88.,unused
+QN88,1,48,IOR17B,la_input,la_in8,LVCMOSxx,LA_P4_VIO,la_capture,,Ordinary single-ended LA input. This is not the TLVDS-comparator scheme.,assigned
+QN88,1,49,IOR17A,la_input,la_in9,LVCMOSxx,LA_P4_VIO,la_capture,,Ordinary single-ended LA input. This is not the TLVDS-comparator scheme.,assigned
+QN88,1,50,IOR15B,la_input,la_in10,LVCMOSxx,LA_P4_VIO,la_capture,,Ordinary single-ended LA input. This is not the TLVDS-comparator scheme.,assigned
+QN88,1,51,IOR11B/GCLKC_3,la_input,la_in11,LVCMOSxx,LA_P4_VIO,la_capture,,Ordinary single-ended LA input. GCLKC is not counted as a single-ended GCLK input.,assigned
+QN88,1,52,IOR11A/GCLKT_3,la_input,la_in12,LVCMOSxx,LA_P4_VIO,la_capture,,Ordinary single-ended LA input. External reference remains on pin 11.,assigned
+QN88,1,53,IOR10J/DOUT/WE_N,p4_gpio_spi,p4_spi_sck,LVCMOSxx,LA_P4_VIO,user,,Configuration multifunction pin used as ordinary GPIO after configuration.,assigned
+QN88,1,54,IOR10I/DIN/CLKHOLD_N,p4_gpio_spi,p4_spi_mosi,LVCMOSxx,LA_P4_VIO,user,,Configuration multifunction pin used as ordinary GPIO after configuration.,assigned
+QN88,1,55,IOR10H/SSPI_CS_N/D0,p4_gpio_spi,p4_spi_cs_n,LVCMOSxx,LA_P4_VIO,user,,Configuration multifunction pin used as ordinary GPIO after configuration.,assigned
+QN88,1,56,IOR10G/SO/D1,p4_gpio_spi,p4_spi_miso,LVCMOSxx,LA_P4_VIO,user,,Configuration multifunction pin used as ordinary GPIO after configuration.,assigned
+QN88,1,57,IOR10E/FASTRD_N/D3,unused,unused_b1_57,LVCMOSxx,LA_P4_VIO,unused,,Configuration multifunction pin available as ordinary GPIO after configuration; unused in this draft.,unused
+QN88,1,59,IOR10D/MCLK/D4,la_input,la_in13,LVCMOSxx,LA_P4_VIO,la_capture,,Ordinary single-ended LA input. Configuration multifunction pin used as ordinary GPIO after configuration.,assigned
+QN88,1,60,IOR10C/MCS_N/D5,la_input,la_in14,LVCMOSxx,LA_P4_VIO,la_capture,,Ordinary single-ended LA input. Configuration multifunction pin used as ordinary GPIO after configuration.,assigned
+QN88,1,61,IOR10B/MO/D6,la_input,la_in15,LVCMOSxx,LA_P4_VIO,la_capture,,Ordinary single-ended LA input. Configuration multifunction pin used as ordinary GPIO after configuration.,assigned
+QN88,1,62,IOR10A/MI/D7,unused,unused_b1_62,LVCMOSxx,LA_P4_VIO,unused,,Configuration multifunction pin available as ordinary GPIO after configuration; unused in this draft.,unused
+QN88,1,63,IOR3A/RPLL_T_in,unused,unused_b1_63,LVCMOSxx,LA_P4_VIO,unused,,Unused in this QN88 full-audit draft.,unused
+QN88,0,68,IOT37B,target_swj,target_tck_swclk,LVCMOSxx,TARGET_LA_VIO,target_debug,,J-Link-compatible external target interface through level translator.,assigned
+QN88,0,69,IOT37A,target_swj,target_tms_swdio_out,LVCMOSxx,TARGET_LA_VIO,target_debug,,Drive side of bidirectional SWDIO/TMS path through level translator.,assigned
+QN88,0,70,IOT36B,target_swj,target_tms_swdio_in,LVCMOSxx,TARGET_LA_VIO,target_debug,,Sense side of bidirectional SWDIO/TMS path through level translator.,assigned
+QN88,0,71,IOT36A,target_swj,target_tdi_out,LVCMOSxx,TARGET_LA_VIO,target_debug,,JTAG TDI toward external target through level translator.,assigned
+QN88,0,72,IOT35B,target_swj,target_tdo_in,LVCMOSxx,TARGET_LA_VIO,target_debug,,JTAG TDO from external target through level translator.,assigned
+QN88,0,73,IOT35A,target_swj,target_nreset,LVCMOSxx,TARGET_LA_VIO,target_debug,,External target reset via translator/open-drain policy.,assigned
+QN88,0,74,IOT33B,target_swj,target_swo_or_trst,LVCMOSxx,TARGET_LA_VIO,target_debug,,Optional SWO or TRST-style signal for J-Link-compatible header.,assigned
+QN88,0,75,IOT32B,target_swj,target_xlat_oe_n,LVCMOSxx,TARGET_LA_VIO,target_debug,,Output-enable control for external level translator.,assigned
+QN88,0,76,IOT31B,target_swj,target_swdio_dir,LVCMOSxx,TARGET_LA_VIO,target_debug,,Direction control for bidirectional SWDIO path.,assigned
+QN88,0,77,IOT30B,target_swj,target_jtag_oe_dir,LVCMOSxx,TARGET_LA_VIO,target_debug,,Extra OE/DIR for the selected external level translator.,assigned
+QN88,0,79,IOT12A,la_input,la_in0,LVCMOSxx,TARGET_LA_VIO,la_capture,,Ordinary single-ended LA input. This is not the TLVDS-comparator scheme.,assigned
+QN88,0,80,IOT9A,la_input,la_in1,LVCMOSxx,TARGET_LA_VIO,la_capture,,Ordinary single-ended LA input. This is not the TLVDS-comparator scheme.,assigned
+QN88,0,81,IOT6B,la_input,la_in2,LVCMOSxx,TARGET_LA_VIO,la_capture,,Ordinary single-ended LA input. This is not the TLVDS-comparator scheme.,assigned
+QN88,0,82,IOT6A,la_input,la_in3,LVCMOSxx,TARGET_LA_VIO,la_capture,,Ordinary single-ended LA input. This is not the TLVDS-comparator scheme.,assigned
+QN88,0,83,IOT5B,la_input,la_in4,LVCMOSxx,TARGET_LA_VIO,la_capture,,Ordinary single-ended LA input. This is not the TLVDS-comparator scheme.,assigned
+QN88,0,84,IOT5A,la_input,la_in5,LVCMOSxx,TARGET_LA_VIO,la_capture,,Ordinary single-ended LA input. This is not the TLVDS-comparator scheme.,assigned
+QN88,0,85,IOT4B,la_input,la_in6,LVCMOSxx,TARGET_LA_VIO,la_capture,,Ordinary single-ended LA input. This is not the TLVDS-comparator scheme.,assigned
+QN88,0,86,IOT4A,la_input,la_in7,LVCMOSxx,TARGET_LA_VIO,la_capture,,Ordinary single-ended LA input. This is not the TLVDS-comparator scheme.,assigned
+QN88,0,87,IOT3B/MODE1,config,mode1_strap_or_optional_p4,LVCMOSxx,TARGET_LA_VIO,config,,Strap or P4 control if boot-mode flexibility is needed; not counted as free in this draft.,reserved
+QN88,0,88,IOT2B/MODE0,config,mode0_p4,LVCMOSxx,TARGET_LA_VIO,config,,Connect to ESP32-P4 as requested.,assigned

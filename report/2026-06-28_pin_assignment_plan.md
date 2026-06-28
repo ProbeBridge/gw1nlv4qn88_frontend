@@ -13,7 +13,10 @@ This note creates a board-level pin assignment draft for two paths:
 The assignment files are:
 
 - `report/2026-06-28_pin_assignment_qn88.csv`
+- `report/2026-06-28_pin_assignment_qn88_full_audit.csv`
 - `report/2026-06-28_pin_assignment_lq144_tlvds_la.csv`
+
+For QN88, use `report/2026-06-28_pin_assignment_qn88_full_audit.csv` as the current table. It supersedes the earlier shorter QN88 draft because it lists every user-I/O pin and explicitly marks unused pins.
 
 The new derived official pinout source is:
 
@@ -59,31 +62,27 @@ For the current soft-DPHY path, do not assume the LP pins are electrically final
 
 ## QN88 Assessment
 
-The QN88 package can support a useful current experiment:
+Correction after the full 71-user-I/O audit: QN88 is not pin-count blocked if the configuration pins are budgeted the way the board actually needs them.
 
-- external active oscillator on pin 11
-- P4-controlled `MODE0`
-- configuration JTAG and a P4 SPI-slave/user-control interface using a time-shared connector or bus switch
-- 2-lane CSI HS on Bank2 true-LVDS pairs
-- PARLIO as an alternate link mode using the same link connector group
+The corrected assumptions are:
 
-It does not cleanly support all of these at the same time:
+- FPGA JTAG remains usable: keep `JTAGSEL_N`, `TMS`, `TCK`, `TDI`, and `TDO` reserved for configuration/debug.
+- `MODE0` connects to ESP32-P4 as requested.
+- SPI configuration multifunction pins may be used as ordinary user I/O after configuration.
+- CSI and PARLIO are alternate link modes on the same connector group, not simultaneous independent interfaces.
+- The QN88 LA inputs are ordinary single-ended inputs, not the TLVDS-as-comparator scheme.
 
-- 16 LA input pins
-- 2-lane CSI with LP pins
-- optional 16-bit PARLIO mode
-- P4 configuration/control
-- external target SWD/JTAG compatible with J-Link plus level-shifter OE/DIR pins
+Under those assumptions, `report/2026-06-28_pin_assignment_qn88_full_audit.csv` assigns:
 
-The conflict is pin budget, not just routing preference. If external target SWD/JTAG is mandatory on QN88, it consumes most of the remaining Bank0 pins that would otherwise be the natural 16-channel LA single-ended input bank. The QN88 CSV therefore marks the full 16-channel LA input set as unresolved for the all-feature board.
+- 16 ordinary LA input pins.
+- 17 link pins for 2-lane CSI or 16-bit PARLIO alternate mode.
+- 10 pins for an external target SWD/JTAG interface plus level-translator OE/DIR controls.
+- 4 pins for a P4 SPI/user-control interface using multifunction configuration pins as ordinary GPIO.
+- FPGA JTAG, `RECONFIG_N`, `DONE`, external oscillator, `MODE0`, and `MODE1`.
 
-Recommended QN88 use:
+The corrected QN88 audit leaves 14 user-I/O pins unused.
 
-- Keep QN88 for the current LV4/RLE/CSI/PARLIO feasibility work.
-- For a QN88 PCB, pick one reduced feature set before schematic capture:
-  - LA inputs plus link, without external target SWD/JTAG; or
-  - external target SWD/JTAG plus link, with reduced LA channel count; or
-  - 8-bit PARLIO instead of 16-bit PARLIO to free pins.
+QN88 still cannot implement the proposed TLVDS-as-comparator LA input matrix, because that requires 16 TLVDS pairs for single-ended channels plus 2 TLVDS pairs for differential channels and 3 TLVDS pairs for CSI HS. QN88 only has 11 complete true-LVDS pairs. That limitation is a TLVDS-pair budget issue, not a total-pin-count issue.
 
 ## LQ144 Assessment
 
