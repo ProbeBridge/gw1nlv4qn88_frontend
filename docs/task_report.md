@@ -191,3 +191,14 @@ Implemented a pipelined CSI-2 LA packetizer: payload prefetch/skid, registered p
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Evaluated current TLVDS CSI TX probe resource usage and ESP32-P4 1.5G/lane feasibility. Current TLVDS 125 MHz uses 253/4608 logic (6%), 163/3624 FF (5%), 177/2304 CLS (8%), 18/71 IOs (26%), 6/56 IOLOGIC (11%), 3 OSER8, and 0 BSRAM. Resource capacity is not the blocker; timing and OSER/TLVDS serial rate are. ESP32-P4 CSI supports 2 lanes up to 1.5 Gbps/lane and IDF PLL ranges cover 1450-1500 Mbps, but GW1N-LV4QN88 C6/I5 current TLVDS soft-DPHY reaches a practical 125 MHz byteclk / 1.0 Gbps/lane point, 130 MHz is marginal, and 150 MHz fails. Reaching P4 1.5G x2 would require 187.5 MHz byteclk in 8:1 mode and exceeds current LV4/TLVDS capability; recommendation remains TLVDS 125 MHz and focus on RLE/frame FIFO/P4 RX integration.
+
+## GCLK pin reservation plan
+
+- Time: 2026-06-28 16:07:57
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+The current TLVDS CSI TX probe consumes all package GCLK pins because it exposes byteclk, clk_bit, and clk_bit_90 as top-level external clock inputs and constrains them to pins 11, 52, and 35. This is only acceptable for a focused timing/resource stress probe.
+
+Final LA integration must reserve at least one package GCLK pin for an external active oscillator or precision sample reference, because the LA sample-rate accuracy must come from that external reference. The final top should use a single external reference clock such as osc_ref/sample_ref, then generate MIPI sclk/byteclk, clk_bit, and clk_bit_90 internally through the MIPI TX internal PLL or a Gowin PLL/clock wrapper. Top-level board pins for clk_bit and clk_bit_90 must be removed from the final design.
+
+Target final package GCLK rule: prefer 1/3 used, allow 2/3 only after explicit review, reject 3/3. The earlier 125 MHz TLVDS packetizer timing result remains useful as a byte-clock stress result, but the GCLK pin usage from that probe is not a valid final integration resource result. Next step is a single-reference-clock integration probe and PnR rerun.
