@@ -202,3 +202,16 @@ The current TLVDS CSI TX probe consumes all package GCLK pins because it exposes
 Final LA integration must reserve at least one package GCLK pin for an external active oscillator or precision sample reference, because the LA sample-rate accuracy must come from that external reference. The final top should use a single external reference clock such as osc_ref/sample_ref, then generate MIPI sclk/byteclk, clk_bit, and clk_bit_90 internally through the MIPI TX internal PLL or a Gowin PLL/clock wrapper. Top-level board pins for clk_bit and clk_bit_90 must be removed from the final design.
 
 Target final package GCLK rule: prefer 1/3 used, allow 2/3 only after explicit review, reject 3/3. The earlier 125 MHz TLVDS packetizer timing result remains useful as a byte-clock stress result, but the GCLK pin usage from that probe is not a valid final integration resource result. Next step is a single-reference-clock integration probe and PnR rerun.
+
+## GW1N-4 QN88 pinout and next steps
+
+- Time: 2026-06-28 16:25:13
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added official UG105E GW1N-4 Pinout PDF and XLSX to download/, extracted PDF text to download/text/, and generated derived QN88 CSV files from the main pin-list tables under download/derived/. The official Gowin database lists both PDF and XLSX for UG105 version 1.8.5E. The official XLSX is now present in the repo and is the preferred table source; the PDF-derived and XLSX-derived CSVs agree on the QN88 facts used for planning.
+
+Key QN88 facts from UG105: 71 user I/O rows; bank distribution is Bank0 20, Bank1 15, Bank2 23, Bank3 13. Single-ended global-clock candidates are only GCLKT pins 11 (GCLKT_6, Bank3), 35 (GCLKT_4, Bank2), and 52 (GCLKT_3, Bank1). UG105 notes GCLKC is not a global clock when used single-ended, so pins 36 and 51 are not extra single-ended GCLK inputs. Recommended external active oscillator/sample reference pin is 11 because it preserves Bank2 TLVDS pairs and avoids consuming the Bank1 true-LVDS pair 52/51.
+
+True-LVDS pair budget from the derived QN88 table: 11 complete pairs total: Bank1 has 2, Bank2 has 7, Bank3 has 2. The current TLVDS CSI probe fixed HS clock/data pairs to 17/18, 19/20, and 25/26, which is a good Bank2 placement, but the synthetic probe also consumed GCLK pins 11/52/35 as byteclk/clk_bit/clk_bit_90. That must not continue into final integration.
+
+Recommended next step: build a QN88 pin-budget integration probe with exactly one external clock, osc_ref/sample_ref on pin 11, and internally generated MIPI byte/bit/90-degree clocks through MIPI TX internal PLL or a Gowin PLL wrapper. The probe should include 16 LA inputs, reset/control, ESP32-P4 control pins, fixed TLVDS CSI HS pins, required CSI LP pins/resistor-network assumptions, and a minimal packetizer/static payload source. Do not add broad debug buses. Continue the CSI path only after this probe closes PnR with package GCLK usage reduced to 1/3 or explicitly reviewed 2/3; otherwise return to LV4 PARLIO as the reliable product baseline and keep CSI/TLVDS experimental.
