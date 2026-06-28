@@ -1,0 +1,126 @@
+package,group,signal,pin,pin_name,bank,bank_voltage,io_standard,mode,shared_with,notes,status
+LQ144,POWER,VCCIO0,109;127,VCCIO0,N/A,P4_IO_VIO,POWER,always,,"Bank0 low-speed control, CSI LP, and most PARLIO pins. Prefer P4-compatible VIO.",assigned
+LQ144,POWER,VCCIO1,77;91,VCCIO1,N/A,LA_TLVDS_VIO,POWER,always,,Bank1 LA TLVDS plus PARLIO upper pins; choose compatible VIO or level shift PARLIO.,assigned
+LQ144,POWER,VCCIO2,37;55,VCCIO2,N/A,LA_CSI_TLVDS_VIO,POWER,always,,Bank2 CSI HS and LA TLVDS inputs.,assigned
+LQ144,POWER,VCCIO3,5;19,VCCIO3,N/A,LA_TLVDS_CFG_VIO,POWER,always,,Bank3 LA TLVDS and configuration/debug pins.,assigned
+LQ144,CLOCK,osc_ref,56,IOB19A/GCLKT_5,2,LA_CSI_TLVDS_VIO,LVCMOSxx,always,,External active oscillator on GCLKT_5; do not consume CSI/PARLIO pins.,assigned
+LQ144,CLOCK,osc_ref_alt,11,IOL9A/GCLKT_7,3,LA_TLVDS_CFG_VIO,LVCMOSxx,alternate,,Alternate oscillator GCLK if Bank3 routing is preferred.,spare
+LQ144,CONFIG,mode0_p4,144,IOT2B/MODE0,0,P4_IO_VIO,LVCMOSxx,always,,Connect to ESP32-P4 so firmware can select configuration mode.,assigned
+LQ144,CONFIG,mode1_strap_or_p4,143,IOT3B/MODE1,0,P4_IO_VIO,LVCMOSxx,always,,Strap or connect to P4 if multiple modes are needed.,assigned
+LQ144,CONFIG,mode2_internal_gnd,GND[1],IOT3A/MODE2,0,N/A,N/A,always,,Internally grounded by package; not board-usable.,fixed
+LQ144,CONFIG,jtagsel_n,4,IOL3A/JTAGSEL_N/LPLL_T_in,3,LA_TLVDS_CFG_VIO,LVCMOSxx,config,,Expose to P4/header or strap according to JTAG policy.,assigned
+LQ144,CONFIG,jtag_tms,13,IOL10A/TMS,3,LA_TLVDS_CFG_VIO,LVCMOSxx,config,J-Link TMS,Use bus switch/tri-state if shared with P4 service connector.,assigned
+LQ144,CONFIG,jtag_tck,14,IOL10B/TCK,3,LA_TLVDS_CFG_VIO,LVCMOSxx,config,J-Link TCK,Use bus switch/tri-state if shared with P4 service connector.,assigned
+LQ144,CONFIG,jtag_tdi,16,IOL10D/TDI,3,LA_TLVDS_CFG_VIO,LVCMOSxx,config,J-Link TDI,Use bus switch/tri-state if shared with P4 service connector.,assigned
+LQ144,CONFIG,jtag_tdo,18,IOL10E/TDO,3,LA_TLVDS_CFG_VIO,LVCMOSxx,config,J-Link TDO,Use bus switch/tri-state if shared with P4 service connector.,assigned
+LQ144,CONFIG,sspi_sclk,15,IOL10C/SCLK,3,LA_TLVDS_CFG_VIO,LVCMOSxx,config,P4 SPI SCLK,Dedicated configuration SCLK. Level shift if P4 voltage differs.,assigned
+LQ144,CONFIG,sspi_si,90,IOR10F/SI/D2,1,LA_TLVDS_VIO,LVCMOSxx,config,P4 SPI MOSI,Dedicated configuration SI.,assigned
+LQ144,CONFIG,sspi_so,88,IOR10G/SO/D1,1,LA_TLVDS_VIO,LVCMOSxx,config,P4 SPI MISO,Dedicated configuration SO.,assigned
+LQ144,CONFIG,sspi_cs_n,87,IOR10H/SSPI_CS_N/D0,1,LA_TLVDS_VIO,LVCMOSxx,config,P4 SPI CS_N,Dedicated configuration CS.,assigned
+LQ144,CONFIG,reconfig_n_p4,20,IOL10F/RECONFIG_N,3,LA_TLVDS_CFG_VIO,LVCMOSxx,always,,P4-visible reset/reconfiguration control.,assigned
+LQ144,CONFIG,done_p4,21,IOL10G/DONE,3,LA_TLVDS_CFG_VIO,LVCMOSxx,always,,P4-visible configuration-done status.,assigned
+LQ144,CONFIG,ready_p4,22,IOL10H/READY,3,LA_TLVDS_CFG_VIO,LVCMOSxx,always,,Optional P4-visible ready status.,assigned
+LQ144,CSI_HS_DEDICATED,csi_hs_clk_p,48,IOB12A,2,LA_CSI_TLVDS_VIO,TLVDS/ELVDS or IP selected,csi_only,,Dedicated CSI HS; no PARLIO sharing.,assigned
+LQ144,CSI_HS_DEDICATED,csi_hs_clk_n,49,IOB12B,2,LA_CSI_TLVDS_VIO,TLVDS/ELVDS or IP selected,csi_only,,Dedicated CSI HS; no PARLIO sharing.,assigned
+LQ144,CSI_HS_DEDICATED,csi_hs_d0_p,50,IOB14A,2,LA_CSI_TLVDS_VIO,TLVDS/ELVDS or IP selected,csi_only,,Dedicated CSI HS; no PARLIO sharing.,assigned
+LQ144,CSI_HS_DEDICATED,csi_hs_d0_n,51,IOB14B,2,LA_CSI_TLVDS_VIO,TLVDS/ELVDS or IP selected,csi_only,,Dedicated CSI HS; no PARLIO sharing.,assigned
+LQ144,CSI_HS_DEDICATED,csi_hs_d1_p,52,IOB16A,2,LA_CSI_TLVDS_VIO,TLVDS/ELVDS or IP selected,csi_only,,Dedicated CSI HS; no PARLIO sharing.,assigned
+LQ144,CSI_HS_DEDICATED,csi_hs_d1_n,54,IOB16B,2,LA_CSI_TLVDS_VIO,TLVDS/ELVDS or IP selected,csi_only,,Dedicated CSI HS; no PARLIO sharing.,assigned
+LQ144,CSI_LP_DEDICATED,csi_lp_clk_p,134,IOT12A,0,P4_IO_VIO,LVCMOS12/UDxx or IP selected,csi_only,,Dedicated CSI LP/control; combine externally with HS network if needed. No PARLIO sharing.,provisional
+LQ144,CSI_LP_DEDICATED,csi_lp_clk_n,133,IOT12B,0,P4_IO_VIO,LVCMOS12/UDxx or IP selected,csi_only,,Dedicated CSI LP/control; combine externally with HS network if needed. No PARLIO sharing.,provisional
+LQ144,CSI_LP_DEDICATED,csi_lp_d0_p,132,IOT14A,0,P4_IO_VIO,LVCMOS12/UDxx or IP selected,csi_only,,Dedicated CSI LP/control; combine externally with HS network if needed. No PARLIO sharing.,provisional
+LQ144,CSI_LP_DEDICATED,csi_lp_d0_n,131,IOT14B,0,P4_IO_VIO,LVCMOS12/UDxx or IP selected,csi_only,,Dedicated CSI LP/control; combine externally with HS network if needed. No PARLIO sharing.,provisional
+LQ144,CSI_LP_DEDICATED,csi_lp_d1_p,130,IOT16A,0,P4_IO_VIO,LVCMOS12/UDxx or IP selected,csi_only,,Dedicated CSI LP/control; combine externally with HS network if needed. No PARLIO sharing.,provisional
+LQ144,CSI_LP_DEDICATED,csi_lp_d1_n,129,IOT16B,0,P4_IO_VIO,LVCMOS12/UDxx or IP selected,csi_only,,Dedicated CSI LP/control; combine externally with HS network if needed. No PARLIO sharing.,provisional
+LQ144,PARLIO_DEDICATED,par_d0,142,IOT4A,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d1,141,IOT4B,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d2,140,IOT6A,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d3,139,IOT6B,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d4,138,IOT7A,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d5,137,IOT7B,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d6,136,IOT9A,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d7,135,IOT9B,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d8,95,IOR10B/MO/D6,1,LA_TLVDS_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d9,94,IOR10C/MCS_N/D5,1,LA_TLVDS_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d10,93,IOR10D/MCLK/D4,1,LA_TLVDS_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d11,92,IOR10E/FASTRD_N/D3,1,LA_TLVDS_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d12,122,IOT22B,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d13,123,IOT22A,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d14,124,IOT20A,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_d15,126,IOT18B,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated PARLIO data; not shared with CSI.,assigned
+LQ144,PARLIO_DEDICATED,par_pclk,128,IOT17A,0,P4_IO_VIO,LVCMOSxx,parlio_only,,Dedicated source-synchronous PARLIO clock; not shared with CSI.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se0_sig_p,58,IOB20A/GCLKT_4,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se0_ref_n,59,IOB20B/GCLKC_4,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,la_se0_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se1_sig_p,62,IOB22A,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se1_ref_n,63,IOB22B,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,la_se1_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se2_sig_p,64,IOB24A,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se2_ref_n,65,IOB24B,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,la_se2_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se3_sig_p,66,IOB26A,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se3_ref_n,67,IOB26B,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,la_se3_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se4_sig_p,70,IOB30A,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se4_ref_n,71,IOB30B,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,la_se4_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se5_sig_p,75,IOB34A,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se5_ref_n,72,IOB34B,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,la_se5_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se6_sig_p,78,IOB36A,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se6_ref_n,76,IOB36B,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,la_se6_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se7_sig_p,38,IOB6A,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se7_ref_n,39,IOB6B,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,la_se7_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se8_sig_p,42,IOB8A,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se8_ref_n,43,IOB8B,2,LA_CSI_TLVDS_VIO,TLVDS_IBUF,la_capture,la_se8_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se9_sig_p,25,IOL11A/GCLKT_6,3,LA_TLVDS_CFG_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se9_ref_n,26,IOL11B/GCLKC_6,3,LA_TLVDS_CFG_VIO,TLVDS_IBUF,la_capture,la_se9_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se10_sig_p,27,IOL13A,3,LA_TLVDS_CFG_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se10_ref_n,28,IOL13B,3,LA_TLVDS_CFG_VIO,TLVDS_IBUF,la_capture,la_se10_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se11_sig_p,29,IOL15A,3,LA_TLVDS_CFG_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se11_ref_n,30,IOL15B,3,LA_TLVDS_CFG_VIO,TLVDS_IBUF,la_capture,la_se11_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se12_sig_p,7,IOL4A/LPLL_T_fb,3,LA_TLVDS_CFG_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se12_ref_n,8,IOL4B/LPLL_C_fb,3,LA_TLVDS_CFG_VIO,TLVDS_IBUF,la_capture,la_se12_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se13_sig_p,9,IOL6A,3,LA_TLVDS_CFG_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se13_ref_n,10,IOL6B,3,LA_TLVDS_CFG_VIO,TLVDS_IBUF,la_capture,la_se13_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se14_sig_p,82,IOR15A,1,LA_TLVDS_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se14_ref_n,81,IOR15B,1,LA_TLVDS_VIO,TLVDS_IBUF,la_capture,la_se14_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se15_sig_p,80,IOR17A,1,LA_TLVDS_VIO,TLVDS_IBUF,la_capture,threshold on N pin,Single-ended LA channel via TLVDS pseudo-comparator. Use low-voltage attenuator range by default.,assigned
+LQ144,LA_SE_TLVDS_LOWV,la_se15_ref_n,79,IOR17B,1,LA_TLVDS_VIO,TLVDS_IBUF,la_capture,la_se15_sig_p,Scaled threshold/reference input; follows selected attenuator range.,assigned
+LQ144,LA_DIFF_TLVDS,la_diff0_p,102,IOR4A/RPLL_T_fb,1,LA_TLVDS_VIO,TLVDS_IBUF,la_capture,la_diff0_n,Real differential LA input.,assigned
+LQ144,LA_DIFF_TLVDS,la_diff0_n,101,IOR4B/RPLL_C_fb,1,LA_TLVDS_VIO,TLVDS_IBUF,la_capture,la_diff0_p,Real differential LA input.,assigned
+LQ144,LA_DIFF_TLVDS,la_diff1_p,100,IOR6A,1,LA_TLVDS_VIO,TLVDS_IBUF,la_capture,la_diff1_n,Real differential LA input.,assigned
+LQ144,LA_DIFF_TLVDS,la_diff1_n,99,IOR6B,1,LA_TLVDS_VIO,TLVDS_IBUF,la_capture,la_diff1_p,Real differential LA input.,assigned
+LQ144,LA_TLVDS_SPARE,tlvds_spare_p,84,IOR11A/GCLKT_3,1,LA_TLVDS_VIO,TLVDS_IBUF,spare,tlvds_spare_n,One complete TLVDS pair left spare; useful as alternate clock/diff input.,spare
+LQ144,LA_TLVDS_SPARE,tlvds_spare_n,83,IOR11B/GCLKC_3,1,LA_TLVDS_VIO,TLVDS_IBUF,spare,tlvds_spare_p,One complete TLVDS pair left spare.,spare
+LQ144,TARGET_SWJ,target_tck_swclk,110,IOT37B,0,P4_IO_VIO,LVCMOSxx,target_debug,,J-Link-compatible external target interface through level translator.,assigned
+LQ144,TARGET_SWJ,target_tms_swdio_out,111,IOT37A,0,P4_IO_VIO,LVCMOSxx,target_debug,,Drive side of bidirectional SWDIO/TMS path.,assigned
+LQ144,TARGET_SWJ,target_tms_swdio_in,112,IOT35B,0,P4_IO_VIO,LVCMOSxx,target_debug,,Sense side of bidirectional SWDIO/TMS path.,assigned
+LQ144,TARGET_SWJ,target_tdi_out,113,IOT35A,0,P4_IO_VIO,LVCMOSxx,target_debug,,JTAG TDI toward target through level translator.,assigned
+LQ144,TARGET_SWJ,target_tdo_in,114,IOT33B,0,P4_IO_VIO,LVCMOSxx,target_debug,,JTAG TDO from target through level translator.,assigned
+LQ144,TARGET_SWJ,target_nreset,115,IOT33A,0,P4_IO_VIO,LVCMOSxx,target_debug,,Target reset via translator/open-drain policy.,assigned
+LQ144,TARGET_SWJ,target_swo_or_trst,116,IOT30B,0,P4_IO_VIO,LVCMOSxx,target_debug,,Optional SWO/TRST style signal.,assigned
+LQ144,TARGET_SWJ,target_vref_sense,117,IOT30A,0,P4_IO_VIO,LVCMOSxx,target_debug,,Use divider/protection if sensing target VTREF.,assigned
+LQ144,TARGET_SWJ,target_xlat_oe_n,118,IOT26B,0,P4_IO_VIO,LVCMOSxx,target_debug,,Controls external level translator output enable.,assigned
+LQ144,TARGET_SWJ,target_swdio_dir,119,IOT26A,0,P4_IO_VIO,LVCMOSxx,target_debug,,Direction control for bidirectional SWDIO path.,assigned
+LQ144,TARGET_SWJ,target_jtag_dir_or_oe,120,IOT24B,0,P4_IO_VIO,LVCMOSxx,target_debug,,Extra OE/DIR for selected translator implementation.,assigned
+LQ144,TARGET_SWJ,target_power_en_or_spare,121,IOT24A,0,P4_IO_VIO,LVCMOSxx,target_debug,,Optional target power switch enable or spare.,assigned
+LQ144,UNUSED,unused,3,IOL2A,3,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,6,IOL3B/LPLL_C_in,3,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,12,IOL9B/GCLKC_7,3,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,23,IOL10I,3,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,24,IOL10J,3,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,32,IOB4B,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,34,IOB5B,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,40,IOB7A,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,41,IOB7B,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,44,IOB10A,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,45,IOB10B,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,46,IOB11A,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,47,IOB11B,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,57,IOB19B/GCLKC_5,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,60,IOB21A,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,61,IOB21B,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,68,IOB28A,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,69,IOB28B,2,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,85,IOR10J/DOUT/WE_N,1,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,86,IOR10I/DIN/CLKHOLD_N,1,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,96,IOR10A/MI/D7,1,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,97,IOR9B/GCLKC_2,1,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,98,IOR9A/GCLKT_2,1,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,104,IOR3B/RPLL_C_in,1,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused
+LQ144,UNUSED,unused,106,IOR3A/RPLL_T_in,1,see bank,GPIO capable,unused,,Unassigned user I/O in this audit; keep available for ECO/test unless bank voltage conflicts.,unused

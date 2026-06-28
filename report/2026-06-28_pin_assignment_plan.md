@@ -15,8 +15,11 @@ The assignment files are:
 - `report/2026-06-28_pin_assignment_qn88.csv`
 - `report/2026-06-28_pin_assignment_qn88_full_audit.csv`
 - `report/2026-06-28_pin_assignment_lq144_tlvds_la.csv`
+- `report/2026-06-29_pin_assignment_lq144_low_voltage_dedicated_links.csv`
 
 For QN88, use `report/2026-06-28_pin_assignment_qn88_full_audit.csv` as the current table. It supersedes the earlier shorter QN88 draft because it lists every user-I/O pin and explicitly marks unused pins.
+
+For LQ144, use `report/2026-06-29_pin_assignment_lq144_low_voltage_dedicated_links.csv` as the current table. It supersedes the 2026-06-28 LQ144 draft because PARLIO TX and MIPI CSI TX are no longer pin-multiplexed, and because the LA input front-end is now biased toward a low-voltage sequencing range.
 
 The new derived official pinout source is:
 
