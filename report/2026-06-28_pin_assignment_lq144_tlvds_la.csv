@@ -2,7 +2,7 @@ package,group,signal,pin,pin_name,bank,bank_voltage,io_standard,mode,shared_with
 LQ144,POWER,VCCIO0,109;127,VCCIO0,N/A,LP_CTRL_VIO,POWER,always,,Bank0 supply for LP/control/target translator side. Final value depends on MIPI LP IO standard.,assigned
 LQ144,POWER,VCCIO1,77;91,VCCIO1,N/A,LA_TLVDS_VIO,POWER,always,,Bank1 supply for LA TLVDS inputs and configuration pins through level shifting if needed.,assigned
 LQ144,POWER,VCCIO2,37;55,VCCIO2,N/A,MIPI_HS_LA_TLVDS_VIO,POWER,always,,Bank2 supply for MIPI HS and LA TLVDS input matrix.,assigned
-LQ144,POWER,VCCIO3,5;19,VCCIO3,N/A,LA_TLVDS_CFG_VIO,POWER,always,,Bank3 supply for LA TLVDS inputs, config JTAG, and optional oscillator pins.,assigned
+LQ144,POWER,VCCIO3,5;19,VCCIO3,N/A,LA_TLVDS_CFG_VIO,POWER,always,,Bank3 supply for LA TLVDS inputs; config JTAG; and optional oscillator pins.,assigned
 LQ144,CLOCK,osc_ref,56,IOB19A/GCLKT_5,2,MIPI_HS_LA_TLVDS_VIO,LVCMOSxx,always,,External active oscillator on a non-LVDS GCLKT pin. Preferred for this draft.,assigned
 LQ144,CLOCK,osc_ref_alt,11,IOL9A/GCLKT_7,3,LA_TLVDS_CFG_VIO,LVCMOSxx,alternate,,Alternate external oscillator GCLK if board routing prefers Bank3.,spare
 LQ144,CONFIG,mode0_p4,144,IOT2B/MODE0,0,LP_CTRL_VIO,LVCMOSxx,always,,Connect to ESP32-P4 so firmware can select configuration mode.,assigned
