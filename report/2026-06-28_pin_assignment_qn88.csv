@@ -1,0 +1,52 @@
+package,group,signal,pin,pin_name,bank,bank_voltage,io_standard,mode,shared_with,notes,status
+QN88,POWER,VCCIO0,67,VCCIO0,N/A,P4_CTRL_VIO,POWER,always,,Bank0 supply. Choose 1.8V or 3.3V to match P4/control side unless level-shifted.,assigned
+QN88,POWER,VCCIO1,58,VCCIO1,N/A,CFG_SPI_VIO,POWER,always,,Bank1 supply. Configuration/user SPI pins live here.,assigned
+QN88,POWER,VCCIO2,23;44,VCCIO2,N/A,MIPI_HS_VIO,POWER,always,,Bank2 supply. Current CSI/PARLIO link group is concentrated here.,assigned
+QN88,POWER,VCCIO3,12,VCCIO3,N/A,CFG_JTAG_OSC_VIO,POWER,always,,Bank3 supply. JTAG pins and oscillator live here.,assigned
+QN88,CLOCK,osc_ref,11,IOL11A/GCLKT_6,3,CFG_JTAG_OSC_VIO,LVCMOSxx,always,,External active oscillator or precision sample reference. Keep this GCLK reserved.,assigned
+QN88,CONFIG,mode0_p4,88,IOT2B/MODE0,0,P4_CTRL_VIO,LVCMOSxx,always,,Connect to ESP32-P4 so firmware can select configuration/link mode.,assigned
+QN88,CONFIG,mode1_strap_or_p4,87,IOT3B/MODE1,0,P4_CTRL_VIO,LVCMOSxx,always,,Strap or connect to P4 if multiple boot modes are needed.,assigned
+QN88,CONFIG,mode2_internal_gnd,GND[1],IOT3A/MODE2,0,N/A,N/A,always,,Internally grounded by package; not board-usable.,fixed
+QN88,CONFIG,jtagsel_n,4,IOL3A/JTAGSEL_N/LPLL_T_in,3,CFG_JTAG_OSC_VIO,LVCMOSxx,config,,Expose to P4/header or strap according to JTAG policy.,assigned
+QN88,CONFIG_REUSE,jtag_tms__p4_spi_cs_n,5,IOL10A/TMS,3,CFG_JTAG_OSC_VIO,LVCMOSxx,config_or_user,JTAG TMS / P4 SPI CS_N,Requires external bus switch or strict tri-state. Not simultaneous.,assigned
+QN88,CONFIG_REUSE,jtag_tck__p4_spi_sck,6,IOL10B/TCK,3,CFG_JTAG_OSC_VIO,LVCMOSxx,config_or_user,JTAG TCK / P4 SPI SCK,Requires external bus switch or strict tri-state. Not simultaneous.,assigned
+QN88,CONFIG_REUSE,jtag_tdi__p4_spi_mosi,7,IOL10D/TDI,3,CFG_JTAG_OSC_VIO,LVCMOSxx,config_or_user,JTAG TDI / P4 SPI MOSI,Requires external bus switch or strict tri-state. Not simultaneous.,assigned
+QN88,CONFIG_REUSE,jtag_tdo__p4_spi_miso,8,IOL10E/TDO,3,CFG_JTAG_OSC_VIO,LVCMOSxx,config_or_user,JTAG TDO / P4 SPI MISO,Requires external bus switch or strict tri-state. Not simultaneous.,assigned
+QN88,CONFIG,reconfig_n_p4,9,IOL10F/RECONFIG_N,3,CFG_JTAG_OSC_VIO,LVCMOSxx,always,,P4-visible reset/reconfiguration control.,assigned
+QN88,CONFIG,done_p4,10,IOL10G/DONE,3,CFG_JTAG_OSC_VIO,LVCMOSxx,always,,P4-visible configuration-done status.,assigned
+QN88,LINK_REUSE,csi_hs_clk_p__par_d0,17,IOB2A,2,MIPI_HS_VIO,TLVDS/LVDS25 or IP selected,link_alt,PARLIO D0,CSI and PARLIO are alternate modes on the same connector group.,assigned
+QN88,LINK_REUSE,csi_hs_clk_n__par_d1,18,IOB2B,2,MIPI_HS_VIO,TLVDS/LVDS25 or IP selected,link_alt,PARLIO D1,CSI and PARLIO are alternate modes on the same connector group.,assigned
+QN88,LINK_REUSE,csi_hs_d0_p__par_d2,19,IOB4A,2,MIPI_HS_VIO,TLVDS/LVDS25 or IP selected,link_alt,PARLIO D2,CSI and PARLIO are alternate modes on the same connector group.,assigned
+QN88,LINK_REUSE,csi_hs_d0_n__par_d3,20,IOB4B,2,MIPI_HS_VIO,TLVDS/LVDS25 or IP selected,link_alt,PARLIO D3,CSI and PARLIO are alternate modes on the same connector group.,assigned
+QN88,LINK_REUSE,csi_hs_d1_p__par_d4,25,IOB6A,2,MIPI_HS_VIO,TLVDS/LVDS25 or IP selected,link_alt,PARLIO D4,CSI and PARLIO are alternate modes on the same connector group.,assigned
+QN88,LINK_REUSE,csi_hs_d1_n__par_d5,26,IOB6B,2,MIPI_HS_VIO,TLVDS/LVDS25 or IP selected,link_alt,PARLIO D5,CSI and PARLIO are alternate modes on the same connector group.,assigned
+QN88,LINK_REUSE,csi_lp_clk_p__par_d6,27,IOB8A,2,MIPI_HS_VIO,LVCMOS12/UDxx or IP selected,link_alt,PARLIO D6,LP IO standard must be confirmed from exported MIPI IP constraints.,provisional
+QN88,LINK_REUSE,csi_lp_clk_n__par_d7,28,IOB8B,2,MIPI_HS_VIO,LVCMOS12/UDxx or IP selected,link_alt,PARLIO D7,LP IO standard must be confirmed from exported MIPI IP constraints.,provisional
+QN88,LINK_REUSE,csi_lp_d0_p__par_d8,31,IOB12A,2,MIPI_HS_VIO,LVCMOS12/UDxx or IP selected,link_alt,PARLIO D8,LP IO standard must be confirmed from exported MIPI IP constraints.,provisional
+QN88,LINK_REUSE,csi_lp_d0_n__par_d9,32,IOB12B,2,MIPI_HS_VIO,LVCMOS12/UDxx or IP selected,link_alt,PARLIO D9,LP IO standard must be confirmed from exported MIPI IP constraints.,provisional
+QN88,LINK_REUSE,csi_lp_d1_p__par_d10,41,IOB30A,2,MIPI_HS_VIO,LVCMOS12/UDxx or IP selected,link_alt,PARLIO D10,LP IO standard must be confirmed from exported MIPI IP constraints.,provisional
+QN88,LINK_REUSE,csi_lp_d1_n__par_d11,42,IOB30B,2,MIPI_HS_VIO,LVCMOS12/UDxx or IP selected,link_alt,PARLIO D11,LP IO standard must be confirmed from exported MIPI IP constraints.,provisional
+QN88,LINK_PAR_EXP,par_d12,29,IOB10A,2,MIPI_HS_VIO,LVCMOSxx,parlio_only,,Only used in PARLIO alternate mode.,assigned
+QN88,LINK_PAR_EXP,par_d13,30,IOB10B,2,MIPI_HS_VIO,LVCMOSxx,parlio_only,,Only used in PARLIO alternate mode.,assigned
+QN88,LINK_PAR_EXP,par_d14,33,IOB14A,2,MIPI_HS_VIO,LVCMOSxx,parlio_only,,Only used in PARLIO alternate mode.,assigned
+QN88,LINK_PAR_EXP,par_d15,34,IOB15A,2,MIPI_HS_VIO,LVCMOSxx,parlio_only,,Only used in PARLIO alternate mode.,assigned
+QN88,LINK_PAR_EXP,par_pclk_or_spare,35,IOB20A/GCLKT_4,2,MIPI_HS_VIO,LVCMOSxx,parlio_only,,Avoid as final external input clock; acceptable as output/spare if timing allows.,provisional
+QN88,LINK_SPARE,link_spare0,36,IOB20B/GCLKC_4,2,MIPI_HS_VIO,LVCMOSxx,spare,,Do not count as a single-ended global clock input.,spare
+QN88,LINK_SPARE,link_spare1,37,IOB26B,2,MIPI_HS_VIO,LVCMOSxx,spare,,Available only if link mode does not need it.,spare
+QN88,LINK_SPARE,link_spare2,38,IOB27B,2,MIPI_HS_VIO,LVCMOSxx,spare,,Available only if link mode does not need it.,spare
+QN88,LINK_SPARE,link_spare3,39,IOB28A,2,MIPI_HS_VIO,LVCMOSxx,spare,,Available only if link mode does not need it.,spare
+QN88,LINK_SPARE,link_spare4,40,IOB28B,2,MIPI_HS_VIO,LVCMOSxx,spare,,Available only if link mode does not need it.,spare
+QN88,LINK_SPARE,link_spare5,47,IOB36B,2,MIPI_HS_VIO,LVCMOSxx,spare,,Available only if link mode does not need it.,spare
+QN88,TARGET_SWJ_ALT,target_tck_swclk,68,IOT37B,0,P4_CTRL_VIO,LVCMOSxx,target_debug_alt,LA input bank conflict,J-Link-compatible external target interface. Mutually exclusive with using Bank0 as 16 LA inputs.,conflict
+QN88,TARGET_SWJ_ALT,target_tms_swdio_out,69,IOT37A,0,P4_CTRL_VIO,LVCMOSxx,target_debug_alt,LA input bank conflict,Use with external level translator.,conflict
+QN88,TARGET_SWJ_ALT,target_tms_swdio_in,70,IOT36B,0,P4_CTRL_VIO,LVCMOSxx,target_debug_alt,LA input bank conflict,Use with external level translator.,conflict
+QN88,TARGET_SWJ_ALT,target_tdi_out,71,IOT36A,0,P4_CTRL_VIO,LVCMOSxx,target_debug_alt,LA input bank conflict,Use with external level translator.,conflict
+QN88,TARGET_SWJ_ALT,target_tdo_in,72,IOT35B,0,P4_CTRL_VIO,LVCMOSxx,target_debug_alt,LA input bank conflict,Use with external level translator.,conflict
+QN88,TARGET_SWJ_ALT,target_nreset,73,IOT35A,0,P4_CTRL_VIO,LVCMOSxx,target_debug_alt,LA input bank conflict,Use with external level translator or open-drain policy.,conflict
+QN88,TARGET_SWJ_ALT,target_swo_or_trst,74,IOT33B,0,P4_CTRL_VIO,LVCMOSxx,target_debug_alt,LA input bank conflict,Optional J-Link SWO/TRST style signal.,conflict
+QN88,TARGET_SWJ_ALT,target_vref_sense,75,IOT32B,0,P4_CTRL_VIO,LVCMOSxx,target_debug_alt,LA input bank conflict,Use divider/protection if sensing target VTREF.,conflict
+QN88,TARGET_SWJ_ALT,target_xlat_oe_n,76,IOT31B,0,P4_CTRL_VIO,LVCMOSxx,target_debug_alt,LA input bank conflict,Controls external level translator output enable.,conflict
+QN88,TARGET_SWJ_ALT,target_swdio_dir,77,IOT30B,0,P4_CTRL_VIO,LVCMOSxx,target_debug_alt,LA input bank conflict,Direction control for bidirectional SWDIO path.,conflict
+QN88,TARGET_SWJ_ALT,target_jtag_dir_or_oe,79,IOT12A,0,P4_CTRL_VIO,LVCMOSxx,target_debug_alt,LA input bank conflict,Extra OE/DIR for translator implementation.,conflict
+QN88,TARGET_SWJ_ALT,target_power_en_or_spare,80,IOT9A,0,P4_CTRL_VIO,LVCMOSxx,target_debug_alt,LA input bank conflict,Optional target power switch enable or spare.,conflict
+QN88,LA_INPUTS,la_in_0_to_15,UNASSIGNED,requires 16 pins,TBD,TBD,LVCMOSxx,product,conflicts with TARGET_SWJ_ALT,For all-feature QN88 board this cannot be assigned cleanly together with external target SWD/JTAG and full link group.,unresolved
