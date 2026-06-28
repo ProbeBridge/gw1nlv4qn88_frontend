@@ -5,6 +5,7 @@ reports/ipgen_cli_probe/
 reports/ipgen_probe/
 reports/gowin_*/
 reports/sim/
+reports/pinout_extract/
 src/**/temp/
 *.fs
 *.bin
