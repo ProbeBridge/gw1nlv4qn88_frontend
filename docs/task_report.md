@@ -135,3 +135,10 @@ Critical decision: Do not proceed with direct FPGA CSI TX to ESP32-P4 CSI RX on 
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Reviewed GUI-exported MIPI_DSI_CSI2_TX_Top and MIPI_TX_Advance_Top, added a minimal CSI TX packetizer-to-DPHY probe, ran Gowin implementation at 100 MHz, 70 MHz, and 66.667 MHz byte clock profiles. The 100 MHz profile failed timing with 150 setup endpoints and byteclk Fmax 73.227 MHz; 70 MHz remained marginal with one -0.009 ns setup violation; 66.667 MHz closed timing with 0 setup/hold violations and byteclk Fmax 70.521 MHz. Report written to report/2026-06-28_gui_csi_tx_ip_probe.md.
+
+## CSI clock-lane LP and timing closure analysis
+
+- Time: 2026-06-28 11:49:14
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added a clock-lane-LP MIPI TX Advance probe using MIPI_TX_Advance_Top2. Verified the LP-clock GUI packetizer path closes at 66.667 MHz byteclk with byteclk Fmax 74.338 MHz, 0 setup/hold violations, and worst setup slack +1.548 ns. The 100 MHz stress point still fails inside the encrypted Gowin MIPI_DSI_CSI2_TX_Top packetizer BSRAM/FIFO control path, so clock-lane LP is required for protocol compatibility but not a timing fix. Recommended baseline is 66.667 MHz for bring-up, with a custom LA-specific CSI-2 packetizer feeding MIPI_TX_Advance_Top2 for 100 MHz+ targets.
