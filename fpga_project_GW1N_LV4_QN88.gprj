@@ -7,5 +7,7 @@
     <FileList>
         <File path="src/gowin_ddr/gowin_ddr.v" type="file.verilog" enable="1"/>
         <File path="src/gowin_ddr_input1bit/gowin_ddr.v" type="file.verilog" enable="1"/>
+        <File path="src/mipi_dsi_csi2_tx/mipi_dsi_csi2_tx.v" type="file.verilog" enable="1"/>
+        <File path="src/mipi_tx_advance/mipi_tx_advance.v" type="file.verilog" enable="1"/>
     </FileList>
 </Project>
