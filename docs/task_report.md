@@ -163,3 +163,10 @@ Answered whether disabling the rest of the LA design could make 100 MHz byte clo
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Explained that TLPX/THS-PREPARE/THS-ZERO/THS-TAIL/THS-EXIT are D-PHY TX transition timing parameters converted to cycles from I_BYTE_CLK. They can reduce per-packet LP/HS overhead if shortened within spec, but they do not change the payload lane rate or fix the observed 100 MHz fabric timing failure. The current critical path is inside encrypted MIPI_DSI_CSI2_TX_Top from BSRAM/FIFO output to packetizer counter/offset control registers. The custom LA-specific packetizer differs by removing generic DSI/video/multi-mode buffering and using a fully pipelined streaming CSI-2 formatter feeding MIPI_TX_Advance_Top2, with every BSRAM/FIFO output registered before control decisions.
+
+## Custom CSI-2 packetizer 100 MHz probe
+
+- Time: 2026-06-28 12:30:14
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented a minimal LA-specific CSI-2 packetizer feeding MIPI_TX_Advance_Top2 directly, without Gowin MIPI_DSI_CSI2_TX_Top. Simulation passed and checker confirmed 78 CSI-2 bytes for FS + custom long packet + CRC + FE. Exported key waveforms to caputure/csi2_la_packetizer as VCD, CSV, SR, and DSL with built-in parallel decoder configuration. Gowin PnR for GW1N-LV4QN88C6/I5 at 100 MHz byteclk completed bitstream with 0 setup and 0 hold violated endpoints, byteclk Actual Fmax 129.361 MHz, worst setup slack +2.270 ns, worst hold slack +0.708 ns, resource 239 logic, 112 registers, 3 OSER8, 0 BSRAM. This confirms the encrypted Gowin CSI packetizer was the 100 MHz fabric timing bottleneck; remaining risk is hardware/electrical validation of the QN88 D-PHY/ELVDS-style output path to ESP32-P4 CSI RX.
