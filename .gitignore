@@ -1,4 +1,6 @@
 impl/
+$out/
+download/esp-idf/
 reports/ipgen_cli_probe/
 reports/ipgen_probe/
 reports/gowin_*/

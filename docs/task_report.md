@@ -106,3 +106,14 @@ Added Gowin FIFO IP references IPUG105 and IPUG760 to download/ and extracted te
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Checked FIFO_HS IP support for GW1N-LV4 QN88. The installed fifo_hs.ipspec declares GW1N-* supported; IPUG760 tables use GW1N-4-144 as performance examples, not as the only supported package. A copied pre-generated FIFO_HS example failed on QN88 because it inferred SSRAM unavailable on the target, so example outputs must not be reused across devices. Generated a fresh FIFO_HS_QN88 IPC under a QN88 project; target_device=gw1n4-004, BSRAM=true, SSRAM=false, generated successfully. A minimal QN88 PnR probe using the generated FIFO_HS completed bitstream with 1 BSRAM and 0 setup/hold violated endpoints under simple probe clocks. Added IDES/DDR IP reference extracts under download/ides from the installed Gowin DDR IP metadata and help. Recorded the accepted 1GS/s policy: users should reduce channel count for guaranteed capture; full-rate mode may be an advanced/experience feature when only few channels are high frequency; on compression/output overflow the frame header must carry an overflow flag for PC-side reporting.
+
+## ESP32-P4 CSI RX and Gowin FPGA CSI TX assessment
+
+- Time: 2026-06-28 08:01:37
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Downloaded and archived ESP32-P4 CSI documents, a full shallow ESP-IDF clone, an IDF CSI/DMA source snapshot, Gowin MIPI D-PHY RX/TX Advance, DSI/CSI-2 TX, and DSI/CSI-2 RX documents. Added installed Gowin MIPI IP metadata/help snapshots under download/gowin_mipi/installed_ip_snapshot. Wrote report/2026-06-28_esp32p4_csi_fpga_tx_assessment.md.
+
+Key conclusion: ESP32-P4 CSI RX is 2 lanes at up to 1.5 Gbps/lane, about 375 MB/s raw before CSI-2 packet overhead. Given the user-provided P4 DMA2D-to-PSRAM benchmark of 600-700 MB/s, P4 memory movement should not be the first bottleneck. ESP-IDF exposes custom CSI-2 data type 0x30..0x37 and 8bpp-style receive configuration, so LA frames can be transported as fixed-size byte containers with headers, CRC, payload_len, and overflow/drop flags.
+
+FPGA direction: keep capture/RLE/frame builder, replace or augment PARLIO output with frame FIFO -> CSI containerizer -> Gowin MIPI DSI/CSI-2 TX IP in CSI-2 mode -> Gowin MIPI D-PHY TX Advance 2-lane 8:1 -> ESP32-P4 CSI RX. Start at 800 Mbps/lane, then validate 1.0, 1.2, and 1.5 Gbps/lane. Main blocker is not P4 bandwidth but exact GW1N-LV4 QN88 MIPI IO/package/board feasibility. Next task should generate the exact QN88 Gowin MIPI IP and build a minimal PnR/link probe before committing the full LA path to CSI.

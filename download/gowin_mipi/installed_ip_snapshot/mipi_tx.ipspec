@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ipcore>
+    <ip label="MIPI TX Advance" id="mipi_tx_advance" version= "2.1" category="Soft IP Core|Interface and Interconnect" projectName="MIPI_Tx_Advance" rtlFiles="DPHY_TX.v|DPHY_TX_TOP.v">MIPI TX Advance</ip>
+    <target module="MIPI_TX_Advance_Top">mipi_tx_advance</target>
+    <docs>
+        <doc type="summary">/doc/mipi_tx_advance.html</doc>
+        <doc type="help">/doc/mipi_tx_advance_help.html</doc>
+    </docs>
+    <devices>
+        <device supported="true">GW1A-*</device>
+        <device supported="true">GW1N-*</device>
+        <device supported="true">GW1NR-*</device>
+        <device supported="true">GW1NZ-*</device>
+        <device supported="true">GW2A-*</device>
+        <device supported="true">GW2AR-*</device>
+        <device supported="true">GW2ANR-*</device>
+        <device supported="true">GW2AN-*</device>
+        <device supported="true">GW1AN-9A-*</device>
+        <device supported="true">GW1NS-*</device>
+        <device supported="true">GW1NSR-*</device>
+        <device supported="true">GW1NSER-*</device>
+        <device supported="true">GW1NSE-2C-*</device>
+        <device supported="true">GW1NRF-4B-*</device>
+        <device supported="true">GW1N-9-*</device>
+        <device supported="true">GW1NR-9-*</device>
+        <device supported="true">GW1N-9C-*</device>
+        <device supported="true">GW1NR-9C-*</device>
+        <device supported="true">GW1N-1S-*</device>
+        <device supported="true">GW1A-1SA-*</device>
+        <device supported="true">GW1AN-1SA-*</device>
+        <device supported="true">GW1NSE-2C-*</device>
+        <device supported="true">GW1N-2-*</device>
+        <device supported="true">GW1N-1P5-*</device>
+        <device supported="true">GW1NR-2-*</device>
+        <device supported="true">GW1N-2B-*</device>
+        <device supported="true">GW1NR-2B-*</device>
+        <device supported="true">GW1N-1P5B-*</device>
+        <device supported="true">GW5A-25A-*</device>
+        <device supported="true">GW5ART-15A-*</device>
+        <device supported="true">GW5AT-15B-*</device>
+        <device supported="true">GW5ART-15B-*</device>
+        <device supported="true">GW5ANT-15A-*</device>
+        <device supported="true">GW5ANRT-15A-*</device>
+        <device supported="true">GW5AT-15A-*</device>
+        <device supported="true">GW5AS-25A-*</device>
+        <device supported="true">GW5AR-25A-*</device>
+        <device supported="true">GW5AT-138B-*</device>
+        <device supported="true">GW5AT-138C-*</device>
+        <device supported="true">GW5AT-75B-*</device>
+        <device supported="true">GW5AT-75C-*</device>
+        <device supported="true">GW5AST-138B-*</device>
+        <device supported="true">GW5AST-138C-*</device>
+        <device supported="true">GW5AS-138C-*</device>
+        <device supported="true">GW5A-138C-*</device>
+        <device supported="true">GW5AT-60ES-*</device>
+        <device supported="true">GW5AT-60B-*</device>
+        <device supported="true">GW5A-60B-*</device>
+        <device supported="true">GW5A-138B-*</device>
+        <device supported="true">GW5AS-138B-*</device>
+        <device supported="true">GW5A-25B-*</device>
+        <device supported="true">GW5AR-25B-*</device>
+        <device supported="true">GW5AS-25B-*</device>
+        <device supported="true">GW1AN-1C-*</device>
+        <device supported="true">GW3ANRT-6A-*</device>
+        <device supported="true">GW3A-20A-*</device>
+        <device supported="true">GW3AR-20A-*</device>
+    </devices>
+    <options>
+        <option type="string" tclcommand="MIPI_D-PHY_Mode" ipcmark="MODE" defaultvalue="8:1" version="1.1">MIPI D-PHY Mode</option>
+        <option type="bool" tclcommand="D-PHY_CLK" ipcmark="DPHY_CLK" defaultvalue="true" version="1.1">D-PHY CLK</option>
+        <option type="bool" tclcommand="D-PHY_Lane0" ipcmark="DPHY_LANE0" defaultvalue="true" version="1.1">D-PHY Lane0</option>
+        <option type="bool" tclcommand="D-PHY_Lane1" ipcmark="DPHY_LANE1" defaultvalue="false" version="1.1">D-PHY Lane1</option>
+        <option type="bool" tclcommand="D-PHY_Lane2" ipcmark="DPHY_LANE2" defaultvalue="false" version="1.1">D-PHY Lane2</option>
+        <option type="bool" tclcommand="D-PHY_Lane3" ipcmark="DPHY_LANE3" defaultvalue="false" version="1.1">D-PHY Lane3</option>
+        <option type="string" tclcommand="CLK_IO_TYPE" ipcmark="CLK_IO_TYPE" defaultvalue="ELVDS" version="1.1">CLK IO TYPE</option>
+        <option type="string" tclcommand="Lane0_IO_TYPE" ipcmark="LANE0_IO_TYPE" defaultvalue="ELVDS" version="1.1">Lane0 IO TYPE</option>
+        <option type="string" tclcommand="Lane1_IO_TYPE" ipcmark="LANE1_IO_TYPE" defaultvalue="ELVDS" version="1.1">Lane1 IO TYPE</option>
+        <option type="string" tclcommand="Lane2_IO_TYPE" ipcmark="LANE2_IO_TYPE" defaultvalue="ELVDS" version="1.1">Lane2 IO TYPE</option>
+        <option type="string" tclcommand="Lane3_IO_TYPE" ipcmark="LANE3_IO_TYPE" defaultvalue="ELVDS" version="1.1">Lane3 IO TYPE</option>
+        <option type="bool" tclcommand="LP_mode_on_clock_lane" ipcmark="LP_MODE_ON_CLOCK_LANE" defaultvalue="false" version="1.1">LP mode on clock lane</option>
+        <option type="bool" tclcommand="LP_mode_on_data_lane_0" ipcmark="LANE_0" defaultvalue="false" version="1.1">LP mode on data lane 0</option>
+        <option type="bool" tclcommand="LP_mode_on_data_lane_1" ipcmark="LANE_1" defaultvalue="false" version="1.1">LP mode on data lane 1</option>
+        <option type="bool" tclcommand="LP_mode_on_data_lane_2" ipcmark="LANE_2" defaultvalue="false" version="1.1">LP mode on data lane 2</option>
+        <option type="bool" tclcommand="LP_mode_on_data_lane_3" ipcmark="LANE_3" defaultvalue="false" version="1.1">LP mode on data lane 3</option>
+        <option type="bool" tclcommand="DPHY_TX_with_Internal_PLL" ipcmark="INTERNAL_PLL" defaultvalue="false" version="1.1">DPHY TX with Internal PLL</option>
+        <option type="int" tclcommand="PLL_Reference_Clock" ipcmark="PLL_CLK" defaultvalue="50" version="1.1">PLL Reference Clock</option>
+        <option type="int" tclcommand="INIT_CLK_FREQ" ipcmark="Initialization_Clock_Frequency" defaultvalue="50" version="2.0">Initialization Clock Frequency</option>
+        <option type="bool" tclcommand="Simulation" ipcmark="Simulation" defaultvalue="false" version="1.1">Simulation</option>
+    </options>
+</ipcore>
