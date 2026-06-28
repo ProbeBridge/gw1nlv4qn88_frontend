@@ -210,7 +210,7 @@ module la_lv4_rle_resource_skeleton_top (
     wire [31:0] frame_word3 = {channel_major[127:120], channel_major[119:112], channel_major[111:104], channel_major[103:96]};
 
     wire [31:0] latched_word =
-        write_phase == 2'd0 ? frame_latch[31:0] :
+        write_phase == 2'd0 ? frame_word0 :
         write_phase == 2'd1 ? frame_latch[63:32] :
         write_phase == 2'd2 ? frame_latch[95:64] :
                                frame_latch[127:96];
@@ -222,7 +222,7 @@ module la_lv4_rle_resource_skeleton_top (
     wire [35:0] raw_b_rdata;
 
     la_lv4_sdp36 raw_a (
-        .clk(fclk),
+        .clk(pclk),
         .reset(reset),
         .wr_en(raw_wr_en && !active_raw),
         .wr_addr(raw_wr_addr),
@@ -232,7 +232,7 @@ module la_lv4_rle_resource_skeleton_top (
     );
 
     la_lv4_sdp36 raw_b (
-        .clk(fclk),
+        .clk(pclk),
         .reset(reset),
         .wr_en(raw_wr_en && active_raw),
         .wr_addr(raw_wr_addr),
@@ -472,43 +472,43 @@ module la_lv4_rle_resource_skeleton_top (
         end
     end
 
-    reg pclk_d_f;
-    wire pclk_rise_f = !pclk_d_f && pclk;
-
     always @(posedge fclk or posedge reset) begin
         if (reset) begin
-            pclk_d_f <= 1'b0;
+            block_ready <= 1'b0;
+            ready_frames <= 7'd0;
+        end else begin
+            block_ready <= 1'b0;
+        end
+    end
+
+    always @(posedge pclk or posedge reset) begin
+        if (reset) begin
             frame_latch <= 128'd0;
             write_phase <= 2'd0;
             frame_index <= 7'd0;
             active_raw <= 1'b0;
             raw_wr_en <= 1'b0;
             raw_wr_addr <= 9'd0;
-            block_ready <= 1'b0;
             ready_raw <= 1'b0;
-            ready_frames <= 7'd0;
         end else begin
-            pclk_d_f <= pclk;
-            raw_wr_en <= 1'b0;
-            block_ready <= 1'b0;
-            if (pclk_rise_f) begin
+            raw_wr_en <= 1'b1;
+            raw_wr_addr <= {frame_index, write_phase};
+
+            if (write_phase == 2'd0) begin
                 frame_latch <= {frame_word3, frame_word2, frame_word1, frame_word0};
+            end
+
+            if (write_phase == 2'd3) begin
                 write_phase <= 2'd0;
-            end else begin
-                raw_wr_en <= 1'b1;
-                raw_wr_addr <= {frame_index, write_phase};
-                write_phase <= write_phase + 2'd1;
-                if (write_phase == 2'd3) begin
-                    if (frame_index == 7'd127) begin
-                        frame_index <= 7'd0;
-                        ready_raw <= active_raw;
-                        active_raw <= ~active_raw;
-                        ready_frames <= 7'd127;
-                        block_ready <= 1'b1;
-                    end else begin
-                        frame_index <= frame_index + 7'd1;
-                    end
+                if (frame_index == 7'd127) begin
+                    frame_index <= 7'd0;
+                    ready_raw <= active_raw;
+                    active_raw <= ~active_raw;
+                end else begin
+                    frame_index <= frame_index + 7'd1;
                 end
+            end else begin
+                write_phase <= write_phase + 2'd1;
             end
         end
     end

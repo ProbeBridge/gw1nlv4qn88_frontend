@@ -48,6 +48,23 @@ try {
         python $dsview $sr -o $dsl --decoder-json (Join-Path $capDir "parallel8_decoder.json") --force
         if ($LASTEXITCODE -ne 0) { throw "DSL conversion failed with exit code $LASTEXITCODE" }
     }
+
+    $sigrokCmd = Get-Command sigrok-cli -ErrorAction SilentlyContinue
+    if ($sigrokCmd) {
+        $sigrok = $sigrokCmd.Source
+    } elseif (Test-Path "D:\hbpn\tools\sigrok-cli-installed\sigrok-cli.exe") {
+        $sigrok = "D:\hbpn\tools\sigrok-cli-installed\sigrok-cli.exe"
+    } else {
+        throw "sigrok-cli not found"
+    }
+
+    foreach ($lane in @("lo", "hi")) {
+        & $sigrok -i (Join-Path $capDir "lv4_skeleton_parlio_$lane.sr") -I srzip `
+            -P "parallel:clock_edge=rising:wordsize=8:endianness=little" `
+            -A "parallel=items" --protocol-decoder-samplenum |
+            Set-Content -Encoding ascii (Join-Path $capDir "decoded_parlio_$lane.txt")
+        if ($LASTEXITCODE -ne 0) { throw "sigrok-cli parallel decode failed with exit code $LASTEXITCODE" }
+    }
 } finally {
     Pop-Location
 }

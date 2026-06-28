@@ -117,3 +117,14 @@ Downloaded and archived ESP32-P4 CSI documents, a full shallow ESP-IDF clone, an
 Key conclusion: ESP32-P4 CSI RX is 2 lanes at up to 1.5 Gbps/lane, about 375 MB/s raw before CSI-2 packet overhead. Given the user-provided P4 DMA2D-to-PSRAM benchmark of 600-700 MB/s, P4 memory movement should not be the first bottleneck. ESP-IDF exposes custom CSI-2 data type 0x30..0x37 and 8bpp-style receive configuration, so LA frames can be transported as fixed-size byte containers with headers, CRC, payload_len, and overflow/drop flags.
 
 FPGA direction: keep capture/RLE/frame builder, replace or augment PARLIO output with frame FIFO -> CSI containerizer -> Gowin MIPI DSI/CSI-2 TX IP in CSI-2 mode -> Gowin MIPI D-PHY TX Advance 2-lane 8:1 -> ESP32-P4 CSI RX. Start at 800 Mbps/lane, then validate 1.0, 1.2, and 1.5 Gbps/lane. Main blocker is not P4 bandwidth but exact GW1N-LV4 QN88 MIPI IO/package/board feasibility. Next task should generate the exact QN88 Gowin MIPI IP and build a minimal PnR/link probe before committing the full LA path to CSI.
+
+## QN88 MIPI TX probe and LV4 timing closure
+
+- Time: 2026-06-28 08:30:55
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Built and ran a QN88 MIPI TX probe and fixed the previous LV4 RLE skeleton timing closure issue. LV4 RTL change moved raw buffer read/write control into the pclk domain and removed the fclk-domain pclk edge detector that caused fclk/pclk timing paths through raw BSRAM. scripts/run_lv4_skeleton_sim.ps1 now regenerates VCD, CSV, SR, DSL, and sigrok-cli built-in parallel decoder text in one run. Simulation result: PASS tb_lv4_rle_resource_skeleton. Gowin LV4 skeleton PnR result: bitstream completed, 0 setup violated endpoints, 0 hold violated endpoints, Logic 1066/4608, Register 881/3624, IO 48/71, IOLOGIC 32/56 with 16 IDES8, BSRAM 6/10.
+
+Added QN88 MIPI TX probe files: generated ELVDS MIPI_TX_QN88 IP snapshot, mipi_tx_qn88_probe_top, constraints, project, and scripts/run_gowin_mipi_tx_qn88_probe.ps1. The script attempted true MIPI IO for MIPI_TX_QN88; Gowin reported MIPI IO out of range for Lane0/Lane1 and generated ELVDS instead. The DSI/CSI-2 TX packetizer create_ipc did not produce a usable IPC/properties through Tcl despite installed metadata. ELVDS D-PHY TX PnR completed with 0 setup/hold violations at 1.25 ns clk_bit constraints, using 31 logic, 24 registers, 17 IO, 6 IOLOGIC including 3 OSER8, and 0 BSRAM.
+
+Critical decision: Do not proceed with direct FPGA CSI TX to ESP32-P4 CSI RX on current GW1N-LV4 QN88. The P4 CSI bandwidth remains attractive, but this exact QN88 target does not expose true MIPI IO TX through Gowin MIPI_TX_Advance; PnR reports HS outputs as LVCMOS33D/ELVDS-style, not P4-compatible MIPI D-PHY. Keep PARLIO as the reliable current link, or choose a MIPI-capable package/device or external MIPI bridge for a CSI variant.
