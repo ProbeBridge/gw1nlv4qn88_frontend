@@ -13,6 +13,12 @@ Current Gowin-generated IDES IP:
 
 Both generated files use module name `Gowin_DDR`. Keep them in separate Gowin projects unless the IP is regenerated with distinct module names. The 1bitx16 implementation project references only the 1-lane file and generates the shared `pclk` with a wrapper-level `CLKDIV`.
 
+Current product compression baseline update:
+
+- Do not implement a generic token compressor in the FPGA.
+- The product compression path is `RAW_BLOCK` plus `CH_RLE_BLOCK` mix.
+- `CH_DELTA_BLOCK`, `CLOCK_HINT_BLOCK`, and older token wording are historical design options only unless a later trace-driven pass proves they are needed.
+
 The 16-lane IP output is `q[127:0]`. Its layout is sample-major:
 
 ```text
@@ -150,7 +156,7 @@ This makes the common case efficient:
 
 ## Random/Incompressible Waveform Policy
 
-Random data must not be forced through per-channel token encoding. A random 16-channel waveform has near-full entropy, so the best possible encoded size is close to raw size. The compressor must detect this and switch to a raw block format with minimal header overhead.
+Random data must not be forced through a non-raw encoded path. A random 16-channel waveform has near-full entropy, so the best possible encoded size is close to raw size. The compressor must detect this and switch to a raw block format with minimal header overhead.
 
 Design target:
 
@@ -180,7 +186,7 @@ For random data, prefer transmitting original sample-major `q[127:0]` payload in
 
 ## Adaptive Block Encoder
 
-Use micro-block based encoding instead of deciding token type for every `pclk` independently.
+Use micro-block based encoding instead of deciding the output mode for every `pclk` independently.
 
 Block input:
 
@@ -193,14 +199,14 @@ During block collection, compute low-cost statistics:
 - Per-channel repeated byte count
 - Per-channel byte changed count
 - Count of `8'h00`, `8'hff`, `8'h55`, `8'haa`
-- Estimated encoded size for channel-token mode
+- Estimated encoded size for CH_RLE mode
 - Raw size = `N * 16 + 4` bytes
 
 At the end of the block, choose one mode:
 
 ```text
-if estimated_token_size + safety_margin < raw_size:
-    emit TOKEN_BLOCK
+if estimated_ch_rle_size + safety_margin < raw_size:
+    emit CH_RLE_BLOCK
 else:
     emit RAW_BLOCK
 ```
@@ -220,7 +226,7 @@ The selected block mode is the one with the smallest estimate, with a margin req
 
 ```text
 if channel_estimate + margin < raw_estimate:
-    TOKEN_BLOCK
+    CH_RLE_BLOCK
 else:
     RAW_BLOCK
 ```
@@ -231,7 +237,7 @@ Recommended first margin:
 margin = 4 bytes
 ```
 
-This avoids selecting token mode for marginal wins that may disappear due to alignment or FIFO packing.
+This avoids selecting CH_RLE mode for marginal wins that may disappear due to alignment or FIFO packing.
 
 ## Block Header Format
 
@@ -275,7 +281,9 @@ aux:
 
 First implementation should set `aux = 0` except for `GAP_OR_OVERFLOW`. Keep a separate 32-bit sequence counter internally if needed; do not put it in every block unless receiver debugging proves it is worth the bandwidth.
 
-## TOKEN_BLOCK Payload Formats
+## Optional CH_DELTA Payload Format
+
+This section is not part of the current product baseline. Keep it as a later option only if RAW/CH_RLE field traces show a real bandwidth gap.
 
 ### CH_DELTA_BLOCK
 
@@ -355,15 +363,13 @@ The first implementation can skip `channel_id_and_record_count` and instead emit
 
 Select CH_RLE only when its estimated payload is smaller than raw by the margin. Otherwise use RAW_BLOCK.
 
-## First Token Modes
+## First RLE/RAW Modes
 
 Start with these modes only:
 
 ```text
 0x0 RAW_BLOCK
-0x1 CH_DELTA_BLOCK
 0x2 CH_RLE_BLOCK
-0x3 CLOCK_HINT_BLOCK, optional later
 ```
 
 ### RAW_BLOCK
@@ -374,23 +380,7 @@ Use when:
 
 - Random data
 - Many channels are changing
-- Token estimate is not clearly smaller than raw
-
-### CH_DELTA_BLOCK
-
-Payload is channel-major and only includes changed channel bytes.
-
-Per frame:
-
-```text
-active_mask[15:0]
-payload bytes for active channels in channel order
-```
-
-Use when:
-
-- A few channels change often
-- Most channels repeat their previous byte
+- CH_RLE estimate is not clearly smaller than raw
 
 ### CH_RLE_BLOCK
 
@@ -403,7 +393,7 @@ Use when:
 
 ### CLOCK_HINT_BLOCK
 
-Optional later. Detect channels that repeatedly emit `8'h55` or `8'haa` and represent them as clock-like channels with phase and run length. Do not add this in the first implementation unless the simpler modes are already verified.
+Optional later together with CH_DELTA. Detect channels that repeatedly emit `8'h55` or `8'haa` and represent them as clock-like channels with phase and run length. Do not add this in the first implementation unless RAW/CH_RLE are already verified and field traces show the need.
 
 ## Buffering
 
@@ -435,12 +425,12 @@ The compressor must expose:
 - `overflow`
 - `dropped_block_count`
 - `raw_block_count`
-- `token_block_count`
+- `ch_rle_block_count`
 - optional `max_fifo_level`
 
 If the output FIFO is full:
 
-- Prefer dropping whole blocks over corrupting token streams.
+- Prefer dropping whole blocks over corrupting encoded block streams.
 - Emit a discontinuity marker when output resumes.
 - The receiver must treat dropped-block markers as capture gaps.
 

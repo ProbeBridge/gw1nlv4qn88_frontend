@@ -1,0 +1,14 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1N-4" pn="GW1N-LV4LQ144C6/I5">gw1n4-011</Device>
+    <FileList>
+        <File path="src/gowin_ddr/gowin_ddr.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_capture_frontend_lq144.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_frontend_16bit.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_sample_to_channel_major.v" type="file.verilog" enable="1"/>
+        <File path="constraints/la_capture_frontend_lq144.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>
