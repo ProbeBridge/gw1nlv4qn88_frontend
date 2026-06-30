@@ -1,3 +1,8 @@
+param(
+    [ValidateSet(0, 1)]
+    [int]$ForceRaw = 1
+)
+
 $ErrorActionPreference = "Stop"
 
 $repo = Split-Path -Parent $PSScriptRoot
@@ -32,6 +37,7 @@ $prefix = "la_capture_1g4b_selftest_lq144"
 $sr = Join-Path $waveDir "$prefix.sr"
 $dsl = Join-Path $waveDir "$prefix.dsl"
 $decoder = Join-Path $waveDir "$prefix`_parallel8_decoder.json"
+$expectedPacket = if ($ForceRaw -eq 1) { "raw" } else { "mix" }
 
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 New-Item -ItemType Directory -Force -Path $msimDir | Out-Null
@@ -50,14 +56,15 @@ try {
         "src\rtl\gowin_rpll_50m_to_500m.v",
         "src\rtl\gowin_clkdiv4_local.v",
         "src\rtl\la_sample_to_channel_major.v",
+        "src\rtl\la_iir_glitch_filter16.v",
         "src\rtl\la_board_sdp36.v",
         "src\rtl\la_board_raw_bank128.v",
-        "src\rtl\la_raw_stream_4bsram8.v",
+        "src\rtl\la_raw_rle_mix_encoder8.v",
         "src\rtl\la_capture_1g4b_selftest_lq144.v",
         "sim\tb_la_capture_1g4b_selftest_lq144.v"
     )
 
-    & $vlog -work (Join-Path $msimDir "work") "+define+SIM" @sources 2>&1 |
+    & $vlog -work (Join-Path $msimDir "work") "+define+SIM" "+define+TB_FORCE_RAW=$ForceRaw" @sources 2>&1 |
         Tee-Object -FilePath (Join-Path $msimDir "vlog.log")
     if ($LASTEXITCODE -ne 0) { throw "vlog failed with exit code $LASTEXITCODE" }
 
@@ -69,7 +76,7 @@ try {
     Copy-Item -Force (Join-Path $outDir "tb_la_capture_1g4b_selftest_lq144.vcd") (Join-Path $waveDir "$prefix.vcd")
     Copy-Item -Force (Join-Path $outDir "board_test_parallel8.csv") (Join-Path $waveDir "$prefix`_parallel8.csv")
 
-    python (Join-Path $repo "scripts\verify_1g4b_selftest_stream.py") (Join-Path $waveDir "$prefix`_parallel8.csv")
+    python (Join-Path $repo "scripts\verify_1g4b_selftest_stream.py") (Join-Path $waveDir "$prefix`_parallel8.csv") $expectedPacket
     if ($LASTEXITCODE -ne 0) { throw "1g4b selftest stream verification failed with exit code $LASTEXITCODE" }
 
     python (Join-Path $repo "scripts\board_parallel8_csv_to_sr.py") `

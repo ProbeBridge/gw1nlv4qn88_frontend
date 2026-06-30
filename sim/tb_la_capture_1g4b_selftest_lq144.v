@@ -1,5 +1,9 @@
 `timescale 1ns/1ps
 
+`ifndef TB_FORCE_RAW
+`define TB_FORCE_RAW 1
+`endif
+
 module tb_la_capture_1g4b_selftest_lq144;
     reg osc_50m = 1'b0;
     reg reset_n = 1'b0;
@@ -30,8 +34,14 @@ module tb_la_capture_1g4b_selftest_lq144;
     integer byte_count = 0;
     integer timeout_cycles = 0;
     reg logging_enabled = 1'b1;
+    localparam integer CAPTURE_BLOCKS = 1;
+    localparam integer FORCE_RAW = `TB_FORCE_RAW;
 
-    la_capture_1g4b_selftest_lq144 dut (
+    la_capture_1g4b_selftest_lq144 #(
+        .COUNTER_START(16'h0000),
+        .CAPTURE_BLOCKS(CAPTURE_BLOCKS),
+        .FORCE_RAW(FORCE_RAW)
+    ) dut (
         .osc_50m(osc_50m),
         .reset_n(reset_n),
         .test_mode(test_mode),
@@ -85,14 +95,17 @@ module tb_la_capture_1g4b_selftest_lq144;
         $dumpvars(0, dut.ides_fclk);
         $dumpvars(0, dut.ides_pclk);
         $dumpvars(0, dut.sample_base);
-        $dumpvars(0, dut.stream.capture_active);
-        $dumpvars(0, dut.stream.bank_filled);
-        $dumpvars(0, dut.stream.wr_bank);
-        $dumpvars(0, dut.stream.cap_frame);
-        $dumpvars(0, dut.stream.stream_state);
-        $dumpvars(0, dut.stream.ram_wr_en);
-        $dumpvars(0, dut.stream.ram_wr_addr);
-        $dumpvars(0, dut.stream.ram_rd_addr);
+        $dumpvars(0, dut.capture_enable);
+        $dumpvars(0, dut.capture_enable_d);
+        $dumpvars(0, dut.source_advance);
+        $dumpvars(0, dut.capture_start_count);
+        $dumpvars(0, dut.capture_active);
+        $dumpvars(0, dut.encoder_busy);
+        $dumpvars(0, dut.encoder.enc_state);
+        $dumpvars(0, dut.encoder.enc_mode_rle);
+        $dumpvars(0, dut.encoder.cap_frame);
+        $dumpvars(0, dut.encoder.pending_valid);
+        $dumpvars(0, dut.encoder.block_seq);
 `endif
 
         fd = $fopen("reports/sim/1g4b_selftest_lq144/board_test_parallel8.csv", "w");
@@ -106,14 +119,17 @@ module tb_la_capture_1g4b_selftest_lq144;
         repeat (4) @(posedge osc_50m);
         reset_n = 1'b1;
 
-        while (byte_count < 2200 && timeout_cycles < 3000) begin
+        while (!((dut.block_seq == CAPTURE_BLOCKS) && !dut.capture_active && !dut.encoder_busy && (byte_count > 0)) &&
+               timeout_cycles < 3000) begin
             @(posedge osc_50m);
             timeout_cycles = timeout_cycles + 1;
         end
 
+        repeat (20) @(posedge osc_50m);
+
         logging_enabled = 1'b0;
         $fclose(fd);
-        if (byte_count < 2000) begin
+        if (byte_count < 10) begin
             $display("FAIL tb_la_capture_1g4b_selftest_lq144 byte_count=%0d", byte_count);
             $finish(1);
         end

@@ -117,6 +117,8 @@ module la_capture_board_test_lq144 (
     ) encoder (
         .pclk(ides_pclk),
         .reset(encoder_reset),
+        .enable(1'b1),
+        .force_raw(1'b0),
         .channel_major(channel_major),
         .test_mode(test_mode),
         .out_valid(enc_valid),

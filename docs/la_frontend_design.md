@@ -688,7 +688,7 @@ The 16 LA input pairs are placed on TLVDS-capable P/N pins, but the current Gowi
 
 `la_capture_1g4b_selftest_lq144` is a focused downstream self-test target. It does not validate true IDES8 input sampling. Instead, it uses the 50 MHz oscillator on LQ144 `IOR9A/GCLKT_2` to generate a 500 MHz PLL clock and a 125 MHz pclk. Every pclk cycle generates eight consecutive 16-bit counter samples, giving a 16-channel 1GS/s-equivalent synthetic source.
 
-Passing data path:
+Original RAW-only passing data path:
 
 ```text
 50 MHz osc
@@ -703,7 +703,7 @@ Passing data path:
 
 The rejected alternative was a 250 MHz two-phase write path using two 64-bit writes per pclk. It kept the 4-BSRAM budget but did not close timing on GW1N-LV4LQ144C6/I5. The passing implementation uses four SDPX9B blocks as one 128-bit-wide pclk-domain memory and encodes the ping-pong bank in the address high bit.
 
-Current PnR result:
+RAW-only PnR result:
 
 ```text
 pclk constraint: 125.000 MHz
@@ -715,4 +715,144 @@ worst hold:     +0.596 ns
 BSRAM:          4/10
 ```
 
-This target is RAW-only. Overflow is expected under continuous synthetic 1GS/s x16 input because the 8-bit debug output is intentionally narrower than the raw input stream. The final product path still needs the RLE/raw-mix encoder and the real IDES8/TLVDS input validation.
+The first version of this target was RAW-only and closed timing at 125 MHz with 4 BSRAM. The current integration replaces the RAW streamer with `la_raw_rle_mix_encoder8` so the same self-test can exercise either forced RAW output or automatic per-channel MIX_BLOCK selection.
+
+Current MIX_BLOCK payload:
+
+```text
+uint16 rle_channel_mask        // bit=1 RLE channel, bit=0 RAW channel
+for ch in 0..15:
+  if mask[ch] == 0:
+    uint8 raw_byte[BLOCK_FRAMES]
+  else:
+    uint8 record_count
+    record[record_count]:
+      uint8 run_len
+      uint8 value
+```
+
+The currently implemented 125 MHz self-test encoder uses a bounded constant-channel RLE subset:
+
+```text
+if a channel is constant across the whole 64-frame block:
+  emit record_count = 1, run_len = 64, value = first raw byte
+else:
+  emit the channel as RAW bytes
+```
+
+This is intentionally smaller than the earlier speculative multi-record RLE design. Attempts to keep per-channel RLE record tables in LUT/FF storage exceeded the useful GW1N-LV4 resource/timing budget, and an explicit SSRAM/RAM16-style attempt is not usable on this target device. The constant-channel subset still preserves the RAW/RLE packet contract and protects random or high-activity channels from expansion.
+
+Encoder controls:
+
+```text
+COUNTER_START    compile-time counter start for repeated short board tests
+CAPTURE_BLOCKS   number of 64-frame blocks to start
+FORCE_RAW        top-level force-RAW parameter
+force_raw        encoder runtime force-RAW input
+FORCE_RAW_ONLY   encoder synthesis-time force-RAW hint
+```
+
+`CAPTURE_BLOCKS` is counted by capture starts, not by emitted packet sequence. The sample generator now starts two pclk cycles before the encoder is allowed to capture, compensating for the registered `la_sample_to_channel_major` stage and the registered per-channel filter stage. Once a block has started, `source_advance` stays asserted while `capture_active` is true so the counter does not freeze mid-block.
+
+Simulation status:
+
+```text
+ForceRaw=1: 1 RAW packet, 1034 bytes, samples 0x0000..0x01ff
+ForceRaw=0: 1 MIX packet, 426 bytes, mask 0xfe07, samples 0x0000..0x01ff
+```
+
+For the 1G counter test, mask `0xfe07` means ch0/ch1/ch2 and ch9..ch15 are constant-channel RLE, while ch3..ch8 are RAW. Both Icarus and ModelSim 2020.1 pass and regenerate VCD/SR/DSL under `wave/la_capture_1g4b_selftest_lq144`. The latest files are from the automatic MIX run unless the script is rerun with `-ForceRaw 1`.
+
+## Per-Channel IIR Glitch Filter
+
+The first filter implementation is `la_iir_glitch_filter16`, inserted between `la_sample_to_channel_major` and `la_raw_rle_mix_encoder8`. It keeps the existing 16-channel, 8-samples-per-pclk channel-major bus so the current encoder and debug output path remain usable.
+
+Each channel has a 2-bit rate selector:
+
+```text
+0: 1 GS/s raw pass-through
+1: 500 MS/s IIR windows of 2 samples, output bit expanded over each 2-bit window
+2: 250 MS/s IIR windows of 4 samples, output bit expanded over each 4-bit window
+3: 125 MS/s IIR windows of 8 samples, output bit expanded over the full byte
+```
+
+The low-speed filter is a saturating up/down IIR accumulator. For each window, the update is proportional to `2 * ones - window_width`, so isolated glitches do not flip the output, stable high/low input crosses the threshold after a small number of windows, and equal votes hold the current accumulator direction. The 1 GS/s mode bypasses the filter and remains byte-for-byte transparent.
+
+Simulation artifact status:
+
+```text
+IIR filter unit test: PASS
+Waveforms: wave/la_iir_glitch_filter/la_iir_glitch_filter.vcd
+           wave/la_iir_glitch_filter/la_iir_glitch_filter.sr
+           wave/la_iir_glitch_filter/la_iir_glitch_filter.dsl
+
+1G self-test default pass-through + MIX encoder: PASS
+ForceRaw=0: 1 MIX packet, 426 bytes, samples 0x0000..0x01ff
+ForceRaw=1: 1 RAW packet, 1034 bytes, samples 0x0000..0x01ff
+```
+
+Timing status:
+
+```text
+125 MHz full encoder PnR: not closed
+setup violated endpoints: 135
+hold violated endpoints:  0
+ides_pclk actual Fmax:    92.571 MHz
+BSRAM:                    4/10
+```
+
+The current constant-channel MIX encoder is therefore a valid functional simulation target, but not yet a valid 1GS/s board bitstream. The design now fits comfortably in LUT/FF/BSRAM, but the pclk-domain control/output FSM still does not meet 125 MHz.
+
+## Raw Ping-Pong BSRAM Budget
+
+The raw capture buffer now uses one 128-bit-wide `la_board_raw_bank128` instance instead of two independent bank instances. The physical memory is four SDPX9B blocks total:
+
+```text
+4 * SDPX9B = 512 entries * 128 bit
+addr[8]    = ping-pong bank
+addr[7:0]  = frame index inside bank
+```
+
+This gives two logical raw banks while consuming only four BSRAM:
+
+```text
+bank0: 256 frames * 128 bit = 4096 bytes
+bank1: 256 frames * 128 bit = 4096 bytes
+```
+
+The current self-test still uses `BLOCK_FRAMES=64` to preserve the existing 8-bit `block_frames` packet header and decoder behavior. A production 256-frame block should either define `block_frames=0` as 256 or widen the header field.
+
+Verification after this change:
+
+```text
+Icarus ForceRaw=0: PASS, 1 MIX packet, 426 bytes, samples 0x0000..0x01ff
+Icarus ForceRaw=1: PASS, 1 RAW packet, 1034 bytes, samples 0x0000..0x01ff
+ModelSim ForceRaw=0: PASS, 1 MIX packet, 426 bytes, samples 0x0000..0x01ff
+ModelSim ForceRaw=1: PASS, 1 RAW packet, 1034 bytes, samples 0x0000..0x01ff
+Gowin PnR: bitstream generated
+BSRAM: 4/10
+```
+
+The full target still does not meet the 125 MHz target. After the BSRAM merge, encoder timing passes made these local changes:
+
+```text
+E_SUM split into E_SUM/E_SUM_COST/E_SUM_ACC/E_SUM_COMMIT
+capture RAM write enable/address/data registered
+top-level capture_enable delay reduced to keep sample alignment correct
+MIX RAW-channel byte select split into half/word/pair stages
+RLE constant value read back from raw buffer frame 0 instead of a 16-way value mux
+per-channel multi-record RLE counters replaced by constant-channel flags
+```
+
+The current Gowin timing result is:
+
+```text
+ides_pclk constraint: 125.000 MHz
+ides_pclk actual Fmax: 92.571 MHz
+setup violated endpoints: 135
+hold violated endpoints: 0
+endpoints TNS: -143.370 ns
+worst setup paths: scan_ch/FSM state transitions and pclk-domain debug/status control
+```
+
+This confirms the BSRAM reduction worked and that the original multi-record `pending_count_ch` datapath has been removed from the practical implementation. The remaining failing paths are not memory capacity problems; they are pclk-domain control/FSM paths. The next hardware-facing step should separate the 125 MHz capture path from a lower-speed packetizer/output path with an async or elastic FIFO, or keep the 125 MHz board self-test RAW-only when true timing closure is required.

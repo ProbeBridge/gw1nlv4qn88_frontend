@@ -1,6 +1,23 @@
 `timescale 1ns/1ps
 
-module la_capture_1g4b_selftest_lq144 (
+`ifndef LA_1G4B_COUNTER_START
+`define LA_1G4B_COUNTER_START 16'h0000
+`endif
+
+`ifndef LA_1G4B_CAPTURE_BLOCKS
+`define LA_1G4B_CAPTURE_BLOCKS 1
+`endif
+
+`ifndef LA_1G4B_FORCE_RAW
+`define LA_1G4B_FORCE_RAW 0
+`endif
+
+module la_capture_1g4b_selftest_lq144 #(
+    parameter [15:0] COUNTER_START = `LA_1G4B_COUNTER_START,
+    parameter integer CAPTURE_BLOCKS = `LA_1G4B_CAPTURE_BLOCKS,
+    parameter integer FORCE_RAW = `LA_1G4B_FORCE_RAW,
+    parameter [31:0] FILTER_RATE_SEL = 32'h0000_0000
+) (
     input  wire        osc_50m,
     input  wire        reset_n,
     input  wire        test_mode,
@@ -34,17 +51,29 @@ module la_capture_1g4b_selftest_lq144 (
     wire reset;
     wire [127:0] counter_sample_major;
     wire [127:0] channel_major;
-    wire stream_valid;
-    wire [7:0] stream_data;
-    wire stream_overflow;
-    wire stream_busy;
+    wire [127:0] filtered_channel_major;
+    wire enc_valid;
+    wire [7:0] enc_data;
+    wire enc_overflow;
+    wire encoder_busy;
     wire capture_active;
     wire [15:0] block_seq;
-    wire stream_reset;
+    wire encoder_reset;
+    localparam [15:0] CAPTURE_BLOCK_LIMIT = CAPTURE_BLOCKS;
+    wire capture_enable;
+    wire source_advance;
+
+    reg [3:0] warmup_count;
+    reg warmup_done;
+    reg capture_enable_d;
+    reg capture_active_q;
+    reg [15:0] capture_start_count;
 
     assign status_lock = pll_lock;
-    assign status_overflow = stream_overflow;
+    assign status_overflow = enc_overflow;
     assign reset = ~reset_n | ~pll_lock;
+    assign capture_enable = test_mode && (capture_start_count < CAPTURE_BLOCK_LIMIT);
+    assign source_advance = warmup_done && (capture_enable || capture_active);
 
     gowin_rpll_50m_to_500m pll_50m_to_500m (
         .clkin(osc_50m),
@@ -75,10 +104,12 @@ module la_capture_1g4b_selftest_lq144 (
 
     always @(posedge ides_pclk or posedge reset) begin
         if (reset) begin
-            sample_base <= 16'd0;
+            sample_base <= COUNTER_START;
             status_input_xor <= 1'b0;
         end else begin
-            sample_base <= sample_base + 16'd8;
+            if (source_advance) begin
+                sample_base <= sample_base + 16'd8;
+            end
             status_input_xor <= ^la_din_p ^ ^la_ref_n ^ block_seq[0];
         end
     end
@@ -90,8 +121,14 @@ module la_capture_1g4b_selftest_lq144 (
         .channel_major(channel_major)
     );
 
-    reg [3:0] warmup_count;
-    reg warmup_done;
+    la_iir_glitch_filter16 filter16 (
+        .pclk(ides_pclk),
+        .reset(reset),
+        .enable(warmup_done),
+        .channel_major_in(channel_major),
+        .rate_sel_flat(FILTER_RATE_SEL),
+        .channel_major_out(filtered_channel_major)
+    );
 
     always @(posedge ides_pclk or posedge reset) begin
         if (reset) begin
@@ -105,21 +142,39 @@ module la_capture_1g4b_selftest_lq144 (
         end
     end
 
-    assign stream_reset = reset | !warmup_done;
+    always @(posedge ides_pclk or posedge reset) begin
+        if (reset) begin
+            capture_enable_d <= 1'b0;
+            capture_active_q <= 1'b0;
+            capture_start_count <= 16'd0;
+        end else begin
+            capture_enable_d <= warmup_done && capture_enable;
+            capture_active_q <= capture_active;
+            if (capture_active && !capture_active_q) begin
+                capture_start_count <= capture_start_count + 16'd1;
+            end
+        end
+    end
 
-    la_raw_stream_4bsram8 #(
-        .BLOCK_FRAMES(64)
-    ) stream (
+    assign encoder_reset = reset | !warmup_done;
+
+    la_raw_rle_mix_encoder8 #(
+        .BLOCK_FRAMES(64),
+        .RLE_MARGIN_BYTES(8),
+        .FORCE_RAW_ONLY(FORCE_RAW != 0)
+    ) encoder (
         .pclk(ides_pclk),
-        .reset(stream_reset),
-        .enable(test_mode),
-        .channel_major(channel_major),
-        .out_valid(stream_valid),
-        .out_data(stream_data),
-        .overflow(stream_overflow),
+        .reset(encoder_reset),
+        .enable(capture_enable_d),
+        .force_raw(FORCE_RAW != 0),
+        .channel_major(filtered_channel_major),
+        .test_mode(1'b0),
+        .out_valid(enc_valid),
+        .out_data(enc_data),
+        .overflow(enc_overflow),
         .block_seq(block_seq),
         .capture_active(capture_active),
-        .stream_busy(stream_busy)
+        .encoder_busy(encoder_busy)
     );
 
     always @(posedge ides_pclk or posedge reset) begin
@@ -127,8 +182,8 @@ module la_capture_1g4b_selftest_lq144 (
             par_d <= 8'd0;
             par_valid <= 1'b0;
         end else begin
-            par_d <= stream_data;
-            par_valid <= stream_valid;
+            par_d <= enc_data;
+            par_valid <= enc_valid;
         end
     end
 

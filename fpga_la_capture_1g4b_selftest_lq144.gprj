@@ -8,9 +8,10 @@
         <File path="src/rtl/gowin_rpll_50m_to_500m.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/gowin_clkdiv4_local.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_sample_to_channel_major.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_iir_glitch_filter16.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_board_sdp36.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_board_raw_bank128.v" type="file.verilog" enable="1"/>
-        <File path="src/rtl/la_raw_stream_4bsram8.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_raw_rle_mix_encoder8.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_capture_1g4b_selftest_lq144.v" type="file.verilog" enable="1"/>
         <File path="constraints/la_capture_1g4b_selftest_lq144.cst" type="file.cst" enable="1"/>
         <File path="constraints/la_capture_1g4b_selftest_lq144.sdc" type="file.sdc" enable="1"/>

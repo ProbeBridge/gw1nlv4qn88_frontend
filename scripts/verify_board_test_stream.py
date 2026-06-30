@@ -6,7 +6,7 @@ from pathlib import Path
 
 SYNC = [0x55, 0xAA, 0x4C]
 TYPE_RAW = 0x00
-TYPE_RLE = 0x02
+TYPE_MIX = 0x02
 
 
 def read_bytes(path):
@@ -24,30 +24,48 @@ def reconstruct_raw(payload, frames):
     return [payload[i * 16:(i + 1) * 16] for i in range(frames)]
 
 
-def reconstruct_rle(payload, frames):
-    if len(payload) % 3 != 0:
-        raise ValueError(f"RLE payload length {len(payload)} is not record-aligned")
+def reconstruct_mix(payload, frames):
+    if len(payload) < 2:
+        raise ValueError("MIX payload missing channel mask")
+    mask = payload[0] | (payload[1] << 8)
+    pos_in = 2
     out = [[None for _ in range(16)] for _ in range(frames)]
-    pos = [0] * 16
-    for i in range(0, len(payload), 3):
-        ch = payload[i] & 0x0F
-        run_len = payload[i + 1]
-        value = payload[i + 2]
-        if run_len == 0:
-            raise ValueError(f"zero-length RLE record at byte {i}")
-        if pos[ch] + run_len > frames:
-            raise ValueError(f"RLE channel {ch} overruns frame count")
-        for j in range(run_len):
-            out[pos[ch] + j][ch] = value
-        pos[ch] += run_len
-    for ch, count in enumerate(pos):
-        if count != frames:
-            raise ValueError(f"RLE channel {ch} reconstructed {count}/{frames} frames")
+    for ch in range(16):
+        frame_pos = 0
+        if (mask >> ch) & 1:
+            if pos_in >= len(payload):
+                raise ValueError(f"MIX channel {ch} missing RLE count")
+            record_count = payload[pos_in]
+            pos_in += 1
+            for _ in range(record_count):
+                if pos_in + 2 > len(payload):
+                    raise ValueError(f"MIX channel {ch} truncated RLE record")
+                run_len = payload[pos_in]
+                value = payload[pos_in + 1]
+                pos_in += 2
+                if run_len == 0:
+                    raise ValueError(f"MIX channel {ch} has zero-length RLE record")
+                if frame_pos + run_len > frames:
+                    raise ValueError(f"MIX channel {ch} overruns frame count")
+                for j in range(run_len):
+                    out[frame_pos + j][ch] = value
+                frame_pos += run_len
+        else:
+            if pos_in + frames > len(payload):
+                raise ValueError(f"MIX channel {ch} truncated RAW bytes")
+            for frame_idx in range(frames):
+                out[frame_idx][ch] = payload[pos_in + frame_idx]
+            pos_in += frames
+            frame_pos = frames
+        if frame_pos != frames:
+            raise ValueError(f"MIX channel {ch} reconstructed {frame_pos}/{frames} frames")
+    if pos_in != len(payload):
+        raise ValueError(f"MIX payload has {len(payload) - pos_in} trailing bytes")
     for frame_idx, frame in enumerate(out):
         for ch, value in enumerate(frame):
             if value is None:
-                raise ValueError(f"RLE frame {frame_idx} channel {ch} missing")
-    return out
+                raise ValueError(f"MIX frame {frame_idx} channel {ch} missing")
+    return out, mask
 
 
 def verify_counter_frames(frames):
@@ -87,10 +105,11 @@ def parse_packets(values):
         if end > len(values):
             break
         payload = values[start:end]
+        mix_mask = None
         if packet_type == TYPE_RAW:
             frame_data = reconstruct_raw(payload, frames)
-        elif packet_type == TYPE_RLE:
-            frame_data = reconstruct_rle(payload, frames)
+        elif packet_type == TYPE_MIX:
+            frame_data, mix_mask = reconstruct_mix(payload, frames)
         else:
             raise ValueError(f"unknown packet type 0x{packet_type:02x} at byte {i}")
         first, last = verify_counter_frames(frame_data)
@@ -101,6 +120,7 @@ def parse_packets(values):
                 "frames": frames,
                 "flags": flags,
                 "payload_len": payload_len,
+                "mix_mask": mix_mask if packet_type == TYPE_MIX else None,
                 "first": first,
                 "last": last,
             }
@@ -115,13 +135,13 @@ def main(argv):
     packets = parse_packets(read_bytes(argv[1]))
     if len(packets) < 2:
         raise SystemExit(f"FAIL expected at least 2 packets, got {len(packets)}")
-    rle_count = sum(1 for packet in packets if packet["type"] == TYPE_RLE)
-    if rle_count == 0:
-        raise SystemExit("FAIL expected at least one RLE packet")
+    mix_count = sum(1 for packet in packets if packet["type"] == TYPE_MIX)
+    if mix_count == 0:
+        raise SystemExit("FAIL expected at least one MIX packet")
     print(
-        "PASS board stream packets={} rle={} first_seq={} last_seq={} first_counter=0x{:04x} last_counter=0x{:04x}".format(
+        "PASS board stream packets={} mix={} first_seq={} last_seq={} first_counter=0x{:04x} last_counter=0x{:04x}".format(
             len(packets),
-            rle_count,
+            mix_count,
             packets[0]["seq"],
             packets[-1]["seq"],
             packets[0]["first"],
