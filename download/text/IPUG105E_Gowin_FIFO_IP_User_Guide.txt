@@ -1,10 +1,8 @@
 
-
 --- page 1 ---
 Gowin FIFO IP 
 User Guide 
 IPUG105-1.08E,09/26/2025 
-
 
 
 --- page 2 ---
@@ -25,7 +23,6 @@ the GOWINSEMI Terms and Conditions of Sale. GOWINSEMI may make changes to this
 document at any time without prior notice. Anyone relying on this documentation should 
 contact GOWINSEMI for the current documentation and errata. 
  
-
 
 
 --- page 3 ---
@@ -60,7 +57,6 @@ FIFO/FIFO SC IP Configuration updated.
  Section 1.2 Related Documents updated. 
  Reference design removed. 
 
-
 --- page 4 ---
  Contents 
  
@@ -92,7 +88,6 @@ List of Tables .................................................................
 5 Gowin FIFO/FIFO SC IP Configuration ...................................................... 38 
 5.1 Gowin FIFO IP Configuration............................................................................................ 38 
 5.2 FIFO SC IP Configuration ................................................................................................. 43 
-
 
 --- page 5 ---
  List of Figures 
@@ -129,7 +124,6 @@ Figure 4-24 FIFO SC IP Timing ..................................................
 Figure 5-1 FIFO IP Configuration ....................................................................................................... 39 
 Figure 5-2 FIFO SC IP Configuration ................................................................................................. 43 
 
-
 --- page 6 ---
  List of Tables 
  
@@ -146,7 +140,6 @@ Table 3-1 Gowin FIFO IP I/O List ...............................................
 Table 3-2 Gowin FIFO SC IP I/O List ................................................................................................. 16 
 Table 5-1 Gowin FIFO IP Parameters ................................................................................................ 39 
 Table 5-2 Gowin FIFO SC IP Parameters .......................................................................................... 43 
-
 
 --- page 7 ---
 1 About This Guide 1.1 Purpose 
@@ -178,7 +171,6 @@ the related documents at www.gowinsemi.com:
  DS961, GW2ANR series of FPGA Products Data Sheet 
  SUG100, Gowin Software User Guide 
  DS981, GW5AT series of FPGA Products Data Sheet 
-
 
 --- page 8 ---
 1 About This Guide 1.1 Abbreviations and Terminology 
@@ -212,7 +204,6 @@ below.
 Website: www.gowinsemi.com 
 E-mail: support@gowinsemi.com
 
-
 --- page 9 ---
 2 FIFO Overview 2.1 FIFO 
  
@@ -241,7 +232,6 @@ different thresholds.
 FIFO contains both synchronous FIFO (FIFO SC) and asynchronous 
 FIFO (FIFO). The structures of these are shown in Figure 2-1 and Figure 
 2-2 respectively.
-
 
 --- page 10 ---
 2 FIFO Overview 2.2 Gowin FIFO/FIFO SC IP Introduction 
@@ -303,7 +293,6 @@ asynchronous FIFO (FIFO) IP.
 all controlled by one clock domain. 
  The read port signal and write port signal of the asynchronous FIFO 
 
-
 --- page 11 ---
 2 FIFO Overview 2.3 Gowin FIFO/FIFO SC IP Function and Feature 
  
@@ -346,7 +335,6 @@ The figures applied to the formula described above must be divisible, which limi
 maximum read data depth. 
  The output of the read/write data number is configurable. You can 
 choose whether to output the read/write number data. 
-
 
 --- page 12 ---
 2 FIFO Overview 2.3 Gowin FIFO/FIFO SC IP Function and Feature 
@@ -394,7 +382,6 @@ single constant threshold, static double constant threshold, dynamic
 single input threshold, dynamic double input threshold. 
  The ECC check function is optional. The ECC check function can be 
 selected when the asynchronous FIFO internal memory is achieved by 
-
 
 --- page 13 ---
 2 FIFO Overview 2.4 FIFO Maximum Frequency and Resource Utilization 
@@ -456,7 +443,6 @@ GW2A-18-484
 Wr_clk=120.907；
 Rd_clk=104.532 251 124 4 0 
 
-
 --- page 14 ---
 2 FIFO Overview 2.4 FIFO Maximum Frequency and Resource Utilization 
  
@@ -507,7 +493,6 @@ GW1N-4-144
 GW1N-4-144 
 GW1N-4-144 
 Not supported 
-
 
 --- page 15 ---
 2 FIFO Overview 2.4 FIFO Maximum Frequency and Resource Utilization 
@@ -596,7 +581,6 @@ Wr_clk=117.1
 7；
 Rd_clk=84.09
 1373 148 0 128 √ √ × 
-
 
 --- page 16 ---
 2 FIFO Overview 2.4 FIFO Maximum Frequency and Resource Utilization 
@@ -710,7 +694,6 @@ Wr_clk=65.95
 1；
 385 157 6 0 √ √ √ 
 
-
 --- page 17 ---
 2 FIFO Overview 2.5 FIFO SC Maximum Frequency and Resource Utilization 
  
@@ -793,7 +776,6 @@ different devices of different density, speed, or grades.
 Take the GW2A-55 FPGA as an instance. Table 2-4 and Table 2-5 
 show the FIFO SC resource utilization and performance for these devices. 
 
-
 --- page 18 ---
 2 FIFO Overview 2.5 FIFO SC Maximum Frequency and Resource Utilization 
  
@@ -843,7 +825,6 @@ Notes!
  “–”denotes not supported yet. Please wait for subsequent updates. 
  Application verification of FIFO SC on other GOWIN FPGA devices will be released in 
 succession. 
-
 
 --- page 19 ---
 2 FIFO Overview 2.5 FIFO SC Maximum Frequency and Resource Utilization 
@@ -947,7 +928,6 @@ GW1N
 16 
 65.051 168 67 1 0 √ √ √ 
 
-
 --- page 20 ---
 2 FIFO Overview 2.5 FIFO SC Maximum Frequency and Resource Utilization 
  
@@ -995,7 +975,6 @@ Note!
  Application verification of FIFO SC on other GOWIN FPGA devices will be released in 
 succession.
 
-
 --- page 21 ---
 3 Port Description 3.1 Gowin FIFO IP I/O Port 
  
@@ -1027,7 +1006,6 @@ threshold to 0
 AlmostFullTh [ASIZE-1:0] I - Yes Almost full flag, set 
 threshold to 1 
 Q [RDSIZE-1:0] O - No Read data 
-
 
 --- page 22 ---
 3 Port Description 3.2 Gowin FIFO SC IP I/O Port 
@@ -1070,7 +1048,6 @@ Wnum [ASIZE:  0;  O 0 Yes Write data number
 Almost_Empty 1 O 1 Yes Almost empty flag 
 Almost_Full 1 O 0 Yes Almost full flag 
 
-
 --- page 23 ---
 3 Port Description 3.2 Gowin FIFO SC IP I/O Port 
  
@@ -1078,7 +1055,6 @@ IPUG105-1.08E  17(47)
  
 Signal Data Width I/O Initial State Optional Description 
 ERROR 2 O 0 Yes ECC check output 
-
 
 --- page 24 ---
 4 Timing Description 4.1 FIFO Signal Timing 
@@ -1097,7 +1073,6 @@ Figure 4-2 shows a read/write operation of the FIFO with the
 configurations shown in Figure 4-1. 
 Figure 4-1 FIFO Configuration 
  
-
 
 
 --- page 25 ---
@@ -1141,7 +1116,6 @@ Rnum 1 2 3 4 5 6 5 4 3 2 1 0
 Figure 4-4 shows a read/write operation of the FIFO with the 
 configurations shown in Figure 4-3. 
 
-
 --- page 26 ---
 4 Timing Description 4.1 FIFO Signal Timing 
  
@@ -1153,7 +1127,6 @@ Figure 4-3 FIFO Configuration
 As shown in Figure 4-3, the output register is selected, so the read 
 data is one cycle later than when the output register is not configured, and 
 the last data will be output. 
-
 
 
 --- page 27 ---
@@ -1191,7 +1164,6 @@ Rnum 1 2 3 4 5 6 5 4 3 2 1 0
 Figure 4-6 shows a read/write operation of the FIFO with the 
 configurations shown in Figure 4-5. 
 
-
 --- page 28 ---
 4 Timing Description 4.1 FIFO Signal Timing 
  
@@ -1205,7 +1177,6 @@ enable control is also selected, i.e., the output register is controlled by
 RdEn, so the read data is one cycle later than when the output register is 
 not configured, and the last data will not be output under the first read 
 enable, and this data will be the first data output of the next read enable. 
-
 
 
 --- page 29 ---
@@ -1242,7 +1213,6 @@ Rnum 1 2 3 4 5 6 5 4 3 2 1 0
 Figure 4-8 shows a read/write operation of the FIFO with the 
 configurations shown in Figure 4-7. 
 
-
 --- page 30 ---
 4 Timing Description 4.1 FIFO Signal Timing 
  
@@ -1256,7 +1226,6 @@ the first number written on the output data bus immediately when the FIFO
 is non-empty regardless of whether there is a read enable signal or not, 
 and it will output the other data written in order when the read enable is 
 pulled up. 
-
 
 
 --- page 31 ---
@@ -1296,7 +1265,6 @@ configurations shown in Figure 4-8.
 Figure 4-9 FIFO Configuration 
  
  
-
 
 
 --- page 32 ---
@@ -1340,7 +1308,6 @@ Figure 4-11 FIFO Configuration
  
 
 
-
 --- page 33 ---
 4 Timing Description 4.1 FIFO Signal Timing 
  
@@ -1376,7 +1343,6 @@ Rnum 1 2 3 4 5 6 5 4 3 2 1 0
 2
  
 
-
 --- page 34 ---
 4 Timing Description 4.2 FIFO SC Signal Timing 
  
@@ -1393,7 +1359,6 @@ pulled up and the data is written to the FIFO; when the FIFO is full after
 eight writes, the write enable will be masked and the Full signal is pulled up, 
 and no more data can be written at this time. The Empty signal is pulled up, 
 and no more data can be read at this time. 
-
 
 
 --- page 35 ---
@@ -1425,7 +1390,6 @@ Figure 4-15 FIFO SC Configuration
  
  
 As shown in Figure 4-15, the output register is selected, so the read 
-
 
 
 --- page 36 ---
@@ -1460,7 +1424,6 @@ Figure 4-17 FIFO SC Configuration
  
 
 
-
 --- page 37 ---
 4 Timing Description 4.2 FIFO SC Signal Timing 
  
@@ -1493,7 +1456,6 @@ Almost_Full
 Figure 4-20 shows a read/write operation of the FIFO SC with the 
 configurations shown in Figure 4-19. 
 
-
 --- page 38 ---
 4 Timing Description 4.2 FIFO SC Signal Timing 
  
@@ -1507,7 +1469,6 @@ non-empty, the first data written will be immediately put on the output data
 bus regardless of whether there is a the read enable signal or not, and the 
 rest of the data written will be output in order when the read enable is 
 pulled up. 
-
 
 
 --- page 39 ---
@@ -1535,7 +1496,6 @@ Almost_Full
 Figure 4-22 shows a read/write operation of the FIFO SC with the 
 configurations shown in Figure 4-21. 
 
-
 --- page 40 ---
 4 Timing Description 4.2 FIFO SC Signal Timing 
  
@@ -1547,7 +1507,6 @@ Figure 4-21 FIFO SC Configuration
 As shown in the Figure 4-21, the FWFT mode and output register are 
 selected, i.e., the output data of FIFO in FWFT mode is registered at one 
 level before output. 
-
 
 
 --- page 41 ---
@@ -1578,7 +1537,6 @@ Almost_Full
 Figure 4-24 shows a read/write operation of the FIFO SC with the 
 configurations shown in Figure 4-23. 
 
-
 --- page 42 ---
 4 Timing Description 4.2 FIFO SC Signal Timing 
  
@@ -1591,7 +1549,6 @@ As shown in Figure 4-23, the FWFT mode, output register and read
 enable control are selected, that is, the output data of FIFO in FWFT mode 
 is registered at one level. The registered data is not output immediately, but 
 output under the control of read enable. 
-
 
 
 --- page 43 ---
@@ -1617,7 +1574,6 @@ Almost_Empty
 Almost_Full
  
 
-
 --- page 44 ---
 5 Gowin FIFO/FIFO SC IP Configuration 5.1 Gowin FIFO IP Configuration 
  
@@ -1630,7 +1586,6 @@ FIFO/FIFO SC configuration and parameters, please refer to 5.1 Gowin
 FIFO IP Configuration and 5.2 FIFO SC IP Configuration. 
 5.1 Gowin FIFO IP Configuration 
 Figure 5-1 shows Gowin FIFO IP configuration window. 
-
 
 --- page 45 ---
 5 Gowin FIFO/FIFO SC IP Configuration 5.1 Gowin FIFO IP Configuration 
@@ -1649,7 +1604,6 @@ Language  Select a language -
 File Name FIFO files name - 
 Module Name FIFO top module name - 
 Create In - When a FIFO IP model 
-
 
 
 --- page 46 ---
@@ -1714,7 +1668,6 @@ respectively, add
 WrReset and RdReset 
 input. 
 Reset_Synchronization Same reset When En_Reset is 
-
 
 --- page 47 ---
 5 Gowin FIFO/FIFO SC IP Configuration 5.1 Gowin FIFO IP Configuration 
@@ -1807,7 +1760,6 @@ When static half-empty
 dual threshold is valid, 
 Set and Clear are valid. 
 
-
 --- page 48 ---
 5 Gowin FIFO/FIFO SC IP Configuration 5.1 Gowin FIFO IP Configuration 
  
@@ -1872,7 +1824,6 @@ When Output Register
 Selected is valid, it can 
 be selected. 
 
-
 --- page 49 ---
 5 Gowin FIFO/FIFO SC IP Configuration 5.2 FIFO SC IP Configuration 
  
@@ -1893,7 +1844,6 @@ Table 5-2 Gowin FIFO SC IP Parameters
 Tab Parameter Description Remarks 
 General  Device Select a device - 
 Device Version  Select a version - 
-
 
 
 --- page 50 ---
@@ -1955,7 +1905,6 @@ Write Data Width Write data width
 Read Depth Read data depth 
 Read Data Width Read data width 
 Read Mode Standard FIFO Standard FIFO The standard FIFO 
-
 
 --- page 51 ---
 5 Gowin FIFO/FIFO SC IP Configuration 5.2 FIFO SC IP Configuration 
@@ -2042,7 +1991,6 @@ AlmostFullSetTh
 and 
 AlmostFullClrTh 
 input. 
-
 
 --- page 52 ---
 5 Gowin FIFO/FIFO SC IP Configuration 5.2 FIFO SC IP Configuration 
@@ -2135,7 +2083,6 @@ Select dual constant
 threshold; Set and 
 Clear are valid. 
 
-
 --- page 53 ---
 5 Gowin FIFO/FIFO SC IP Configuration 5.2 FIFO SC IP Configuration 
  
@@ -2173,7 +2120,6 @@ Notes!
  To enable the ECC function, data bitwidth needs to be less than or equal to 64-bit. 
  Different output control signals and thresholds can be configured according to the 
 requirements. Table 5-2 shows the FIFO SC IP configuration.
-
 
 --- page 54 ---
  

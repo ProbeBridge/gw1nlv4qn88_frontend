@@ -1,5 +1,4 @@
 
-
 --- page 1 ---
  
  
@@ -19,7 +18,6 @@ Gowin FIFO HS
 IPUG760-1.2E, 07/01/2021 
   
  
-
 
 
 --- page 2 ---
@@ -43,7 +41,6 @@ without prior notice. Anyone relying on this documentation should contact GOWINS
 the current documentation and errata. 
 
 
-
 --- page 3 ---
  
  
@@ -54,7 +51,6 @@ Date Version Description
 07/01/2021 1.2E 
  FIFO SC HS IP timing figures in Chapter 4 updated. 
  FIFO HS IP configuration interface in Chapter 5 added. 
-
 
 --- page 4 ---
  Contents 
@@ -88,14 +84,12 @@ List of Tables .................................................................
 5.1 FIFO HS IP Configuration ................................................................................................. 30 
 5.2 FIFO SC HS IP Configuration ........................................................................................... 35 
 
-
 --- page 5 ---
  Contents 
   
 IPUG760-1.2E ii 
  
 6 Reference Design .......................................................................................... 40 
-
 
 --- page 6 ---
  List of Figures 
@@ -130,7 +124,6 @@ Figure 4-22 FIFO SC HS IP Timing ...............................................
 Figure 4-23 FIFO SC HS Configuration ............................................................................................. 28 
 Figure 4-24 FIFO SC HS IP Timing ................................................................................................... 29 
 
-
 --- page 7 ---
  List of Figures 
   
@@ -138,7 +131,6 @@ IPUG760-1.2E iv
  
 Figure 5-1 FIFO HS IP Configuration Interface ................................................................................. 30 
 Figure 5-2 FIFO SC HS IP Configuration Interface ........................................................................... 35 
-
 
 --- page 8 ---
  List of Tables 
@@ -156,7 +148,6 @@ Table 3-1 FIFO HS IP IO Post ...................................................
 Table 3-2 FIFO SC HS IP IO Post ...................................................................................................... 12 
 Table 5-1 FIFO HS IP Configuration Parameter ................................................................................ 31 
 Table 5-2 FIFO SC HS IP Configuration Parameter .......................................................................... 36 
-
 
 --- page 9 ---
 1 About This Guide 1.1 Purpose 
@@ -187,7 +178,6 @@ LUT Look-up Tables
 GSR Global System Reset 
 ECC Error Correcting Code 
 
-
 --- page 10 ---
 1 About This Guide 1.4 Support and Feedback  
  
@@ -199,7 +189,6 @@ technical support. If you have any questions, comments, or suggestions,
 please feel free to contact us directly by the following ways. 
 Website: www.gowinsemi.com/en 
 E-mail: support@gowinsemi.com 
-
 
 --- page 11 ---
 2 FIFO Overview 2.1 FIFO  
@@ -229,7 +218,6 @@ different thresholds.
 FIFO HS contains both synchronous FIFO (FIFO SC HS IP) and 
 asynchronous FIFO (FIFO HS IP). The structures of these are shown in 
 Figure 2-1 and Figure 2-2 respectively. 
-
 
 --- page 12 ---
 2 FIFO Overview 2.2 FIFO HS/FIFO SC HS IP  
@@ -289,7 +277,6 @@ asynchronous FIFO (FIFO HS) IP.
  The read ports signals and write ports signals of the synchronous FIFO 
 are all controlled by one clock domain; 
 
-
 --- page 13 ---
 2 FIFO Overview 2.2 FIFO HS/FIFO SC HS IP  
  
@@ -311,7 +298,6 @@ Design Files Verilog (encrypted)
 Verilog                      – 
 Synthesis Software GowinSynthesis® 
 Application Software Gowin Software (V1.9.8Beta) 
-
 
 --- page 14 ---
 2 FIFO Overview 2.3 FIFO HS/FIFO SC HS IP Function and Feature  
@@ -354,7 +340,6 @@ selected when the asynchronous FIFO HS IP storage structure is
 achieved by block SRAM and the read/write bit-width are equal and are 
 all below than 64bit; 
  The output register function is configurable. If you choose the output 
-
 
 --- page 15 ---
 2 FIFO Overview 2.3 FIFO HS/FIFO SC HS IP Function and Feature  
@@ -399,7 +384,6 @@ chooses enable-control, the output register is controlled by RdEn, and
 the last data cannot be output. If you choose the output register 
 function instead of read-enable control, the read data output will be a 
 cycle later, and the last data will be output. 
-
 
 --- page 16 ---
 2 FIFO Overview 2.4 The maximum Frequency and Resource Utilization of FIFO HS IP  
@@ -463,7 +447,6 @@ RdClk=143.781
 WrClk=134.581 
 RdClk=127.163 
 30 19 21 40 1 
-
 
 --- page 17 ---
 2 FIFO Overview 2.5 The Maximum Frequency and Resource Utilization of FIFO SC HS IP  
@@ -547,7 +530,6 @@ The resource utilization and performance of FIFO SC HS are shown in
 Table 2-4 and Table 2-5. This optimization is only for the FIFO Type of 
 BSRAM, so the FIFO Type of Block SRAM is used as an example. 
 
-
 --- page 18 ---
 2 FIFO Overview 2.5 The Maximum Frequency and Resource Utilization of FIFO SC HS IP  
  
@@ -620,7 +602,6 @@ Note!
 Application verification of FIFO SC HS on other GOWIN FPGA devices will be released in 
 succession.
 
-
 --- page 19 ---
 3 Port Description 3.1 FIFO HS IP Port 
  
@@ -652,7 +633,6 @@ threshold to 0
 AlmostFullTh [ASIZE-1:0] I - Yes Almost-full flag, set 
 threshold to 1 
 Q [RDSIZE-1:0] Output - No Read Data 
-
 
 --- page 20 ---
 3 Port Description 3.2 FIFO SC HS IP Port 
@@ -694,7 +674,6 @@ Full 1 I 0 No Full flag
 Wnum [ASIZE: 0] I 0 Yes Write data number 
 Almost_Empty 1 Output 1 Yes Almost-empty flag 
 
-
 --- page 21 ---
 3 Port Description 3.2 FIFO SC HS IP Port 
  
@@ -704,7 +683,6 @@ Signal Data Width I/O Initial State Optional Description
 Almost_Full 1 Output 0 Yes Almost-full flag 
 ERROR 2 Output 0 Yes ECC check output 
  
-
 
 --- page 22 ---
 4 Timing Description 4.1 FIFO HS IP Signal Timing 
@@ -724,7 +702,6 @@ Figure 4-2 shows a read/write operation of the FIFO HS in the
 configuration shown in Figure 4-1. 
 Figure 4-1 FIFO HS Configuration 
  
-
 
 
 --- page 23 ---
@@ -766,7 +743,6 @@ Figure 4-4 shows a read/write operation of the FIFO HS in the
 configuration shown in Figure 4-3. 
  
 
-
 --- page 24 ---
 4 Timing Description 4.1 FIFO HS IP Signal Timing 
  
@@ -804,7 +780,6 @@ Rnum 1 2 3 4 5 4 3 2 1 0
 Figure 4-6 shows a read/write operation of the FIFO HS in the 
 
 
-
 --- page 25 ---
 4 Timing Description 4.1 FIFO HS IP Signal Timing 
  
@@ -820,7 +795,6 @@ RdEn, so the read data is one cycle later than when the output register is
 not configured, and the last data will not be output under the first read 
 enable, and this data will be the first data output of the next read enable. 
  
-
 
 
 --- page 26 ---
@@ -855,7 +829,6 @@ Figure 4-7 FIFO HS Configuration
  
  
 As shown in Figure 4-7, First-Word Fall-Through selected, it will put 
-
 
 
 --- page 27 ---
@@ -895,7 +868,6 @@ Rnum 1 2 3 4 5 4 3 2 1 0
 Figure 4-9 shows a read/write operation of the FIFO HS in the 
 configuration shown in Figure 4-8. 
 
-
 --- page 28 ---
 4 Timing Description 4.1 FIFO HS IP Signal Timing 
  
@@ -934,7 +906,6 @@ Rnum 1 2 3 4 5 4 3 2 1 0
  
 
 
-
 --- page 29 ---
 4 Timing Description 4.1 FIFO HS IP Signal Timing 
  
@@ -949,7 +920,6 @@ As shown in Figure 4-11, the FWFT mode, the output register and read
 enable control are selected, i.e., the output data of FIFO in FWFT mode is 
 registered at one level, but the registered data is not output immediately, 
 but output under the control of read enable. 
-
 
 
 --- page 30 ---
@@ -992,7 +962,6 @@ eight writes, the write enable will be masked and the Full signal is pulled up,
 and no more data can be written at this time. The Empty signal is pulled up, 
 
 
-
 --- page 31 ---
 4 Timing Description 0 4.2 FIFO SC HS IP Signal Timing 
  
@@ -1025,7 +994,6 @@ Figure 4-15 FIFO SC HS Configuration
 As shown in Figure 4-15, the output register is selected, so the read 
 
 
-
 --- page 32 ---
 4 Timing Description 0 4.2 FIFO SC HS IP Signal Timing 
  
@@ -1056,7 +1024,6 @@ Figure 4-17 FIFO SC HS Configuration
  
 
 
-
 --- page 33 ---
 4 Timing Description 0 4.2 FIFO SC HS IP Signal Timing 
  
@@ -1084,7 +1051,6 @@ Wnum 2 3 4 5 6 7 8 6 5 4 3 2 1 0 210 7 1
  
 Figure 4-20 shows a read/write operation of the FIFO SC HS in the 
 configuration shown in Figure 4-19. 
-
 
 --- page 34 ---
 4 Timing Description 0 4.2 FIFO SC HS IP Signal Timing 
@@ -1115,7 +1081,6 @@ Full
 1
 Almost_Full
  
-
 
 
 --- page 35 ---
@@ -1153,7 +1118,6 @@ Almost_Full
  
 
 
-
 --- page 36 ---
 4 Timing Description 0 4.2 FIFO SC HS IP Signal Timing 
  
@@ -1169,7 +1133,6 @@ As shown in Figure 4-23, the FWFT mode, output register and read
 enable control are selected, that is, the output data of FIFO in FWFT mode 
 is registered at one level. The registered data is not output immediately, but 
 output under the control of read enable. 
-
 
 
 --- page 37 ---
@@ -1193,7 +1156,6 @@ Wnum 2 3 4 5 6 7 8 6 5 4 3 2 1 0 1 21 7
 Almost_Full
  
 
-
 --- page 38 ---
 5 FIFO HS/FIFO SC HS IP Configuration 5.1 FIFO HS IP Configuration 
  
@@ -1208,7 +1170,6 @@ described below.
 FIFO HS IP configuration interface is as shown in Table 5-1. 
 Figure 5-1 FIFO HS IP Configuration Interface 
  
-
 
 
 --- page 39 ---
@@ -1269,7 +1230,6 @@ the first number
 immediately on 
 the output data 
 First-Word Fall-Through FWFT FIFO 
-
 
 --- page 40 ---
 5 FIFO HS/FIFO SC HS IP Configuration 5.1 FIFO HS IP Configuration 
@@ -1341,7 +1301,6 @@ Parameters
 When static almost-full 
 dual threshold is valid, Set 
 and Clear are valid. 
-
 
 --- page 41 ---
 5 FIFO HS/FIFO SC HS IP Configuration 5.1 FIFO HS IP Configuration 
@@ -1427,7 +1386,6 @@ add AlmostEmptySetTh
 and AlmostEmptyClrTh 
 input. 
 
-
 --- page 42 ---
 5 FIFO HS/FIFO SC HS IP Configuration 5.1 FIFO HS IP Configuration 
  
@@ -1482,7 +1440,6 @@ Selected is valid,
 it can be 
 selected. 
 
-
 --- page 43 ---
 5 FIFO HS/FIFO SC HS IP Configuration 5.2 FIFO SC HS IP Configuration 
  
@@ -1499,7 +1456,6 @@ Figure 5-2 shows the FIFO SC HS IP configuration interface.
 Figure 5-2 FIFO SC HS IP Configuration Interface 
  
  
-
 
 
 --- page 44 ---
@@ -1560,7 +1516,6 @@ Standard FIFO reads
 and writes timing in 
 accordance with the 
 timing standard. FWFT 
-
 
 --- page 45 ---
 5 FIFO HS/FIFO SC HS IP Configuration 5.2 FIFO SC HS IP Configuration 
@@ -1660,7 +1615,6 @@ Flag is valid, users can
 select one of four 
 options: Empty -Single 
 
-
 --- page 46 ---
 5 FIFO HS/FIFO SC HS IP Configuration 5.2 FIFO SC HS IP Configuration 
  
@@ -1737,7 +1691,6 @@ must to be met to avoid
 sampling metastable 
 data. 
 
-
 --- page 47 ---
 5 FIFO HS/FIFO SC HS IP Configuration 5.2 FIFO SC HS IP Configuration 
  
@@ -1755,7 +1708,6 @@ Note!
 requirements. Table 5-2 shows the FIFO IP configuration.
  
 
-
 --- page 48 ---
 6 Reference Design  
  
@@ -1764,7 +1716,6 @@ IPUG760-1.2E 40(40)
 6 Reference Design 
 The function of FIFO HS/FIFO SC HS is identical to FIFO/FIFO SC, 
 and you can refer to the reference design of FIFO and FIFO_SC.  
-
 
 --- page 49 ---
  
