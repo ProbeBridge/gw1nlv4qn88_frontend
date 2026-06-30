@@ -25,7 +25,6 @@ The design also includes a runtime `test_mode` mux. When `test_mode=1`, the IDES
 - MIPI LP placeholders: Bank0 pins 134/133, 132/131, 130/129.
 - MIPI HS placeholders: adjacent Bank1 TLVDS-capable pairs 84/83, 82/81, 80/79.
 - PC logic-analyzer output: Bank0 `par_d[7:0]`, `par_clk`, `par_valid`, and three status pins.
-- ESP32-P4 strap policy: keep only IO36 pulled up, and IO35 pulled up with a push button to GND. Do not reserve or require any other P4 strap pins for FPGA control, debug, PARLIO, CSI, or SPI/SWJ planning.
 
 The current electrical IO type is `LVCMOS18` for PnR/board-test safety. This is not yet a true TLVDS input electrical validation.
 

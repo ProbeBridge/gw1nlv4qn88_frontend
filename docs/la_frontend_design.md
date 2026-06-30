@@ -683,5 +683,3 @@ IOLOGIC: 16 IDES8
 ```
 
 The 16 LA input pairs are placed on TLVDS-capable P/N pins, but the current Gowin DDR IP samples the P-side top-level pins directly with LVCMOS18 constraints. The N-side pins are retained as threshold/reference placeholders. True TLVDS input electrical validation remains a separate step.
-
-ESP32-P4 board strap policy: only keep IO36 pulled up, and IO35 pulled up with a push button to GND. Other P4 strap pins have been removed from the board plan, so FPGA-to-P4 control, debug, PARLIO, CSI, and future SPI/SWJ signals must not rely on any additional P4 strap pins.
