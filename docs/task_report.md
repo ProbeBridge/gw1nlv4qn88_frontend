@@ -386,3 +386,10 @@ BSRAM: 4/10
 ```
 
 The current result is a good functional and resource milestone, not a signoff 1GS/s board image. The remaining timing failures are pclk-domain FSM/control paths, not BSRAM capacity. For a timing-clean board bitstream, the next step should either use the known RAW-only 125 MHz path for electrical bring-up, or split capture and packet output so the 125 MHz side only fills raw banks/short status while the encoder/output FSM drains through an elastic FIFO at a lower clock.
+
+## 125 MHz MIX encoder timing pass
+
+- Time: 2026-07-01 06:36:13
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Committed local EasyEDA task report archive first, rebased on origin/main, then tested 125 MHz 1G downstream MIX timing repairs. Implemented staged constant-channel payload summary, Gowin/Synplify one-hot encoding on enc_state, an explicit BSRAM read-data register before RAW/channel byte selection, and removed the top-level block_seq debug XOR path. Functional checks passed: run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 1, run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 0, run_board_test_lq144_sim.ps1, and run_iir_glitch_filter_sim.ps1. Gowin PnR still does not meet 125 MHz, but improves from the previous 92.571 MHz / 135 setup-violated endpoints to 118.366 MHz / 23 setup-violated endpoints, 0 hold violations, Logic 724/4608, Register 792/3756, BSRAM 4/10. Remaining worst paths are small negative-slack pclk-domain output/control paths, mainly E_CH_RAW_EMIT/E_RLE_CONST_VALUE to scan_rle_shift, hdr_idx decode, and a small payload length path. A direct mask lookup and extra advance-state experiment were tested but worsened PnR, so the checked working tree keeps the best shift-register version. Current conclusion: local pipelining materially improves timing but is not signoff; to close 125 MHz reliably, split 125 MHz capture/statistics from packet output through a lower-speed/elastic output micro-engine, or keep RAW-only for 125 MHz electrical bring-up and run MIX at a lower packetizer clock.

@@ -110,7 +110,7 @@ module la_capture_1g4b_selftest_lq144 #(
             if (source_advance) begin
                 sample_base <= sample_base + 16'd8;
             end
-            status_input_xor <= ^la_din_p ^ ^la_ref_n ^ block_seq[0];
+            status_input_xor <= ^la_din_p ^ ^la_ref_n;
         end
     end
 
