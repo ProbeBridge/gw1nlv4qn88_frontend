@@ -683,3 +683,36 @@ IOLOGIC: 16 IDES8
 ```
 
 The 16 LA input pairs are placed on TLVDS-capable P/N pins, but the current Gowin DDR IP samples the P-side top-level pins directly with LVCMOS18 constraints. The N-side pins are retained as threshold/reference placeholders. True TLVDS input electrical validation remains a separate step.
+
+## LQ144 1GS/s-Equivalent Downstream Self-Test
+
+`la_capture_1g4b_selftest_lq144` is a focused downstream self-test target. It does not validate true IDES8 input sampling. Instead, it uses the 50 MHz oscillator on LQ144 `IOR9A/GCLKT_2` to generate a 500 MHz PLL clock and a 125 MHz pclk. Every pclk cycle generates eight consecutive 16-bit counter samples, giving a 16-channel 1GS/s-equivalent synthetic source.
+
+Passing data path:
+
+```text
+50 MHz osc
+  -> rPLL 500 MHz
+  -> CLKDIV /4 pclk 125 MHz
+  -> 8-sample-per-pclk counter source
+  -> sample-major to channel-major transpose
+  -> 4-BSRAM address-partitioned ping-pong raw buffer
+  -> RAW packet streamer
+  -> 8-bit strobed parallel output
+```
+
+The rejected alternative was a 250 MHz two-phase write path using two 64-bit writes per pclk. It kept the 4-BSRAM budget but did not close timing on GW1N-LV4LQ144C6/I5. The passing implementation uses four SDPX9B blocks as one 128-bit-wide pclk-domain memory and encodes the ping-pong bank in the address high bit.
+
+Current PnR result:
+
+```text
+pclk constraint: 125.000 MHz
+pclk Fmax:       129.690 MHz
+setup violations: 0
+hold violations:  0
+worst setup:    +0.289 ns
+worst hold:     +0.596 ns
+BSRAM:          4/10
+```
+
+This target is RAW-only. Overflow is expected under continuous synthetic 1GS/s x16 input because the 8-bit debug output is intentionally narrower than the raw input stream. The final product path still needs the RLE/raw-mix encoder and the real IDES8/TLVDS input validation.

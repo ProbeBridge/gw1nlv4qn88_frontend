@@ -32,6 +32,7 @@ try {
         (Join-Path $repo "src\rtl\gowin_rpll_20m_to_200m.v") `
         (Join-Path $repo "src\rtl\la_sample_to_channel_major.v") `
         (Join-Path $repo "src\rtl\la_board_sdp36.v") `
+        (Join-Path $repo "src\rtl\la_board_raw_bank128.v") `
         (Join-Path $repo "src\rtl\la_raw_rle_mix_encoder8.v") `
         (Join-Path $repo "src\rtl\la_capture_board_test_lq144.v") `
         (Join-Path $repo "sim\tb_la_capture_board_test_lq144.v")
