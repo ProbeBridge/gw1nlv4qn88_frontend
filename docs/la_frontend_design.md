@@ -626,3 +626,62 @@ else:
 The extra `2` in `rle_estimate` is the `encoded_channel_mask`.
 
 This needs the raw block buffer anyway, but avoids having to store speculative RLE records that might later be discarded.
+
+## LQ144 Board-Test Mode
+
+The first real board validation target is `la_capture_board_test_lq144`.
+
+Board-test data path:
+
+```text
+20 MHz osc
+  -> rPLL 200 MHz
+  -> Gowin IDES8 + CLKDIV
+  -> pclk 50 MHz
+  -> sample-major/channel-major selection
+  -> 64-frame ping-pong raw buffer
+  -> RAW/RLE mix encoder
+  -> 8-bit strobed parallel output
+```
+
+`test_mode=1` bypasses the IDES8 output with a pclk-domain 16-bit counter pattern. This verifies the ping-pong buffer, block encoder, packet framing, output strobe, and PC-side decode before depending on external LA input signal quality. `test_mode=0` selects the real IDES8 sample output.
+
+The board-test packet format is byte oriented:
+
+```text
+55 aa 4c
+type       00 RAW, 02 RLE
+seq_lo
+seq_hi
+frame_count
+flags
+payload_len_lo
+payload_len_hi
+payload
+```
+
+The current RLE payload uses 3-byte records:
+
+```text
+channel[3:0]
+run_len
+value
+```
+
+For board-test stability, `test_mode=1` pauses capture between blocks while the encoder drains. This is intentional and does not prove continuous full-rate streaming. Continuous capture needs a faster encoder front end, record FIFO/staging, or a wider/faster transport.
+
+Current LQ144 PnR result at the 400 Msps nominal sample target:
+
+```text
+IDES fclk: 200 MHz
+IDES pclk: 50 MHz
+Setup violations: 0
+Hold violations: 0
+ides_pclk Fmax: 61.553 MHz
+BSRAM: 8/10
+IOLOGIC: 16 IDES8
+```
+
+The 16 LA input pairs are placed on TLVDS-capable P/N pins, but the current Gowin DDR IP samples the P-side top-level pins directly with LVCMOS18 constraints. The N-side pins are retained as threshold/reference placeholders. True TLVDS input electrical validation remains a separate step.
+
+ESP32-P4 board strap policy: only keep IO36 pulled up, and IO35 pulled up with a push button to GND. Other P4 strap pins have been removed from the board plan, so FPGA-to-P4 control, debug, PARLIO, CSI, and future SPI/SWJ signals must not rely on any additional P4 strap pins.

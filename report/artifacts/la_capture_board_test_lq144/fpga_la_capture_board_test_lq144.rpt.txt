@@ -1,0 +1,304 @@
+﻿//Copyright (C)2014-2025 Gowin Semiconductor Corporation.
+//All rights reserved.
+
+
+1. PnR Messages
+
+  <Report Title>: PnR Report
+  <Design File>: G:\agent_test_project\gw1nlv4qn88_frontend\impl\gwsynthesis\fpga_la_capture_board_test_lq144.vg
+  <Physical Constraints File>: G:\agent_test_project\gw1nlv4qn88_frontend\constraints\la_capture_board_test_lq144.cst
+  <Timing Constraints File>: G:\agent_test_project\gw1nlv4qn88_frontend\constraints\la_capture_board_test_lq144.sdc
+  <Tool Version>: V1.9.11.02 (64-bit)
+  <Part Number>: GW1N-LV4LQ144C6/I5
+  <Device>: GW1N-4
+  <Created Time>:Tue Jun 30 11:14:25 2026
+
+
+2. PnR Details
+
+  Running placement:
+    Placement Phase 0: CPU time = 0h 0m 0.613s, Elapsed time = 0h 0m 0.612s
+    Placement Phase 1: CPU time = 0h 0m 0.071s, Elapsed time = 0h 0m 0.071s
+    Placement Phase 2: CPU time = 0h 0m 0.206s, Elapsed time = 0h 0m 0.206s
+    Placement Phase 3: CPU time = 0h 0m 0.924s, Elapsed time = 0h 0m 0.924s
+    Total Placement: CPU time = 0h 0m 2s, Elapsed time = 0h 0m 2s
+ Running routing:
+    Routing Phase 0: CPU time = 0h 0m 0.001s, Elapsed time = 0h 0m 0.001s
+    Routing Phase 1: CPU time = 0h 0m 0.139s, Elapsed time = 0h 0m 0.139s
+    Routing Phase 2: CPU time = 0h 0m 2s, Elapsed time = 0h 0m 2s
+    Routing Phase 3: CPU time = 0h 0m 0s, Elapsed time = 0h 0m 0s
+    Total Routing: CPU time = 0h 0m 2s, Elapsed time = 0h 0m 2s
+ Generate output files:
+    CPU time = 0h 0m 0.657s, Elapsed time = 0h 0m 0.657s
+
+ Total Time and Memory Usage: CPU time = 0h 0m 4s, Elapsed time = 0h 0m 4s, Peak memory usage = 209MB
+
+
+3. Resource Usage Summary
+
+  --------------------------------------------------------------------------------
+  Resources                   | Usage                               | Utilization
+  --------------------------------------------------------------------------------
+  Logic                       | 1966/4608                           |  43%
+    --LUT,ALU,ROM16           | 1966(1747 LUT, 219 ALU, 0 ROM16)    | -
+    --SSRAM(RAM16)            | 0                                   | -
+  Register                    | 1320/3756                           |  36%
+    --Logic Register as Latch | 0/3456                              |  0%
+    --Logic Register as FF    | 1310/3456                           |  38%
+    --I/O Register as Latch   | 0/300                               |  0%
+    --I/O Register as FF      | 10/300                              |  4%
+  CLS                         | 1238/2304                           |  54%
+  I/O Port                    | 60/120                              |  50%
+  I/O Buf                     | 60                                  | -
+    --Input Buf               | 35                                  | -
+    --Output Buf              | 25                                  | -
+    --Inout Buf               | 0                                   | -
+  IOLOGIC                     | 32/100                              | 32%
+    --IDES8                   | 16
+  BSRAM                       | 8/10                                | 80%
+    --SDPX9B                  | 8
+  ================================================================================
+
+
+
+4. I/O Bank Usage Summary
+
+  --------------------------------------
+  I/O Bank  | Usage       | Utilization
+  --------------------------------------
+  bank 0   | 21/33       | 64%
+  bank 1   | 10/24       | 42%
+  bank 2   | 19/38       | 50%
+  bank 3   | 10/25       | 40%
+  ======================================
+
+
+5. Clock Resource Usage Summary
+
+  ------------------------------------------
+  Clock Resource| Usage         | Utilization
+  ------------------------------------------
+  PRIMARY       | 1/8           | 13%
+  LW            | 5/8           | 63%
+  GCLK_PIN      | 4/6           | 67%
+  CLKDIV        | 1/6           | 17%
+  rPLL          | 1/2           | 50%
+  ==========================================
+
+
+6. Global Clock Signals
+
+  -------------------------------------------
+  Signal         | Global Clock   | Location
+  -------------------------------------------
+  ides_pclk      | PRIMARY        |  LEFT RIGHT
+  reset          | LW             |  -
+  encoder_reset  | LW             |  -
+  encoder/cap_write| LW             |  -
+  encoder/pending_bank_6| LW             |  -
+  encoder/n4502_13| LW             |  -
+  osc_20m_d      | HCLK           | BANK4_BANK5_HCLK0
+  ides_fclk      | HCLK           | BANK4_BANK5_HCLK1 BANK6_BANK7_HCLK1 BANK2_BANK3_HCLK1
+  ===========================================
+
+
+7. Pinout by Port Name
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Port Name         | Diff Pair | Loc./Bank     | Constraint | Dir.  | Site     | CFG             | IO Type    | Drive | Pull Mode | PCI Clamp | Hysteresis | Open Drain | Vref       | Single Resistor | Diff Resistor | BankVccio
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+osc_20m           | -         | 56/2          | Y          | in    | IOB19[A] | GCLKT_5         | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+reset_n           | -         | 121/0         | Y          | in    | IOT24[A] | -               | LVCMOS18   | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+test_mode         | -         | 120/0         | Y          | in    | IOT24[B] | -               | LVCMOS18   | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_din_p[0]       | -         | 58/2          | Y          | in    | IOB20[A] | GCLKT_4         | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_din_p[1]       | -         | 62/2          | Y          | in    | IOB22[A] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_din_p[2]       | -         | 64/2          | Y          | in    | IOB24[A] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_din_p[3]       | -         | 66/2          | Y          | in    | IOB26[A] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_din_p[4]       | -         | 70/2          | Y          | in    | IOB30[A] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_din_p[5]       | -         | 75/2          | Y          | in    | IOB34[A] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_din_p[6]       | -         | 78/2          | Y          | in    | IOB36[A] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_din_p[7]       | -         | 38/2          | Y          | in    | IOB6[A]  | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_din_p[8]       | -         | 42/2          | Y          | in    | IOB8[A]  | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_din_p[9]       | -         | 25/3          | Y          | in    | IOL11[A] | GCLKT_6         | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_din_p[10]      | -         | 27/3          | Y          | in    | IOL13[A] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_din_p[11]      | -         | 29/3          | Y          | in    | IOL15[A] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_din_p[12]      | -         | 7/3           | Y          | in    | IOL4[A]  | LPLL_T_fb       | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_din_p[13]      | -         | 9/3           | Y          | in    | IOL6[A]  | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_din_p[14]      | -         | 102/1         | Y          | in    | IOR4[A]  | RPLL_T_fb       | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_din_p[15]      | -         | 100/1         | Y          | in    | IOR6[A]  | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_ref_n[0]       | -         | 59/2          | Y          | in    | IOB20[B] | GCLKC_4         | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_ref_n[1]       | -         | 63/2          | Y          | in    | IOB22[B] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_ref_n[2]       | -         | 65/2          | Y          | in    | IOB24[B] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_ref_n[3]       | -         | 67/2          | Y          | in    | IOB26[B] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_ref_n[4]       | -         | 71/2          | Y          | in    | IOB30[B] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_ref_n[5]       | -         | 72/2          | Y          | in    | IOB34[B] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_ref_n[6]       | -         | 76/2          | Y          | in    | IOB36[B] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_ref_n[7]       | -         | 39/2          | Y          | in    | IOB6[B]  | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_ref_n[8]       | -         | 43/2          | Y          | in    | IOB8[B]  | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+la_ref_n[9]       | -         | 26/3          | Y          | in    | IOL11[B] | GCLKC_6         | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_ref_n[10]      | -         | 28/3          | Y          | in    | IOL13[B] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_ref_n[11]      | -         | 30/3          | Y          | in    | IOL15[B] | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_ref_n[12]      | -         | 8/3           | Y          | in    | IOL4[B]  | LPLL_C_fb       | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_ref_n[13]      | -         | 10/3          | Y          | in    | IOL6[B]  | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_ref_n[14]      | -         | 101/1         | Y          | in    | IOR4[B]  | RPLL_C_fb       | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+la_ref_n[15]      | -         | 99/1          | Y          | in    | IOR6[B]  | -               | LVCMOS18   | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+par_clk           | -         | 128/0         | Y          | out   | IOT17[A] | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+par_valid         | -         | 126/0         | Y          | out   | IOT18[B] | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+par_d[0]          | -         | 142/0         | Y          | out   | IOT4[A]  | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+par_d[1]          | -         | 141/0         | Y          | out   | IOT4[B]  | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+par_d[2]          | -         | 140/0         | Y          | out   | IOT6[A]  | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+par_d[3]          | -         | 139/0         | Y          | out   | IOT6[B]  | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+par_d[4]          | -         | 138/0         | Y          | out   | IOT7[A]  | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+par_d[5]          | -         | 137/0         | Y          | out   | IOT7[B]  | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+par_d[6]          | -         | 136/0         | Y          | out   | IOT9[A]  | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+par_d[7]          | -         | 135/0         | Y          | out   | IOT9[B]  | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+status_lock       | -         | 124/0         | Y          | out   | IOT20[A] | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+status_overflow   | -         | 123/0         | Y          | out   | IOT22[A] | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+status_input_xor  | -         | 122/0         | Y          | out   | IOT22[B] | -               | LVCMOS18   | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+csi_lp_clk_p      | -         | 134/0         | Y          | out   | IOT12[A] | -               | LVCMOS18   | 4     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+csi_lp_clk_n      | -         | 133/0         | Y          | out   | IOT12[B] | -               | LVCMOS18   | 4     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+csi_lp_d0_p       | -         | 132/0         | Y          | out   | IOT14[A] | -               | LVCMOS18   | 4     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+csi_lp_d0_n       | -         | 131/0         | Y          | out   | IOT14[B] | -               | LVCMOS18   | 4     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+csi_lp_d1_p       | -         | 130/0         | Y          | out   | IOT16[A] | -               | LVCMOS18   | 4     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+csi_lp_d1_n       | -         | 129/0         | Y          | out   | IOT16[B] | -               | LVCMOS18   | 4     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+csi_hs_clk_p      | -         | 84/1          | Y          | out   | IOR11[A] | GCLKT_3         | LVCMOS18   | 4     | NONE      | NA        | NA         | OFF        | NA         | OFF             | NA            | 1.8
+csi_hs_clk_n      | -         | 83/1          | Y          | out   | IOR11[B] | GCLKC_3         | LVCMOS18   | 4     | NONE      | NA        | NA         | OFF        | NA         | OFF             | NA            | 1.8
+csi_hs_d0_p       | -         | 82/1          | Y          | out   | IOR15[A] | -               | LVCMOS18   | 4     | NONE      | NA        | NA         | OFF        | NA         | OFF             | NA            | 1.8
+csi_hs_d0_n       | -         | 81/1          | Y          | out   | IOR15[B] | -               | LVCMOS18   | 4     | NONE      | NA        | NA         | OFF        | NA         | OFF             | NA            | 1.8
+csi_hs_d1_p       | -         | 80/1          | Y          | out   | IOR17[A] | -               | LVCMOS18   | 4     | NONE      | NA        | NA         | OFF        | NA         | OFF             | NA            | 1.8
+csi_hs_d1_n       | -         | 79/1          | Y          | out   | IOR17[B] | -               | LVCMOS18   | 4     | NONE      | NA        | NA         | OFF        | NA         | OFF             | NA            | 1.8
+=========================================================================================================================================================================================================================
+
+
+
+
+8. All Package Pins
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Loc./Bank| Signal            | Dir.  | Site     | CFG             | IO Type  | Drive | Pull Mode | PCI Clamp | Hysteresis | Open Drain | Vref       | Single Resistor | Diff Resistor | Bank Vccio
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+144/0    | -                 | in    | IOT2[B]  | MODE0           | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+143/0    | -                 | in    | IOT3[B]  | MODE1           | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+142/0    | par_d[0]          | out   | IOT4[A]  | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+141/0    | par_d[1]          | out   | IOT4[B]  | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+140/0    | par_d[2]          | out   | IOT6[A]  | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+139/0    | par_d[3]          | out   | IOT6[B]  | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+138/0    | par_d[4]          | out   | IOT7[A]  | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+137/0    | par_d[5]          | out   | IOT7[B]  | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+136/0    | par_d[6]          | out   | IOT9[A]  | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+135/0    | par_d[7]          | out   | IOT9[B]  | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+134/0    | csi_lp_clk_p      | out   | IOT12[A] | -               | LVCMOS18 | 4     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+133/0    | csi_lp_clk_n      | out   | IOT12[B] | -               | LVCMOS18 | 4     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+132/0    | csi_lp_d0_p       | out   | IOT14[A] | -               | LVCMOS18 | 4     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+131/0    | csi_lp_d0_n       | out   | IOT14[B] | -               | LVCMOS18 | 4     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+130/0    | csi_lp_d1_p       | out   | IOT16[A] | -               | LVCMOS18 | 4     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+129/0    | csi_lp_d1_n       | out   | IOT16[B] | -               | LVCMOS18 | 4     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+128/0    | par_clk           | out   | IOT17[A] | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+126/0    | par_valid         | out   | IOT18[B] | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+124/0    | status_lock       | out   | IOT20[A] | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+123/0    | status_overflow   | out   | IOT22[A] | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+122/0    | status_input_xor  | out   | IOT22[B] | -               | LVCMOS18 | 8     | NONE      | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+121/0    | reset_n           | in    | IOT24[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+120/0    | test_mode         | in    | IOT24[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+119/0    | -                 | in    | IOT26[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+118/0    | -                 | in    | IOT26[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+117/0    | -                 | in    | IOT30[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+116/0    | -                 | in    | IOT30[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+115/0    | -                 | in    | IOT33[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+114/0    | -                 | in    | IOT33[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+113/0    | -                 | in    | IOT35[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+112/0    | -                 | in    | IOT35[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+111/0    | -                 | in    | IOT37[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+110/0    | -                 | in    | IOT37[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+32/2     | -                 | in    | IOB4[B]  | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+34/2     | -                 | in    | IOB5[B]  | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+38/2     | la_din_p[7]       | in    | IOB6[A]  | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+39/2     | la_ref_n[7]       | in    | IOB6[B]  | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+40/2     | -                 | in    | IOB7[A]  | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+41/2     | -                 | in    | IOB7[B]  | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+42/2     | la_din_p[8]       | in    | IOB8[A]  | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+43/2     | la_ref_n[8]       | in    | IOB8[B]  | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+44/2     | -                 | in    | IOB10[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+45/2     | -                 | in    | IOB10[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+46/2     | -                 | in    | IOB11[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+47/2     | -                 | in    | IOB11[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+48/2     | -                 | in    | IOB12[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+49/2     | -                 | in    | IOB12[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+50/2     | -                 | in    | IOB14[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+51/2     | -                 | in    | IOB14[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+52/2     | -                 | in    | IOB16[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+54/2     | -                 | in    | IOB16[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+56/2     | osc_20m           | in    | IOB19[A] | GCLKT_5         | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+57/2     | -                 | in    | IOB19[B] | GCLKC_5         | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+58/2     | la_din_p[0]       | in    | IOB20[A] | GCLKT_4         | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+59/2     | la_ref_n[0]       | in    | IOB20[B] | GCLKC_4         | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+60/2     | -                 | in    | IOB21[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+61/2     | -                 | in    | IOB21[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+62/2     | la_din_p[1]       | in    | IOB22[A] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+63/2     | la_ref_n[1]       | in    | IOB22[B] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+64/2     | la_din_p[2]       | in    | IOB24[A] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+65/2     | la_ref_n[2]       | in    | IOB24[B] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+66/2     | la_din_p[3]       | in    | IOB26[A] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+67/2     | la_ref_n[3]       | in    | IOB26[B] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+68/2     | -                 | in    | IOB28[A] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+69/2     | -                 | in    | IOB28[B] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+70/2     | la_din_p[4]       | in    | IOB30[A] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+71/2     | la_ref_n[4]       | in    | IOB30[B] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+75/2     | la_din_p[5]       | in    | IOB34[A] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+72/2     | la_ref_n[5]       | in    | IOB34[B] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+78/2     | la_din_p[6]       | in    | IOB36[A] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+76/2     | la_ref_n[6]       | in    | IOB36[B] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+3/3      | -                 | in    | IOL2[A]  | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+4/3      | -                 | in    | IOL3[A]  | JTAGSEL_N/LPLL_T_in | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+6/3      | -                 | in    | IOL3[B]  | LPLL_C_in       | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+7/3      | la_din_p[12]      | in    | IOL4[A]  | LPLL_T_fb       | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+8/3      | la_ref_n[12]      | in    | IOL4[B]  | LPLL_C_fb       | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+9/3      | la_din_p[13]      | in    | IOL6[A]  | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+10/3     | la_ref_n[13]      | in    | IOL6[B]  | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+11/3     | -                 | in    | IOL9[A]  | GCLKT_7         | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+12/3     | -                 | in    | IOL9[B]  | GCLKC_7         | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+13/3     | -                 | in    | IOL10[A] | TMS             | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+14/3     | -                 | in    | IOL10[B] | TCK             | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+15/3     | -                 | in    | IOL10[C] | SCLK            | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+16/3     | -                 | in    | IOL10[D] | TDI             | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+18/3     | -                 | out   | IOL10[E] | TDO             | LVCMOS18 | 8     | UP        | NA        | NA         | OFF        | NA         | NA              | NA            | 1.8
+20/3     | -                 | in    | IOL10[F] | RECONFIG_N      | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+21/3     | -                 | in    | IOL10[G] | DONE            | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+22/3     | -                 | in    | IOL10[H] | READY           | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+23/3     | -                 | in    | IOL10[I] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+24/3     | -                 | in    | IOL10[J] | -               | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+25/3     | la_din_p[9]       | in    | IOL11[A] | GCLKT_6         | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+26/3     | la_ref_n[9]       | in    | IOL11[B] | GCLKC_6         | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+27/3     | la_din_p[10]      | in    | IOL13[A] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+28/3     | la_ref_n[10]      | in    | IOL13[B] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+29/3     | la_din_p[11]      | in    | IOL15[A] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+30/3     | la_ref_n[11]      | in    | IOL15[B] | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+106/1    | -                 | in    | IOR3[A]  | RPLL_T_in       | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+104/1    | -                 | in    | IOR3[B]  | RPLL_C_in       | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+102/1    | la_din_p[14]      | in    | IOR4[A]  | RPLL_T_fb       | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+101/1    | la_ref_n[14]      | in    | IOR4[B]  | RPLL_C_fb       | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+100/1    | la_din_p[15]      | in    | IOR6[A]  | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+99/1     | la_ref_n[15]      | in    | IOR6[B]  | -               | LVCMOS18 | NA    | NONE      | ON        | NONE       | NA         | NA         | OFF             | NA            | 1.8
+98/1     | -                 | in    | IOR9[A]  | GCLKT_2         | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+97/1     | -                 | in    | IOR9[B]  | GCLKC_2         | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+96/1     | -                 | in    | IOR10[A] | MI/D7           | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+95/1     | -                 | in    | IOR10[B] | MO/D6           | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+94/1     | -                 | in    | IOR10[C] | MCS_N/D5        | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+93/1     | -                 | in    | IOR10[D] | MCLK/D4         | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+92/1     | -                 | in    | IOR10[E] | FASTRD_N/D3     | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+90/1     | -                 | in    | IOR10[F] | SI/D2           | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+88/1     | -                 | in    | IOR10[G] | SO/D1           | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+87/1     | -                 | in    | IOR10[H] | SSPI_CS_N/D0    | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+86/1     | -                 | in    | IOR10[I] | DIN/CLKHOLD_N   | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+85/1     | -                 | in    | IOR10[J] | DOUT/WE_N       | LVCMOS18 | NA    | UP        | ON        | NONE       | NA         | NA         | NA              | NA            | 1.8
+84/1     | csi_hs_clk_p      | out   | IOR11[A] | GCLKT_3         | LVCMOS18 | 4     | NONE      | NA        | NA         | OFF        | NA         | OFF             | NA            | 1.8
+83/1     | csi_hs_clk_n      | out   | IOR11[B] | GCLKC_3         | LVCMOS18 | 4     | NONE      | NA        | NA         | OFF        | NA         | OFF             | NA            | 1.8
+82/1     | csi_hs_d0_p       | out   | IOR15[A] | -               | LVCMOS18 | 4     | NONE      | NA        | NA         | OFF        | NA         | OFF             | NA            | 1.8
+81/1     | csi_hs_d0_n       | out   | IOR15[B] | -               | LVCMOS18 | 4     | NONE      | NA        | NA         | OFF        | NA         | OFF             | NA            | 1.8
+80/1     | csi_hs_d1_p       | out   | IOR17[A] | -               | LVCMOS18 | 4     | NONE      | NA        | NA         | OFF        | NA         | OFF             | NA            | 1.8
+79/1     | csi_hs_d1_n       | out   | IOR17[B] | -               | LVCMOS18 | 4     | NONE      | NA        | NA         | OFF        | NA         | OFF             | NA            | 1.8
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+==============================================================================================================================================================================================
