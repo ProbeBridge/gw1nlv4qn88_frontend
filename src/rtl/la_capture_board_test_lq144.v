@@ -9,24 +9,11 @@ module la_capture_board_test_lq144 (
 
     output wire        par_clk,
     output reg         par_valid,
-    output reg  [7:0]  par_d,
+    output reg  [15:0] par_d,
 
     output wire        status_lock,
     output wire        status_overflow,
-    output reg         status_input_xor,
-
-    output wire        csi_lp_clk_p,
-    output wire        csi_lp_clk_n,
-    output wire        csi_lp_d0_p,
-    output wire        csi_lp_d0_n,
-    output wire        csi_lp_d1_p,
-    output wire        csi_lp_d1_n,
-    output wire        csi_hs_clk_p,
-    output wire        csi_hs_clk_n,
-    output wire        csi_hs_d0_p,
-    output wire        csi_hs_d0_n,
-    output wire        csi_hs_d1_p,
-    output wire        csi_hs_d1_n
+    output reg         status_input_xor
 );
     wire ides_fclk;
     wire pll_lock;
@@ -36,12 +23,13 @@ module la_capture_board_test_lq144 (
     wire [127:0] selected_sample_major;
     wire [127:0] channel_major;
     wire enc_valid;
-    wire [7:0] enc_data;
+    wire [15:0] enc_data;
     wire enc_overflow;
     wire encoder_busy;
     wire capture_active;
     wire [15:0] block_seq;
     wire encoder_reset;
+    wire [9:0] out_fifo_level;
 
     assign status_lock = pll_lock;
     assign status_overflow = enc_overflow;
@@ -111,9 +99,9 @@ module la_capture_board_test_lq144 (
 
     assign encoder_reset = reset | !warmup_done;
 
-    la_raw_rle_mix_encoder8 #(
+    la_raw_rle_mix_encoder16 #(
         .BLOCK_FRAMES(64),
-        .RLE_MARGIN_BYTES(8)
+        .RLE_MARGIN_WORDS(4)
     ) encoder (
         .pclk(ides_pclk),
         .reset(encoder_reset),
@@ -126,12 +114,13 @@ module la_capture_board_test_lq144 (
         .overflow(enc_overflow),
         .block_seq(block_seq),
         .capture_active(capture_active),
-        .encoder_busy(encoder_busy)
+        .encoder_busy(encoder_busy),
+        .out_fifo_level(out_fifo_level)
     );
 
-    always @(negedge ides_pclk or posedge reset) begin
+    always @(posedge ides_pclk or posedge reset) begin
         if (reset) begin
-            par_d <= 8'd0;
+            par_d <= 16'd0;
             par_valid <= 1'b0;
         end else begin
             par_d <= enc_data;
@@ -139,19 +128,5 @@ module la_capture_board_test_lq144 (
         end
     end
 
-    assign par_clk = ides_pclk & par_valid;
-
-    assign csi_lp_clk_p = 1'b1;
-    assign csi_lp_clk_n = 1'b1;
-    assign csi_lp_d0_p = 1'b1;
-    assign csi_lp_d0_n = 1'b1;
-    assign csi_lp_d1_p = 1'b1;
-    assign csi_lp_d1_n = 1'b1;
-
-    assign csi_hs_clk_p = 1'b0;
-    assign csi_hs_clk_n = 1'b1;
-    assign csi_hs_d0_p = 1'b0;
-    assign csi_hs_d0_n = 1'b1;
-    assign csi_hs_d1_p = 1'b0;
-    assign csi_hs_d1_n = 1'b1;
+    assign par_clk = ides_pclk;
 endmodule

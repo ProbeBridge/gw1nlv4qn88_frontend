@@ -393,3 +393,54 @@ The current result is a good functional and resource milestone, not a signoff 1G
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Committed local EasyEDA task report archive first, rebased on origin/main, then tested 125 MHz 1G downstream MIX timing repairs. Implemented staged constant-channel payload summary, Gowin/Synplify one-hot encoding on enc_state, an explicit BSRAM read-data register before RAW/channel byte selection, and removed the top-level block_seq debug XOR path. Functional checks passed: run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 1, run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 0, run_board_test_lq144_sim.ps1, and run_iir_glitch_filter_sim.ps1. Gowin PnR still does not meet 125 MHz, but improves from the previous 92.571 MHz / 135 setup-violated endpoints to 118.366 MHz / 23 setup-violated endpoints, 0 hold violations, Logic 724/4608, Register 792/3756, BSRAM 4/10. Remaining worst paths are small negative-slack pclk-domain output/control paths, mainly E_CH_RAW_EMIT/E_RLE_CONST_VALUE to scan_rle_shift, hdr_idx decode, and a small payload length path. A direct mask lookup and extra advance-state experiment were tested but worsened PnR, so the checked working tree keeps the best shift-register version. Current conclusion: local pipelining materially improves timing but is not signoff; to close 125 MHz reliably, split 125 MHz capture/statistics from packet output through a lower-speed/elastic output micro-engine, or keep RAW-only for 125 MHz electrical bring-up and run MIX at a lower packetizer clock.
+
+## 16-bit unit MIX encoder and output FIFO pass
+
+- Time: 2026-07-01 07:53:51
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented the first 16-bit parallel output architecture for the agreed 2-byte / 16-sample minimum coding unit. The old 8-bit encoder instance is replaced by `la_raw_rle_mix_encoder16` plus a 512x18 synchronous output FIFO (`la_sync_fifo18`). Encoder packets are written as 16-bit words into the FIFO, then drained continuously on `par_clk=ides_pclk` through `par_valid/par_d[15:0]`. CSI/MIPI placeholder pins were removed from the active top-level path; the LQ144 selftest and board-test tops now expose a 16-bit parallel interface first.
+
+Current pipeline:
+1. IDES/channel-major side still forms one 128-bit channel-major frame per `ides_pclk` cycle: 16 channels * 8 samples.
+2. The encoder combines two adjacent 8-sample frames into one 16-sample/channel unit. This is now the minimum payload granularity.
+3. During capture, raw frames are written into the existing 4-BSRAM ping-pong raw banks. At the same time, the encoder records whether each channel remains constant across the block.
+4. After a block is closed, the output FSM chooses RAW16 or MIX16. RAW16 emits the header plus 16-bit sample units channel-by-channel. MIX16 emits a 16-bit RLE mask, then per channel either one block-constant RLE record (`record_count=1`, `run_len_units=32`, `value16`) or the channel RAW16 unit stream.
+5. Every encoded 16-bit word is written into the output FIFO. The output FIFO is drained by the 16-bit parallel port. FIFO high-water is treated as stream overflow/status: if compression or downstream drain cannot keep up, acquisition stops and reports overflow instead of changing the 1GS/s * 16ch target.
+
+Implementation details:
+- Added `src/rtl/la_sync_fifo18.v` (18-bit FIFO, one SDPX9B BSRAM).
+- Added `src/rtl/la_raw_rle_mix_encoder16.v` (RAW16/MIX16 packetizer, 16-sample units, output FIFO writer).
+- Updated `la_capture_1g4b_selftest_lq144` and `la_capture_board_test_lq144` for 16-bit `par_d` output.
+- Updated LQ144 CST/SDC/Gowin projects and removed active CSI placeholder ports from this first output stage.
+- Updated Icarus/ModelSim scripts, CSV-to-SR conversion, and stream verifiers for RAW16/MIX16.
+- Timing repair attempts kept in the final source: removed per-output-state FIFO almost-full branches from the hot path, latched stream overflow centrally, and changed RAW16 shift control to registered `raw_shift_load/raw_shift_step` pulses. A forced 39-bit explicit one-hot FSM experiment was tested but reverted because Gowin PnR worsened to about -7 ns worst slack.
+
+Functional verification passed on final source:
+```text
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 0: PASS, MIX16, 398 bytes / 199 words, overflow=0, samples 0x0000..0x01ff
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 1: PASS, RAW16, 1034 bytes / 517 words, overflow=0, samples 0x0000..0x01ff
+run_board_test_lq144_sim.ps1: PASS, 3 MIX16 packets, 1400 bytes / 700 words, overflow=0, first_counter=0x0008, last_counter=0x0f5d
+```
+
+Gowin PnR final result:
+```text
+1G selftest LQ144: bitstream generated but timing FAILS
+  ides_pclk constraint: 125.000 MHz
+  Actual Fmax: 92.890 MHz
+  Setup violated endpoints: 673
+  Hold violated endpoints: 0
+  Worst setup slack: -2.765 ns
+  Resource: Logic 1068/4608 (24%), Register 1241/3756 (34%), CLS 914/2304 (40%), BSRAM 5/10, I/O 56/120
+
+Board-test LQ144: bitstream generated and timing PASSES
+  ides_pclk constraint: 50.000 MHz
+  Actual Fmax: 64.621 MHz
+  Setup/Hold violated endpoints: 0/0
+  Worst listed setup slack: +4.525 ns
+  Resource: Logic 1561/4608 (34%), Register 1904/3756 (51%), CLS 1341/2304 (59%), IOLOGIC 32/100, BSRAM 5/10, I/O 56/120
+```
+
+Current blocker for the 1GS/s product target is still pclk-domain timing closure, not the output architecture contract. The remaining 125 MHz failing paths are inside the combined capture/encoder/output FSM: summary/count decision into state transition, FIFO write-data muxing, `cap_write_next`/capture overflow control, and staged raw-bank read address/control. This confirms that a 16-bit output FIFO followed by parallel output is architecturally acceptable, but the current single-clock, block-replay MIX encoder is not yet timing-clean at 125 MHz on GW1N-LV4.
+
+Next required implementation direction is to split the pclk capture/statistics front end from the packet output micro-engine more aggressively: keep the 125 MHz side limited to raw-bank fill, constant-channel status, block descriptors, and FIFO/error flags; move packet replay/write formatting behind a narrower registered descriptor boundary, or use a separate/lower-speed output micro-engine with enough elastic buffering. The product target remains 1GS/s * 16ch real-time capture; if compression/downstream output cannot keep up, FIFO overflow must stop acquisition and report the error to the PC side.

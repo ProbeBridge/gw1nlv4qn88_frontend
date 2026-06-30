@@ -26,24 +26,11 @@ module la_capture_1g4b_selftest_lq144 #(
 
     output wire        par_clk,
     output reg         par_valid,
-    output reg  [7:0]  par_d,
+    output reg  [15:0] par_d,
 
     output wire        status_lock,
     output wire        status_overflow,
-    output reg         status_input_xor,
-
-    output wire        csi_lp_clk_p,
-    output wire        csi_lp_clk_n,
-    output wire        csi_lp_d0_p,
-    output wire        csi_lp_d0_n,
-    output wire        csi_lp_d1_p,
-    output wire        csi_lp_d1_n,
-    output wire        csi_hs_clk_p,
-    output wire        csi_hs_clk_n,
-    output wire        csi_hs_d0_p,
-    output wire        csi_hs_d0_n,
-    output wire        csi_hs_d1_p,
-    output wire        csi_hs_d1_n
+    output reg         status_input_xor
 );
     wire ides_fclk;
     wire ides_pclk;
@@ -53,12 +40,13 @@ module la_capture_1g4b_selftest_lq144 #(
     wire [127:0] channel_major;
     wire [127:0] filtered_channel_major;
     wire enc_valid;
-    wire [7:0] enc_data;
+    wire [15:0] enc_data;
     wire enc_overflow;
     wire encoder_busy;
     wire capture_active;
     wire [15:0] block_seq;
     wire encoder_reset;
+    wire [9:0] out_fifo_level;
     localparam [15:0] CAPTURE_BLOCK_LIMIT = CAPTURE_BLOCKS;
     wire capture_enable;
     wire source_advance;
@@ -158,9 +146,9 @@ module la_capture_1g4b_selftest_lq144 #(
 
     assign encoder_reset = reset | !warmup_done;
 
-    la_raw_rle_mix_encoder8 #(
+    la_raw_rle_mix_encoder16 #(
         .BLOCK_FRAMES(64),
-        .RLE_MARGIN_BYTES(8),
+        .RLE_MARGIN_WORDS(4),
         .FORCE_RAW_ONLY(FORCE_RAW != 0)
     ) encoder (
         .pclk(ides_pclk),
@@ -174,12 +162,13 @@ module la_capture_1g4b_selftest_lq144 #(
         .overflow(enc_overflow),
         .block_seq(block_seq),
         .capture_active(capture_active),
-        .encoder_busy(encoder_busy)
+        .encoder_busy(encoder_busy),
+        .out_fifo_level(out_fifo_level)
     );
 
     always @(posedge ides_pclk or posedge reset) begin
         if (reset) begin
-            par_d <= 8'd0;
+            par_d <= 16'd0;
             par_valid <= 1'b0;
         end else begin
             par_d <= enc_data;
@@ -187,19 +176,5 @@ module la_capture_1g4b_selftest_lq144 #(
         end
     end
 
-    assign par_clk = ~ides_pclk & par_valid;
-
-    assign csi_lp_clk_p = 1'b1;
-    assign csi_lp_clk_n = 1'b1;
-    assign csi_lp_d0_p = 1'b1;
-    assign csi_lp_d0_n = 1'b1;
-    assign csi_lp_d1_p = 1'b1;
-    assign csi_lp_d1_n = 1'b1;
-
-    assign csi_hs_clk_p = 1'b0;
-    assign csi_hs_clk_n = 1'b1;
-    assign csi_hs_d0_p = 1'b0;
-    assign csi_hs_d0_n = 1'b1;
-    assign csi_hs_d1_p = 1'b0;
-    assign csi_hs_d1_n = 1'b1;
+    assign par_clk = ides_pclk;
 endmodule

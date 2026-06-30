@@ -1,0 +1,72 @@
+[
+  {
+    "id": "parallel",
+    "channel": [
+      {
+        "clk": 0
+      },
+      {
+        "d0": 1
+      },
+      {
+        "d1": 2
+      },
+      {
+        "d2": 3
+      },
+      {
+        "d3": 4
+      },
+      {
+        "d4": 5
+      },
+      {
+        "d5": 6
+      },
+      {
+        "d6": 7
+      },
+      {
+        "d7": 8
+      },
+      {
+        "d8": 9
+      },
+      {
+        "d9": 10
+      },
+      {
+        "d10": 11
+      },
+      {
+        "d11": 12
+      },
+      {
+        "d12": 13
+      },
+      {
+        "d13": 14
+      },
+      {
+        "d14": 15
+      },
+      {
+        "d15": 16
+      }
+    ],
+    "options": {
+      "clock_edge": "rising",
+      "wordsize": 2,
+      "endianness": "little"
+    },
+    "version": 2,
+    "label": "LA parallel16",
+    "stacked decoders": [],
+    "view_index": 0,
+    "show": {
+      "parallel": true,
+      "items": true,
+      "words": true
+    }
+  }
+]

@@ -7,7 +7,9 @@ from pathlib import Path
 SYNC = [0x55, 0xAA, 0x4C]
 TYPE_RAW = 0x00
 TYPE_MIX = 0x02
-EXPECTED_1G_MIX_MASK = 0xFE07
+TYPE_RAW16 = 0x03
+TYPE_MIX16 = 0x04
+EXPECTED_1G_MIX_MASK = 0xFE0F
 
 
 def read_bytes(path):
@@ -23,6 +25,31 @@ def reconstruct_raw(payload, frames):
     if len(payload) != expected:
         raise ValueError(f"RAW payload length {len(payload)} != {expected}")
     return [payload[i * 16:(i + 1) * 16] for i in range(frames)]
+
+
+def payload_words(payload):
+    if len(payload) & 1:
+        raise ValueError(f"16-bit payload has odd byte length {len(payload)}")
+    return [payload[i] | (payload[i + 1] << 8) for i in range(0, len(payload), 2)]
+
+
+def reconstruct_raw16(payload, frames):
+    if frames & 1:
+        raise ValueError(f"RAW16 frame count must be even, got {frames}")
+    units = frames // 2
+    words = payload_words(payload)
+    expected = units * 16
+    if len(words) != expected:
+        raise ValueError(f"RAW16 payload words {len(words)} != {expected}")
+    out = [[0 for _ in range(16)] for _ in range(frames)]
+    pos = 0
+    for unit_idx in range(units):
+        for ch in range(16):
+            word = words[pos]
+            pos += 1
+            out[unit_idx * 2][ch] = word & 0xFF
+            out[unit_idx * 2 + 1][ch] = (word >> 8) & 0xFF
+    return out
 
 
 def reconstruct_mix(payload, frames):
@@ -64,6 +91,55 @@ def reconstruct_mix(payload, frames):
             raise ValueError(f"MIX channel {ch} reconstructed {frame_pos}/{frames} frames")
     if pos_in != len(payload):
         raise ValueError(f"MIX payload has {len(payload) - pos_in} trailing bytes")
+    return out, mask, record_counts
+
+
+def reconstruct_mix16(payload, frames):
+    if frames & 1:
+        raise ValueError(f"MIX16 frame count must be even, got {frames}")
+    units = frames // 2
+    words = payload_words(payload)
+    if not words:
+        raise ValueError("MIX16 payload missing channel mask")
+    mask = words[0]
+    pos_in = 1
+    out = [[None for _ in range(16)] for _ in range(frames)]
+    record_counts = [0] * 16
+    for ch in range(16):
+        unit_pos = 0
+        if (mask >> ch) & 1:
+            if pos_in >= len(words):
+                raise ValueError(f"MIX16 channel {ch} missing RLE count")
+            record_count = words[pos_in]
+            pos_in += 1
+            record_counts[ch] = record_count
+            for _ in range(record_count):
+                if pos_in + 2 > len(words):
+                    raise ValueError(f"MIX16 channel {ch} truncated RLE record")
+                run_units = words[pos_in]
+                value = words[pos_in + 1]
+                pos_in += 2
+                if run_units == 0:
+                    raise ValueError(f"MIX16 channel {ch} has zero-length RLE record")
+                if unit_pos + run_units > units:
+                    raise ValueError(f"MIX16 channel {ch} overruns unit count")
+                for unit_idx in range(unit_pos, unit_pos + run_units):
+                    out[unit_idx * 2][ch] = value & 0xFF
+                    out[unit_idx * 2 + 1][ch] = (value >> 8) & 0xFF
+                unit_pos += run_units
+        else:
+            if pos_in + units > len(words):
+                raise ValueError(f"MIX16 channel {ch} truncated RAW words")
+            for unit_idx in range(units):
+                value = words[pos_in]
+                pos_in += 1
+                out[unit_idx * 2][ch] = value & 0xFF
+                out[unit_idx * 2 + 1][ch] = (value >> 8) & 0xFF
+            unit_pos = units
+        if unit_pos != units:
+            raise ValueError(f"MIX16 channel {ch} reconstructed {unit_pos}/{units} units")
+    if pos_in != len(words):
+        raise ValueError(f"MIX16 payload has {len(words) - pos_in} trailing words")
     return out, mask, record_counts
 
 
@@ -116,6 +192,10 @@ def parse_packets(values):
             frame_data = reconstruct_raw(payload, frames)
         elif packet_type == TYPE_MIX:
             frame_data, mix_mask, record_counts = reconstruct_mix(payload, frames)
+        elif packet_type == TYPE_RAW16:
+            frame_data = reconstruct_raw16(payload, frames)
+        elif packet_type == TYPE_MIX16:
+            frame_data, mix_mask, record_counts = reconstruct_mix16(payload, frames)
         else:
             raise ValueError(f"unknown packet type 0x{packet_type:02x} at byte {i}")
         first, last, sample_count = verify_counter_frames(frame_data)
@@ -126,8 +206,8 @@ def parse_packets(values):
                 "frames": frames,
                 "flags": flags,
                 "payload_len": payload_len,
-                "mix_mask": mix_mask if packet_type == TYPE_MIX else None,
-                "record_counts": record_counts if packet_type == TYPE_MIX else None,
+                "mix_mask": mix_mask if packet_type in (TYPE_MIX, TYPE_MIX16) else None,
+                "record_counts": record_counts if packet_type in (TYPE_MIX, TYPE_MIX16) else None,
                 "first": first,
                 "last": last,
                 "sample_count": sample_count,
@@ -148,8 +228,8 @@ def main(argv):
     packets = parse_packets(read_bytes(argv[1]))
     if len(packets) < 1:
         raise SystemExit(f"FAIL expected at least 1 packet, got {len(packets)}")
-    raw_count = sum(1 for packet in packets if packet["type"] == TYPE_RAW)
-    mix_count = sum(1 for packet in packets if packet["type"] == TYPE_MIX)
+    raw_count = sum(1 for packet in packets if packet["type"] in (TYPE_RAW, TYPE_RAW16))
+    mix_count = sum(1 for packet in packets if packet["type"] in (TYPE_MIX, TYPE_MIX16))
     if expected_type == "raw" and raw_count != len(packets):
         raise SystemExit(f"FAIL expected all RAW packets, got raw={raw_count} mix={mix_count}")
     if expected_type == "mix":

@@ -24,7 +24,7 @@ $vvpOut = Join-Path $outDir "tb_la_capture_1g4b_selftest_lq144.vvp"
 $prefix = "la_capture_1g4b_selftest_lq144"
 $sr = Join-Path $waveDir "$prefix.sr"
 $dsl = Join-Path $waveDir "$prefix.dsl"
-$decoder = Join-Path $waveDir "$prefix`_parallel8_decoder.json"
+$decoder = Join-Path $waveDir "$prefix`_parallel16_decoder.json"
 $expectedPacket = if ($ForceRaw -eq 1) { "raw" } else { "mix" }
 
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
@@ -56,12 +56,13 @@ try {
 
     Copy-Item -Force (Join-Path $outDir "tb_la_capture_1g4b_selftest_lq144.vcd") (Join-Path $waveDir "$prefix.vcd")
     Copy-Item -Force (Join-Path $outDir "board_test_parallel8.csv") (Join-Path $waveDir "$prefix`_parallel8.csv")
+    Copy-Item -Force (Join-Path $outDir "board_test_parallel16.csv") (Join-Path $waveDir "$prefix`_parallel16.csv")
 
     python (Join-Path $repo "scripts\verify_1g4b_selftest_stream.py") (Join-Path $waveDir "$prefix`_parallel8.csv") $expectedPacket
     if ($LASTEXITCODE -ne 0) { throw "1g4b selftest stream verification failed with exit code $LASTEXITCODE" }
 
-    python (Join-Path $repo "scripts\board_parallel8_csv_to_sr.py") `
-        (Join-Path $waveDir "$prefix`_parallel8.csv") `
+    python (Join-Path $repo "scripts\board_parallel16_csv_to_sr.py") `
+        (Join-Path $waveDir "$prefix`_parallel16.csv") `
         $waveDir `
         $prefix
     if ($LASTEXITCODE -ne 0) { throw "SR conversion failed with exit code $LASTEXITCODE" }

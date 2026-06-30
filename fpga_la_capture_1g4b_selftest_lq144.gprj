@@ -11,7 +11,8 @@
         <File path="src/rtl/la_iir_glitch_filter16.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_board_sdp36.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_board_raw_bank128.v" type="file.verilog" enable="1"/>
-        <File path="src/rtl/la_raw_rle_mix_encoder8.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_sync_fifo18.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_raw_rle_mix_encoder16.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_capture_1g4b_selftest_lq144.v" type="file.verilog" enable="1"/>
         <File path="constraints/la_capture_1g4b_selftest_lq144.cst" type="file.cst" enable="1"/>
         <File path="constraints/la_capture_1g4b_selftest_lq144.sdc" type="file.sdc" enable="1"/>
