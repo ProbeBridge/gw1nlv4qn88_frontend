@@ -1490,3 +1490,71 @@ external_fourth_candidate
 Result: the RTL estimator can now select BUS_COUNTER16 for exact stride/counter samples, can select EVENT_VCD_MASK for a three-channel changed mask when credit is available, and still overflows cleanly when counter matching fails and no real-time candidate fits. This is still an estimator-only boundary; no BUS_COUNTER16 or EVENT_VCD output emitter has been added yet.
 
 Next step: add a stateful front-end wrapper that derives `bus_curr_sample` / `bus_expected_sample` from configured bus channels across a frame, maintains counter validity, and emits a BUS_COUNTER16 descriptor only after the exact-stride condition is proven for the selected window.
+
+## Adaptive RTL continuation
+
+- Time: 2026-07-01 22:02:08
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Continuing Layer 2 work: connect stateful counter/VCD estimator signals toward encoder descriptor generation, preserving 2-4 candidate expansion space.
+
+## Adaptive BUS_COUNTER16 RTL emitter
+
+- Time: 2026-07-01 22:10:58
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented the first real Layer 3 RTL emitter for the adaptive codec path: a standalone stateful `la_bpd2_adaptive_encoder16` wrapper around the existing candidate estimator.
+
+Changed files:
+
+```text
+src/rtl/la_bpd2_adaptive_encoder16.v
+sim/tb_la_bpd2_adaptive_encoder16.v
+scripts/run_bpd2_adaptive_encoder16_sim.ps1
+scripts/check_bpd2_adaptive_counter16.py
+```
+
+Current scope:
+
+```text
+input: one pclk group = 16 channel bytes = 8 consecutive 16-bit bus samples
+counter detector: reconstructs all 8 bus samples from channel_major each group
+exact-stride rule: first group infers start and step; every later sample must equal expected + step
+output token stream: 16-bit words with out_valid/out_ready
+BUS_COUNTER16 descriptor: F0B2, F510, start, step, count_lo, count_hi
+```
+
+The module instantiates `la_bpd2_candidate_estimator16` and exposes estimator decision/candidate status plus per-lane group counters. This preserves the intended expansion shape where 2-4 candidate statistics/encoders can run in parallel and a later selector can choose the final coding plan. The currently implemented real emitter only commits BUS_COUNTER16 after the full frame/window has proven exact. If the counter check fails, the module asserts `overflow` and emits no descriptor; this matches the product rule that incompressible or unsupported streams stop capture and report an error rather than silently exceeding the 2Gbps output limit.
+
+Important implementation detail:
+
+```text
+The estimator's BUS_COUNTER16 lane only checks the configured sample presented to it for cost selection.
+The new wrapper separately checks all 8 samples in the pclk group.
+The corrupt-sample test intentionally changes sample3 while leaving the group tail compatible; estimator AUX still counts the group, but the stateful wrapper rejects the frame and raises overflow.
+```
+
+Verification commands:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_adaptive_encoder16_sim.ps1
+C:\iverilog\bin\iverilog.exe -g2012 -Wall -DSIM -DNO_VCD -I src\rtl -y src\rtl -s tb_la_bpd2_adaptive_encoder16 -o reports\sim\bpd2_adaptive_encoder16\tb_la_bpd2_adaptive_encoder16_wall.vvp src\rtl\la_codec_candidate_selector.v src\rtl\la_bpd2_candidate_estimator16.v src\rtl\la_bpd2_adaptive_encoder16.v sim\tb_la_bpd2_adaptive_encoder16.v
+python -m py_compile scripts\check_bpd2_adaptive_counter16.py scripts\model_bpd2_codec.py
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_candidate_estimator16_sim.ps1
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_encoder16_sim.ps1
+powershell -ExecutionPolicy Bypass -File scripts\run_codec_candidate_selector_sim.ps1
+powershell -ExecutionPolicy Bypass -File scripts\run_adaptive_codec_model.ps1
+```
+
+New simulation cases:
+
+```text
+counter_step1_64_groups -> descriptor start=0000 step=0001 samples=512
+counter_step3_17_groups -> descriptor start=1234 step=0003 samples=136
+counter_step1_output_stall -> descriptor survives out_ready stalls
+counter_corrupt_overflow -> no descriptor, overflow=1
+```
+
+The runner now writes `reports/sim/bpd2_adaptive_encoder16/adaptive_counter16_words.csv` and then runs `scripts/check_bpd2_adaptive_counter16.py`. The Python checker decoded 3 BUS_COUNTER16 descriptors and reconstructed the expected sample sequences bit-exact.
+
+Result: the counter16 product case now has a real RTL output descriptor path, not only a cost model. It still is not connected to the board/selftest top and does not yet emit BPD_FIXED2, BPD_EVENT, EVENT_VCD, RAW_ESCAPE, or Rice residual payloads. The next implementation step should add either BPD_FIXED2 passthrough into this adaptive wrapper or a small per-frame selector that can choose between the existing BPD2 fixed/event emitter and the new BUS_COUNTER16 descriptor emitter.
