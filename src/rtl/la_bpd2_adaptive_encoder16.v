@@ -15,6 +15,7 @@ module la_bpd2_adaptive_encoder16 (
     input  wire         bus_counter16_enable,
     input  wire         raw_escape_enable,
     input  wire [15:0]  fixed_mask,
+    input  wire [15:0]  frame_groups,
     input  wire [7:0]   realtime_credit_words,
 
     input  wire         external_valid,
@@ -67,6 +68,7 @@ module la_bpd2_adaptive_encoder16 (
     reg         event_run_pending;
     reg         counter_initialized;
     reg [15:0]  counter_expected_sample;
+    reg [3:0]   active_mode;
 
     reg [2:0]  emit_count;
     reg [15:0] emit_word0;
@@ -76,9 +78,50 @@ module la_bpd2_adaptive_encoder16 (
     reg [15:0] emit_word4;
     reg [15:0] emit_word5;
 
-    wire emit_pop = out_ready && (emit_count != 3'd0);
-    assign out_valid = emit_count != 3'd0;
-    assign out_data = emit_word0;
+    wire start_counter16 = start_frame && bus_counter16_enable;
+    wire start_fixed2 = start_frame && !bus_counter16_enable && fixed2_enable;
+    wire start_no_mode = start_frame && !bus_counter16_enable && !fixed2_enable;
+
+    wire bpd2_out_valid;
+    wire [15:0] bpd2_out_data;
+    wire bpd2_overflow;
+    wire bpd2_frame_active;
+    wire bpd2_frame_done;
+    wire [31:0] bpd2_in_groups;
+    wire [31:0] bpd2_out_words;
+    wire [3:0] bpd2_fifo_level;
+    wire bpd2_output_selected = active_mode == MODE_FIXED2;
+    wire bpd2_out_ready = out_ready && bpd2_output_selected;
+
+    wire counter_out_valid = emit_count != 3'd0;
+    wire counter_emit_pop = out_ready && !bpd2_output_selected && counter_out_valid;
+
+    assign out_valid = bpd2_output_selected ? bpd2_out_valid : counter_out_valid;
+    assign out_data = bpd2_output_selected ? bpd2_out_data : emit_word0;
+
+    la_bpd2_encoder16 #(
+        .FIFO_ADDR_BITS(3),
+        .ENABLE_EVENT(0)
+    ) bpd2_fixed_encoder (
+        .clk(clk),
+        .reset(reset),
+        .start_frame(start_fixed2),
+        .end_frame(end_frame && (active_mode == MODE_FIXED2)),
+        .in_valid(in_valid && (active_mode == MODE_FIXED2)),
+        .channel_major(channel_major),
+        .fixed_mode(1'b1),
+        .fixed_mask(fixed_mask),
+        .frame_groups(frame_groups),
+        .out_ready(bpd2_out_ready),
+        .out_valid(bpd2_out_valid),
+        .out_data(bpd2_out_data),
+        .overflow(bpd2_overflow),
+        .frame_active(bpd2_frame_active),
+        .frame_done(bpd2_frame_done),
+        .in_groups(bpd2_in_groups),
+        .out_words(bpd2_out_words),
+        .fifo_level(bpd2_fifo_level)
+    );
 
     function [15:0] sample_at;
         input [127:0] data;
@@ -179,6 +222,7 @@ module la_bpd2_adaptive_encoder16 (
             event_run_pending <= 1'b0;
             counter_initialized <= 1'b0;
             counter_expected_sample <= 16'd0;
+            active_mode <= MODE_NONE;
             emit_count <= 3'd0;
             emit_word0 <= 16'd0;
             emit_word1 <= 16'd0;
@@ -203,7 +247,7 @@ module la_bpd2_adaptive_encoder16 (
         end else begin
             frame_done <= 1'b0;
 
-            if (emit_pop) begin
+            if (counter_emit_pop) begin
                 emit_word0 <= emit_word1;
                 emit_word1 <= emit_word2;
                 emit_word2 <= emit_word3;
@@ -211,6 +255,10 @@ module la_bpd2_adaptive_encoder16 (
                 emit_word4 <= emit_word5;
                 emit_word5 <= 16'd0;
                 emit_count <= emit_count - 1'b1;
+                out_words <= out_words + 1'b1;
+            end
+
+            if (bpd2_output_selected && bpd2_out_valid && out_ready) begin
                 out_words <= out_words + 1'b1;
             end
 
@@ -224,51 +272,62 @@ module la_bpd2_adaptive_encoder16 (
             end
 
             if (start_frame) begin
-                if (!frame_active && (emit_count == 3'd0) && !overflow) begin
+                if (!frame_active && (active_mode == MODE_NONE) && (emit_count == 3'd0) && !overflow) begin
                     prev_channel_major <= 128'd0;
                     event_run_pending <= 1'b0;
                     counter_initialized <= 1'b0;
                     counter_expected_sample <= 16'd0;
-                    frame_active <= 1'b1;
+                    frame_active <= !start_no_mode;
                     frame_done <= 1'b0;
                     in_groups <= 32'd0;
                     out_words <= 32'd0;
-                    final_mode <= MODE_NONE;
+                    final_mode <= start_fixed2 ? MODE_FIXED2 : MODE_NONE;
+                    active_mode <= start_counter16 ? MODE_COUNTER16 :
+                                   (start_fixed2 ? MODE_FIXED2 : MODE_OVERFLOW);
                     counter_start <= 16'd0;
                     counter_step <= 16'd0;
                     counter_samples <= 32'd0;
-                    counter16_valid_so_far <= bus_counter16_enable;
+                    counter16_valid_so_far <= start_counter16;
                     est_fixed2_groups <= 16'd0;
                     est_event_groups <= 16'd0;
                     est_aux_groups <= 16'd0;
                     est_external_groups <= 16'd0;
+
+                    if (start_no_mode) begin
+                        overflow <= 1'b1;
+                        final_mode <= MODE_OVERFLOW;
+                        frame_done <= 1'b1;
+                    end
                 end else begin
                     overflow <= 1'b1;
                     final_mode <= MODE_OVERFLOW;
                     frame_active <= 1'b0;
+                    active_mode <= MODE_OVERFLOW;
                 end
             end
 
             if (in_valid && frame_active && !overflow) begin
                 prev_channel_major <= channel_major;
                 in_groups <= in_groups + 1'b1;
-                counter_samples <= counter_samples + 32'd8;
-
-                if (!counter_initialized) begin
-                    counter_initialized <= 1'b1;
-                    counter_start <= sample0;
-                    counter_step <= group_step;
-                    counter_expected_sample <= group_expected_next;
-                    counter16_valid_so_far <= bus_counter16_enable && group_counter_ok;
-                end else begin
-                    counter_expected_sample <= group_expected_next;
-                    counter16_valid_so_far <= counter16_valid_so_far && group_counter_ok;
-                end
-
                 event_run_pending <= channel_major == prev_channel_major;
+
+                if (active_mode == MODE_COUNTER16) begin
+                    counter_samples <= counter_samples + 32'd8;
+
+                    if (!counter_initialized) begin
+                        counter_initialized <= 1'b1;
+                        counter_start <= sample0;
+                        counter_step <= group_step;
+                        counter_expected_sample <= group_expected_next;
+                        counter16_valid_so_far <= bus_counter16_enable && group_counter_ok;
+                    end else begin
+                        counter_expected_sample <= group_expected_next;
+                        counter16_valid_so_far <= counter16_valid_so_far && group_counter_ok;
+                    end
+                end
             end
 
-            if (end_frame && frame_active && !overflow) begin
+            if (end_frame && frame_active && !overflow && (active_mode == MODE_COUNTER16)) begin
                 if (bus_counter16_enable && counter_initialized && counter16_valid_so_far && (emit_count == 3'd0)) begin
                     emit_word0 <= TOK_SYNC;
                     emit_word1 <= TOK_BUS_COUNTER16;
@@ -286,6 +345,25 @@ module la_bpd2_adaptive_encoder16 (
                     frame_active <= 1'b0;
                     frame_done <= 1'b1;
                 end
+            end
+
+            if ((active_mode == MODE_FIXED2) && bpd2_overflow) begin
+                overflow <= 1'b1;
+                final_mode <= MODE_OVERFLOW;
+                frame_active <= 1'b0;
+                frame_done <= 1'b1;
+            end else if ((active_mode == MODE_FIXED2) && bpd2_frame_done) begin
+                final_mode <= MODE_FIXED2;
+                frame_active <= 1'b0;
+                frame_done <= 1'b1;
+            end
+
+            if ((active_mode == MODE_COUNTER16) && !frame_active &&
+                ((emit_count == 3'd0) || (counter_emit_pop && (emit_count == 3'd1)))) begin
+                active_mode <= MODE_NONE;
+            end else if ((active_mode == MODE_FIXED2) && !frame_active &&
+                         !bpd2_out_valid && (bpd2_fifo_level == 4'd0)) begin
+                active_mode <= MODE_NONE;
             end
         end
     end

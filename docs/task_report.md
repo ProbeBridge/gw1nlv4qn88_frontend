@@ -1558,3 +1558,73 @@ counter_corrupt_overflow -> no descriptor, overflow=1
 The runner now writes `reports/sim/bpd2_adaptive_encoder16/adaptive_counter16_words.csv` and then runs `scripts/check_bpd2_adaptive_counter16.py`. The Python checker decoded 3 BUS_COUNTER16 descriptors and reconstructed the expected sample sequences bit-exact.
 
 Result: the counter16 product case now has a real RTL output descriptor path, not only a cost model. It still is not connected to the board/selftest top and does not yet emit BPD_FIXED2, BPD_EVENT, EVENT_VCD, RAW_ESCAPE, or Rice residual payloads. The next implementation step should add either BPD_FIXED2 passthrough into this adaptive wrapper or a small per-frame selector that can choose between the existing BPD2 fixed/event emitter and the new BUS_COUNTER16 descriptor emitter.
+
+## Adaptive BPD_FIXED2 stream path
+
+- Time: 2026-07-02 06:37:43
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Extended the standalone adaptive RTL wrapper so the frame can now select a real BPD_FIXED2 streaming emitter or the existing BUS_COUNTER16 descriptor emitter.
+
+Changed files:
+
+```text
+src/rtl/la_bpd2_adaptive_encoder16.v
+sim/tb_la_bpd2_adaptive_encoder16.v
+scripts/run_bpd2_adaptive_encoder16_sim.ps1
+```
+
+Architecture decision:
+
+```text
+BPD_FIXED2 is a real-time stream path, not a post-frame fallback.
+BUS_COUNTER16 can be committed after the frame because its output is only a 6-word descriptor.
+Two-channel BPD_FIXED2 is exactly 1 output word per pclk group, i.e. the full 2Gbps budget.
+Therefore a design that waits until frame end and then chooses BPD_FIXED2 would need to buffer the full 2Gbps stream, which is not scalable on GW1N-LV4.
+```
+
+Current frame selection rule in `la_bpd2_adaptive_encoder16`:
+
+```text
+bus_counter16_enable=1 -> use BUS_COUNTER16 stateful detector and end-of-frame descriptor
+bus_counter16_enable=0 and fixed2_enable=1 -> use BPD_FIXED2 stream path
+neither enabled -> overflow/error
+```
+
+The BPD_FIXED2 path reuses the existing `la_bpd2_encoder16` with `fixed_mode=1`. This keeps the exact same token contract already covered by the BPD2 encoder regression:
+
+```text
+F0B2, F101, fixed_mask, frame_groups, payload..., F0E0
+```
+
+The wrapper now has a `frame_groups` input for the fixed-mode header. It still exposes the estimator selected candidate and per-lane counters, so an upstream/statistical controller can later run 2-4 candidate statistics in parallel and choose which real emitter to arm for the next frame/window.
+
+New adaptive-wrapper simulation cases:
+
+```text
+counter_step1_64_groups      -> BUS_COUNTER16 descriptor, 6 words
+counter_step3_17_groups      -> BUS_COUNTER16 descriptor, step=3
+counter_step1_output_stall   -> BUS_COUNTER16 descriptor survives output stalls
+counter_corrupt_overflow     -> exact-counter violation, no descriptor, overflow=1
+fixed1_stream                -> BPD_FIXED2 stream, mask=0001, 8 groups, 9 words
+fixed2_stream                -> BPD_FIXED2 stream, mask=0003, 8 groups, 13 words
+fixed1_output_stall          -> 0.5 word/group fixed stream survives ready stalls
+```
+
+A deliberate `fixed2_output_stall` experiment was rejected: two-channel fixed2 is already exactly 1 word/group, so any sustained `out_ready` bubble makes the downstream port slower than 2Gbps and must overflow. This confirms that the output FIFO/parallel port must sustain one 16-bit word per 125MHz cycle for the two-channel fixed case.
+
+Verification commands:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_adaptive_encoder16_sim.ps1
+C:\iverilog\bin\iverilog.exe -g2012 -Wall -DSIM -DNO_VCD -I src\rtl -y src\rtl -s tb_la_bpd2_adaptive_encoder16 -o reports\sim\bpd2_adaptive_encoder16\tb_la_bpd2_adaptive_encoder16_wall.vvp src\rtl\la_codec_candidate_selector.v src\rtl\la_bpd2_candidate_estimator16.v src\rtl\la_bpd2_encoder16.v src\rtl\la_bpd2_adaptive_encoder16.v sim\tb_la_bpd2_adaptive_encoder16.v
+python -m py_compile scripts\check_bpd2_adaptive_counter16.py scripts\model_bpd2_codec.py
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_candidate_estimator16_sim.ps1
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_encoder16_sim.ps1
+powershell -ExecutionPolicy Bypass -File scripts\run_codec_candidate_selector_sim.ps1
+powershell -ExecutionPolicy Bypass -File scripts\run_adaptive_codec_model.ps1
+```
+
+Results: all commands passed, and the Python descriptor checker still decoded 3 BUS_COUNTER16 descriptors bit-exact from the adaptive-wrapper CSV output.
+
+Remaining limitation: this is still a standalone RTL wrapper, not wired to the 16-bit parallel board/selftest top. It also does not yet implement BPD_EVENT, EVENT_VCD, RAW_ESCAPE, or Rice emitters inside the adaptive wrapper. The next useful step is to add a small stats-to-arm controller: run candidate statistics over a short previous window, arm exactly one real-time emitter for the next window, and overflow if the armed emitter's assumptions are violated.

@@ -16,6 +16,7 @@ module tb_la_bpd2_adaptive_encoder16;
     reg bus_counter16_enable = 1'b1;
     reg raw_escape_enable = 1'b1;
     reg [15:0] fixed_mask = 16'd0;
+    reg [15:0] frame_groups = 16'd0;
     reg [7:0] realtime_credit_words = 8'd0;
     reg external_valid = 1'b0;
     reg external_realtime_ok = 1'b0;
@@ -49,7 +50,7 @@ module tb_la_bpd2_adaptive_encoder16;
     wire [3:0] estimator_candidate_valid;
     wire [3:0] estimator_candidate_realtime_ok;
 
-    reg [15:0] captured [0:31];
+    reg [15:0] captured [0:4095];
     integer captured_count;
     integer stall_count;
     integer fd_words;
@@ -70,6 +71,7 @@ module tb_la_bpd2_adaptive_encoder16;
         .bus_counter16_enable(bus_counter16_enable),
         .raw_escape_enable(raw_escape_enable),
         .fixed_mask(fixed_mask),
+        .frame_groups(frame_groups),
         .realtime_credit_words(realtime_credit_words),
         .external_valid(external_valid),
         .external_realtime_ok(external_realtime_ok),
@@ -155,6 +157,24 @@ module tb_la_bpd2_adaptive_encoder16;
         end
     endfunction
 
+    function [127:0] fixed_group;
+        input integer group_index;
+        input integer channels;
+        integer ch;
+        integer value_index;
+        begin
+            fixed_group = 128'd0;
+            value_index = group_index + 1;
+            fixed_group[0 * 8 +: 8] = value_index[7:0];
+            if (channels > 1) begin
+                fixed_group[1 * 8 +: 8] = (value_index * 3) & 8'hff;
+            end
+            for (ch = 2; ch < 16; ch = ch + 1) begin
+                fixed_group[ch * 8 +: 8] = 8'd0;
+            end
+        end
+    endfunction
+
     task reset_dut;
         begin
             @(negedge clk);
@@ -169,6 +189,7 @@ module tb_la_bpd2_adaptive_encoder16;
             bus_counter16_enable = 1'b1;
             raw_escape_enable = 1'b1;
             fixed_mask = 16'd0;
+            frame_groups = 16'd0;
             realtime_credit_words = 8'd0;
             external_valid = 1'b0;
             external_realtime_ok = 1'b0;
@@ -208,7 +229,10 @@ module tb_la_bpd2_adaptive_encoder16;
         begin
             reset_dut();
             active_case_name = name;
+            fixed2_enable = 1'b0;
+            bus_counter16_enable = 1'b1;
             stall_output = use_stall != 0;
+            frame_groups = groups[15:0];
             expected_samples = groups * 8;
 
             @(negedge clk);
@@ -295,6 +319,93 @@ module tb_la_bpd2_adaptive_encoder16;
         end
     endtask
 
+    task run_fixed2_case;
+        input [255:0] name;
+        input [15:0] use_fixed_mask;
+        input integer channels;
+        input integer groups;
+        input integer use_stall;
+        integer timeout;
+        integer expected_words;
+        begin
+            reset_dut();
+            active_case_name = name;
+            fixed2_enable = 1'b1;
+            bus_counter16_enable = 1'b0;
+            fixed_mask = use_fixed_mask;
+            frame_groups = groups[15:0];
+            stall_output = use_stall != 0;
+
+            if (channels == 2) begin
+                expected_words = 4 + groups + 1;
+            end else if (channels == 1) begin
+                expected_words = 4 + ((groups + 1) / 2) + 1;
+            end else begin
+                expected_words = 5;
+            end
+
+            @(negedge clk);
+            start_frame = 1'b1;
+            @(negedge clk);
+            start_frame = 1'b0;
+
+            for (i = 0; i < groups; i = i + 1) begin
+                @(negedge clk);
+                channel_major = fixed_group(i, channels);
+                in_valid = 1'b1;
+            end
+
+            @(negedge clk);
+            in_valid = 1'b0;
+            channel_major = 128'd0;
+            end_frame = 1'b1;
+            @(negedge clk);
+            end_frame = 1'b0;
+
+            timeout = 0;
+            while ((captured_count < expected_words) && (timeout < 1000)) begin
+                @(negedge clk);
+                timeout = timeout + 1;
+            end
+            repeat (6) @(negedge clk);
+
+            if (timeout >= 1000) begin
+                $display("FAIL %0s timeout captured=%0d expected=%0d overflow=%0d frame_active=%0d",
+                    name, captured_count, expected_words, overflow, frame_active);
+                $finish(1);
+            end
+
+            if (overflow || !saw_frame_done || (final_mode !== 4'h1) ||
+                (captured_count != expected_words) || (in_groups !== groups[31:0])) begin
+                $display("FAIL %0s state overflow=%0d done=%0d final=0x%0x captured=%0d expected=%0d in_groups=%0d",
+                    name, overflow, saw_frame_done, final_mode, captured_count,
+                    expected_words, in_groups);
+                $finish(1);
+            end
+
+            check_word(name, 0, 16'hf0b2);
+            check_word(name, 1, 16'hf101);
+            check_word(name, 2, use_fixed_mask);
+            check_word(name, 3, groups[15:0]);
+            check_word(name, expected_words - 1, 16'hf0e0);
+
+            if (channels == 1) begin
+                check_word(name, 4, 16'h0201);
+            end else if (channels == 2) begin
+                check_word(name, 4, 16'h0301);
+                check_word(name, 5, 16'h0602);
+                if (est_fixed2_groups !== groups[15:0]) begin
+                    $display("FAIL %0s fixed2 estimator groups=%0d expected=%0d",
+                        name, est_fixed2_groups, groups);
+                    $finish(1);
+                end
+            end
+
+            $display("PASS %0s fixed_mask=0x%04x channels=%0d groups=%0d words=%0d est_fixed=%0d",
+                name, use_fixed_mask, channels, groups, captured_count, est_fixed2_groups);
+        end
+    endtask
+
     initial begin
 `ifndef NO_VCD
         $dumpfile("reports/sim/bpd2_adaptive_encoder16/tb_la_bpd2_adaptive_encoder16.vcd");
@@ -307,6 +418,9 @@ module tb_la_bpd2_adaptive_encoder16;
         run_counter_case("counter_step3_17_groups", 16'h1234, 16'h0003, 17, -1, 0, 0);
         run_counter_case("counter_step1_output_stall", 16'h0100, 16'h0001, 32, -1, 1, 0);
         run_counter_case("counter_corrupt_overflow", 16'h0000, 16'h0001, 16, 7, 0, 1);
+        run_fixed2_case("fixed1_stream", 16'h0001, 1, 8, 0);
+        run_fixed2_case("fixed2_stream", 16'h0003, 2, 8, 0);
+        run_fixed2_case("fixed1_output_stall", 16'h0001, 1, 16, 1);
 
         $display("PASS tb_la_bpd2_adaptive_encoder16");
         $fclose(fd_words);

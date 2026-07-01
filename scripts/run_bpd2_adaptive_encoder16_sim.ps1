@@ -45,6 +45,7 @@ try {
         $vvpOut,
         (Join-Path $repo "src\rtl\la_codec_candidate_selector.v"),
         (Join-Path $repo "src\rtl\la_bpd2_candidate_estimator16.v"),
+        (Join-Path $repo "src\rtl\la_bpd2_encoder16.v"),
         (Join-Path $repo "src\rtl\la_bpd2_adaptive_encoder16.v"),
         (Join-Path $repo "sim\tb_la_bpd2_adaptive_encoder16.v")
     )
