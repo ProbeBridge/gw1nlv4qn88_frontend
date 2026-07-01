@@ -20,6 +20,9 @@ module tb_la_capture_board_test_lq144;
     integer word_count = 0;
     integer timeout_cycles = 0;
     reg logging_enabled = 1'b1;
+`ifdef DEBUG_BOARD
+    integer debug_pclk_count = 0;
+`endif
 
     la_capture_board_test_lq144 dut (
         .osc_20m(osc_20m),
@@ -52,9 +55,34 @@ module tb_la_capture_board_test_lq144;
         end
     end
 
+`ifdef DEBUG_BOARD
+    always @(posedge dut.ides_pclk) begin
+        if (dut.warmup_done && debug_pclk_count < 96) begin
+            $display("PCLK %0d t=%0t enc_reset=%0d start=%0d cap_wr_r=%0d cap_active=%0d cap_frame=%0d block_seq=%0d free=%0d flush=%0d desc_wr=%0d desc_empty=%0d enc_state=%0d par_valid=%0d",
+                debug_pclk_count,
+                $time,
+                dut.encoder_reset,
+                dut.encoder.start_capture_r,
+                dut.encoder.cap_write_r,
+                dut.capture_active,
+                dut.encoder.cap_frame,
+                dut.encoder.block_seq,
+                dut.encoder.free_count,
+                dut.encoder.flush_valid,
+                dut.encoder.desc_fifo_wr_en_r,
+                dut.encoder.desc_fifo_empty,
+                dut.encoder.enc_state,
+                par_valid);
+            debug_pclk_count = debug_pclk_count + 1;
+        end
+    end
+`endif
+
     initial begin
+`ifndef NO_VCD
         $dumpfile("reports/sim/board_test_lq144/tb_la_capture_board_test_lq144.vcd");
         $dumpvars(0, tb_la_capture_board_test_lq144);
+`endif
 
         fd_byte = $fopen("reports/sim/board_test_lq144/board_test_parallel8.csv", "w");
         fd_word = $fopen("reports/sim/board_test_lq144/board_test_parallel16.csv", "w");
@@ -79,6 +107,37 @@ module tb_la_capture_board_test_lq144;
         $fclose(fd_word);
         if (byte_count < 800) begin
             $display("FAIL tb_la_capture_board_test_lq144 byte_count=%0d word_count=%0d", byte_count, word_count);
+            $display("DBG lock=%0d reset=%0d ides_pclk=%0d enc_clk=%0d warmup=%0d enc_reset=%0d cap_en=%0d start=%0d cap_wr_r=%0d cap_active=%0d cap_frame=%0d block_seq=%0d free=%0d wr_slot=%0d desc_wr=%0d desc_empty=%0d desc_full=%0d enc_state=%0d overflow=%0d done_enc=%0d done_cap=%0d/%0d/%0d scan_unit=%0d raw_ch_count=%0d raw_issue_count=%0d raw_emit_remaining=%0d pack_half=%0d pack_empty=%0d pack_pending=%0d",
+                status_lock,
+                dut.reset,
+                dut.ides_pclk,
+                dut.enc_clk,
+                dut.warmup_done,
+                dut.encoder_reset,
+                dut.encoder.enable,
+                dut.encoder.start_capture_r,
+                dut.encoder.cap_write_r,
+                dut.capture_active,
+                dut.encoder.cap_frame,
+                dut.encoder.block_seq,
+                dut.encoder.free_count,
+                dut.encoder.wr_slot,
+                dut.encoder.desc_fifo_wr_en_r,
+                dut.encoder.desc_fifo_empty,
+                dut.encoder.desc_fifo_full,
+                dut.encoder.enc_state,
+                status_overflow,
+                dut.encoder.done_toggle_enc,
+                dut.encoder.done_toggle_cap1,
+                dut.encoder.done_toggle_cap2,
+                dut.encoder.done_toggle_cap3,
+                dut.encoder.scan_unit_idx,
+                dut.encoder.raw_ch_count,
+                dut.encoder.raw_issue_count,
+                dut.encoder.raw_emit_remaining,
+                dut.encoder.pack_half_valid,
+                dut.encoder.pack_fifo_empty,
+                dut.encoder.pack_rd_pending);
             $finish(1);
         end
 

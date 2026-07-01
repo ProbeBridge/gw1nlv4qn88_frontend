@@ -4,6 +4,10 @@
 `define TB_FORCE_RAW 1
 `endif
 
+`ifndef TB_CAPTURE_BLOCKS
+`define TB_CAPTURE_BLOCKS 1
+`endif
+
 module tb_la_capture_1g4b_selftest_lq144;
     reg osc_50m = 1'b0;
     reg reset_n = 1'b0;
@@ -23,7 +27,7 @@ module tb_la_capture_1g4b_selftest_lq144;
     integer word_count = 0;
     integer timeout_cycles = 0;
     reg logging_enabled = 1'b1;
-    localparam integer CAPTURE_BLOCKS = 1;
+    localparam integer CAPTURE_BLOCKS = `TB_CAPTURE_BLOCKS;
     localparam integer FORCE_RAW = `TB_FORCE_RAW;
 
     la_capture_1g4b_selftest_lq144 #(
@@ -74,6 +78,7 @@ module tb_la_capture_1g4b_selftest_lq144;
         $dumpvars(0, status_overflow);
         $dumpvars(0, dut.ides_fclk);
         $dumpvars(0, dut.ides_pclk);
+        $dumpvars(0, dut.enc_clk);
         $dumpvars(0, dut.sample_base);
         $dumpvars(0, dut.capture_enable);
         $dumpvars(0, dut.capture_enable_d);
@@ -84,7 +89,10 @@ module tb_la_capture_1g4b_selftest_lq144;
         $dumpvars(0, dut.encoder.enc_state);
         $dumpvars(0, dut.encoder.enc_mode_rle);
         $dumpvars(0, dut.encoder.cap_frame);
-        $dumpvars(0, dut.encoder.pending_valid);
+        $dumpvars(0, dut.encoder.free_count);
+        $dumpvars(0, dut.encoder.desc_fifo_empty);
+        $dumpvars(0, dut.encoder.wr_slot);
+        $dumpvars(0, dut.encoder.enc_slot);
         $dumpvars(0, dut.encoder.block_seq);
 `endif
 
@@ -123,7 +131,7 @@ module tb_la_capture_1g4b_selftest_lq144;
     end
 
     initial begin
-        #60000;
+        #200000;
         $display("FAIL tb_la_capture_1g4b_selftest_lq144 watchdog byte_count=%0d lock=%0d", byte_count, status_lock);
         $finish(1);
     end

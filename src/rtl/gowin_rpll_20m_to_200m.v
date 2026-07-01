@@ -3,16 +3,20 @@
 module gowin_rpll_20m_to_200m (
     input  wire clkin,
     output wire clkout,
+    output wire clkoutd,
     output wire lock
 );
 `ifdef SIM
     reg clkout_r = 1'b0;
+    reg clkoutd_r = 1'b0;
     reg lock_r = 1'b0;
 
     assign clkout = clkout_r;
+    assign clkoutd = clkoutd_r;
     assign lock = lock_r;
 
     always #2.5 clkout_r = ~clkout_r;
+    always #10 clkoutd_r = ~clkoutd_r;
 
     initial begin
         repeat (20) @(posedge clkin);
@@ -20,7 +24,6 @@ module gowin_rpll_20m_to_200m (
     end
 `else
     wire clkoutp_o;
-    wire clkoutd_o;
     wire clkoutd3_o;
     wire gw_gnd = 1'b0;
     wire gw_vcc = 1'b1;
@@ -29,7 +32,7 @@ module gowin_rpll_20m_to_200m (
         .CLKOUT(clkout),
         .LOCK(lock),
         .CLKOUTP(clkoutp_o),
-        .CLKOUTD(clkoutd_o),
+        .CLKOUTD(clkoutd),
         .CLKOUTD3(clkoutd3_o),
         .RESET(gw_gnd),
         .RESET_P(gw_gnd),
@@ -61,7 +64,7 @@ module gowin_rpll_20m_to_200m (
     defparam rpll_inst.CLKOUT_BYPASS = "false";
     defparam rpll_inst.CLKOUTP_BYPASS = "false";
     defparam rpll_inst.CLKOUTD_BYPASS = "false";
-    defparam rpll_inst.DYN_SDIV_SEL = 2;
+    defparam rpll_inst.DYN_SDIV_SEL = 4;
     defparam rpll_inst.CLKOUTD_SRC = "CLKOUT";
     defparam rpll_inst.CLKOUTD3_SRC = "CLKOUT";
     defparam rpll_inst.DEVICE = "GW1N-4";

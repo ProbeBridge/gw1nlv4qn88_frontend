@@ -33,6 +33,10 @@ try {
         (Join-Path $repo "src\rtl\la_sample_to_channel_major.v") `
         (Join-Path $repo "src\rtl\la_board_sdp36.v") `
         (Join-Path $repo "src\rtl\la_board_raw_bank128.v") `
+        (Join-Path $repo "src\rtl\la_board_sdp36_dc.v") `
+        (Join-Path $repo "src\rtl\la_board_raw_bank128_dc.v") `
+        (Join-Path $repo "src\rtl\la_async_fifo_small.v") `
+        (Join-Path $repo "src\rtl\la_sync_fifo_small.v") `
         (Join-Path $repo "src\rtl\la_sync_fifo18.v") `
         (Join-Path $repo "src\rtl\la_raw_rle_mix_encoder16.v") `
         (Join-Path $repo "src\rtl\la_capture_board_test_lq144.v") `

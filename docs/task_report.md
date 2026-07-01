@@ -444,3 +444,721 @@ Board-test LQ144: bitstream generated and timing PASSES
 Current blocker for the 1GS/s product target is still pclk-domain timing closure, not the output architecture contract. The remaining 125 MHz failing paths are inside the combined capture/encoder/output FSM: summary/count decision into state transition, FIFO write-data muxing, `cap_write_next`/capture overflow control, and staged raw-bank read address/control. This confirms that a 16-bit output FIFO followed by parallel output is architecturally acceptable, but the current single-clock, block-replay MIX encoder is not yet timing-clean at 125 MHz on GW1N-LV4.
 
 Next required implementation direction is to split the pclk capture/statistics front end from the packet output micro-engine more aggressively: keep the 125 MHz side limited to raw-bank fill, constant-channel status, block descriptors, and FIFO/error flags; move packet replay/write formatting behind a narrower registered descriptor boundary, or use a separate/lower-speed output micro-engine with enough elastic buffering. The product target remains 1GS/s * 16ch real-time capture; if compression/downstream output cannot keep up, FIFO overflow must stop acquisition and report the error to the PC side.
+
+## 7-BSRAM descriptor-buffer encoder experiment
+
+- Time: 2026-07-01 09:58:40
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Implemented the agreed 7-BSRAM experiment in `la_raw_rle_mix_encoder16`. The raw ping-pong buffer still consumes four SDPX9B blocks, the 16-bit encoder output FIFO consumes one SDPX9B block, and two new token descriptor banks consume two more SDPX9B blocks. Total planned memory use is therefore 7/10 BSRAM, leaving three BSRAM for later SWD/JTAG/SPI support or other small FIFOs.
+
+The two token banks store one descriptor per channel for the closed raw bank. During capture close, a descriptor builder writes `{is_rle_const, value16}` entries into the inactive token bank while the next capture can proceed. Header-level packet metadata is held in pending registers rather than in token RAM. The MIX packetizer reads token descriptors for constant-channel RLE value output, so RLE value replay no longer needs to re-read raw frames and run the staged channel byte select path.
+
+Also added a one-cycle `emit_word/emit_valid` stage before the output FIFO. This cuts the direct encoder-state-to-FIFO-write-data path. A separate test of a `cap_last_r` last-frame flag was rejected because it worsened placement/routing despite removing the direct `cap_frame -> flush_valid` comparator path. A forced 39-bit explicit one-hot encoder state experiment was also rejected; Gowin implemented it with worse decode/routing and Fmax fell sharply. The misleading one-hot attribute on the 6-bit state register was removed; Gowin PnR results were unchanged with or without it.
+
+Functional verification passed:
+
+```text
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 0: PASS, MIX16, 398 bytes / 199 words, overflow=0, samples 0x0000..0x01ff
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 1: PASS, RAW16, 1034 bytes / 517 words, overflow=0, samples 0x0000..0x01ff
+run_board_test_lq144_sim.ps1: PASS, 2 MIX16 packets in the fixed window, byte_count=1402, word_count=701, first_counter=0x0008, last_counter=0x0089
+run_iir_glitch_filter_sim.ps1: PASS
+```
+
+Gowin 1G selftest PnR still fails the 125 MHz pclk target:
+
+```text
+ides_pclk constraint: 125.000 MHz
+Actual Fmax: 90.123 MHz
+Setup violated endpoints: 256
+Hold violated endpoints: 0
+Endpoints TNS: -298.550 ns
+Resource: Logic 1273/4608 (28%), Register 1413/3756 (38%), CLS 978/2304 (43%), BSRAM 7/10, I/O 56/120
+Worst paths: cap_frame -> flush_valid, enc_state -> emit_word/emit_valid, pending_const_mask CE, output FIFO level counter
+```
+
+Conclusion: the 7-BSRAM descriptor split is functionally valid and proves the memory budget shape, but it does not close 125 MHz timing. Compared with the previous 5-BSRAM 16-bit FIFO pass, the extra token BSRAM removes one RLE replay mux but adds descriptor-builder control and more placement pressure. The current blocker remains pclk-domain control/output timing, not raw-buffer bandwidth. The next architectural step should not be "add more BSRAM"; it should split the 125 MHz capture/statistics boundary from a simpler packet/output micro-engine, or constrain the first board test to a timing-clean RAW/selftest path while the full MIX packetizer is reworked.
+
+## Unit-major MIX16 raw replay experiment
+
+- Time: 2026-07-01 12:13:15
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Changed MIX16 RAW subpayload ordering from channel-major RAW replay to unit-major RAW replay. Packet order is now:
+
+```text
+uint16 rle_channel_mask
+for each RLE channel in channel order:
+  uint16 record_count
+  uint16 run_len_units
+  uint16 value16
+for unit_idx in 0..31:
+  for each RAW channel in ascending channel order:
+    uint16 value16
+```
+
+The verifier scripts were updated to decode that format. This avoids a large channel-major emitter buffer: the encoder holds two 128-bit raw frames, keeps a compact RAW channel list, and uses a small registered selector pipeline to emit one 16-bit RAW word per pclk cycle after fill latency. A BSRAM-based unit emitter was intentionally not used because writes would be byte/word-granular and would waste scarce BSRAM ports.
+
+Functional verification on the final source:
+
+```text
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 0: PASS, MIX16, 398 bytes / 199 words, samples 0x0000..0x01ff
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 1: PASS, RAW16, 1034 bytes / 517 words, samples 0x0000..0x01ff
+run_board_test_lq144_sim.ps1: PASS, 3 MIX16 packets, byte_count=1400, word_count=700, first_counter=0x0008, last_counter=0x0551
+run_iir_glitch_filter_sim.ps1: PASS
+```
+
+The final `wave/la_capture_1g4b_selftest_lq144` VCD/SR/DSL artifacts are from the MIX16 run. Force-RAW was also checked, but the final copied wave set is MIX.
+
+Gowin PnR still fails the 125 MHz target, although bitstream generation succeeds:
+
+```text
+ides_pclk constraint: 125.000 MHz
+Actual Fmax: 93.727 MHz
+Worst setup slack: -2.669 ns
+Setup violated endpoints: 386
+Hold violated endpoints: 0
+Endpoints TNS: -680.890 ns
+Resource: Logic 1445/4608 (32%), Register 1387/3756 (37%), CLS 1091/2304 (48%), BSRAM 7/10, I/O 56/120
+Worst path family: enc_state/descriptor control into scan_ch and scan_rle_shift in the pclk-domain block summary and replay FSM
+```
+
+Experiments tried and rejected in this pass: direct next-channel muxing was functionally correct but timed worse; token read registering and issue/emit down-counters did not close timing; a manual 44-bit one-hot state encoding made PnR substantially worse and was reverted. Current conclusion is unchanged: the unit-major packet format and 7-BSRAM memory budget are viable, but the monolithic pclk-domain capture/descriptor/packet FSM is not a 125 MHz signoff architecture. The next step should split block close/descriptor generation from packet replay with a narrow registered descriptor boundary, or move packet replay into a separate micro-engine clock domain with explicit credits/overflow.
+
+## Compact descriptor CDC encoder timing closure
+
+- Time: 2026-07-01 13:03:57
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Reworked `la_raw_rle_mix_encoder16` so the 125 MHz capture/statistics side is now materially smaller. The cap domain writes the 4-wide 128-bit raw bank, updates constant-channel statistics, and pushes one compact async descriptor per completed block:
+
+```text
+{flags[7:0], seq[15:0], const_mask[15:0], slot[2:0]}
+```
+
+Packet replay now runs in `enc_clk`. The encoder computes MIX/RAW payload size from the descriptor mask, builds the RAW-channel list in the slower domain, and reads the first two raw frames to get the RLE constant value. This replaces the previous 7-BSRAM token descriptor bank experiment. Current memory use is:
+
+```text
+4 BSRAM  raw ping-pong bank, 512 x 128 bit
+1 BSRAM  16-bit encoder output FIFO
+0 BSRAM  token banks
+```
+
+Functional verification after the change:
+
+```text
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 0: PASS, MIX16, 398 bytes / 199 words, samples 0x0000..0x01ff
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 1: PASS, RAW16, 1034 bytes / 517 words, samples 0x0000..0x01ff
+run_board_test_lq144_sim.ps1: PASS, 2 MIX16 packets, byte_count=1402, word_count=701, first_counter=0x0009, last_counter=0x02a5
+run_iir_glitch_filter_sim.ps1: PASS
+```
+
+The final selftest wave set in `wave/la_capture_1g4b_selftest_lq144` is the MIX16 run and includes VCD/SR/DSL.
+
+Gowin 1G selftest PnR now closes timing:
+
+```text
+Device: GW1N-LV4LQ144C6/I5
+Bitstream generation: success
+ides_pclk constraint: 125.000 MHz
+ides_pclk actual Fmax: 127.755 MHz
+enc_clk constraint: 62.500 MHz
+enc_clk actual Fmax: 71.928 MHz
+Setup/Hold violated endpoints: 0 / 0
+TNS: 0.000 ns
+Resource: Logic 1520/4608 (33%), Register 1510/3756 (41%), CLS 1318/2304 (58%), BSRAM 5/10, I/O 56/120
+```
+
+Conclusion: the agreed architectural split is the first timing-clean 1GS/s downstream selftest implementation with RLE/RAW mix enabled. The 7-BSRAM token-bank direction is superseded for this target because it added cap-domain descriptor timing pressure without improving signoff. The next hardware-facing step is board validation of `ides8/counter -> raw bank -> compact descriptor -> MIX/RAW encoder -> 16-bit parallel output`, then bring the same compact descriptor boundary into the real IDES8 input top.
+
+## 2Gbps encoder output requirement
+
+- Time: 2026-07-01 13:24:20
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Updated the requirement after review: the encoder/output side must be able to deliver at least 2Gbps of compressed stream bandwidth. With the current 16-bit parallel validation port, that means `par_clk` must be 125MHz:
+
+```text
+16 bit * 125 MHz = 2.000 Gbps
+```
+
+The previous timing-clean compact-descriptor result used `enc_clk=62.5MHz`, so it only provided 1Gbps and is not sufficient as a final product architecture.
+
+Experiment performed:
+
+```text
+la_capture_1g4b_selftest_lq144: enc_clk changed to ides_pclk/par_clk_d, 125MHz
+SDC: 125MHz clock constrained on par_clk_d
+la_raw_rle_mix_encoder16: payload decision split across extra states
+la_sync_fifo_small: added for same-clock descriptor FIFO in the 1G selftest path
+```
+
+Functional simulation still passes:
+
+```text
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 0: PASS, MIX16, 398 bytes / 199 words, samples 0x0000..0x01ff
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 1: PASS, RAW16, 1034 bytes / 517 words, samples 0x0000..0x01ff
+```
+
+Gowin PnR does not close at 125MHz:
+
+```text
+Device: GW1N-LV4LQ144C6/I5
+Bitstream generation: success
+Timing: FAIL
+ides_pclk/par_clk_d constraint: 125.000 MHz
+Actual Fmax after payload split: 95.232 MHz
+Actual Fmax after sync descriptor FIFO: 97.387 MHz
+Setup/Hold violated endpoints: 593 / 0
+TNS: -543.449 ns
+Resource after sync descriptor FIFO: Logic 1512/4608 (33%), Register 1487/3756 (40%), BSRAM 5/10
+Worst path families: RAW replay selected_unit pipeline, frame latch control, free_count/start_capture control
+```
+
+Conclusion: simply raising the existing packet replay FSM to 125MHz is not viable on GW1N-LV4. The next implementation must treat 2Gbps as a first-class architecture constraint: either make the output micro-engine a true one-16-bit-word-per-125MHz-cycle pipeline with much simpler state/control, or keep a slower control engine but emit two 16-bit words per cycle into a 32-bit internal FIFO followed by a 125MHz 16-bit output shifter. The current 62.5MHz signoff build is useful for low-risk board bring-up only, not final bandwidth signoff.
+
+## 2Gbps packed-output implementation
+
+- Time: 2026-07-01 13:44:22
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Implemented the agreed Option B path:
+
+```text
+cap_clk / ides_pclk 125 MHz:
+  capture, IIR/filter, 4-wide 128-bit raw bank write, constant-channel statistic
+
+enc_clk 62.5 MHz:
+  compact descriptor read
+  MIX/RAW decision
+  packet replay with up to two 16-bit words emitted per cycle
+  34-bit packed async FIFO write: {count[1:0], high[15:0], low[15:0]}
+
+out_clk / ides_pclk 125 MHz:
+  simple packed-word reader and 16-bit output shifter
+  par_clk = 125 MHz, par_d[15:0] = 2Gbps validation stream
+```
+
+Important RTL changes:
+
+```text
+la_raw_rle_mix_encoder16:
+  separate cap_clk, enc_clk, out_clk
+  registered capture start pulse to shorten 125MHz free-slot/start paths
+  emit_count/emit_word0/emit_word1 interface for one or two 16-bit words per enc_clk
+  RAW16 replay emits two adjacent channel words per cycle
+  MIX16 raw-channel replay emits two raw channels per cycle
+  RLE count/length are emitted as a pair
+  output FIFO is now a shallow 34-bit packed FIFO plus 125MHz half-word shifter
+
+la_async_fifo_small:
+  read side uses registered rd_can_read to remove the old empty_r feedback critical path
+```
+
+Functional verification:
+
+```text
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 0:
+  PASS, MIX16, 398 bytes / 199 words, overflow=0, samples 0x0000..0x01ff
+
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 1:
+  PASS, RAW16, 1034 bytes / 517 words, overflow=0, samples 0x0000..0x01ff
+```
+
+Gowin PnR on `GW1N-LV4LQ144C6/I5`:
+
+```text
+Bitstream generation: success
+Timing: PASS
+ides_pclk constraint: 125.000 MHz
+ides_pclk actual Fmax: 128.039 MHz
+enc_clk constraint: 62.500 MHz
+enc_clk actual Fmax: 62.723 MHz
+Setup/Hold violated endpoints: 0 / 0
+TNS: 0.000 ns
+Resource: Logic 1876/4608 (41%), Register 1805/3756 (49%), CLS 1665/2304 (73%), BSRAM 4/10, I/O 56/120
+```
+
+This is the first timing-clean implementation whose validation output port can run at 2Gbps. The remaining architectural caveat is average drain rate under continuous capture: the replay engine now has a 2-word/cycle emission datapath, but packet overhead and raw-bank read cycles still consume encoder cycles. The next verification step should add multi-block pressure tests for low-entropy patterns whose compressed stream is near 2Gbps, then tune the replay scheduler if the raw ring fills before output credit is exhausted.
+
+Board-test caveat: `la_capture_board_test_lq144` still connects the encoder output shifter at `out_clk=enc_clk`. That old top can no longer drain the new dual-word packed emitter at full rate, so `run_board_test_lq144_sim.ps1` currently times out with an incomplete packet (`payload_len=446 bytes`, only `412 bytes` captured). This is an output-clock/top-level mismatch, not a failure of the 1G selftest signoff path. The board-test top must either use an output clock at least 2x `enc_clk` or instantiate a single-word/low-rate encoder mode before it is used again for board validation.
+
+## Encoder raw-tail replay pipeline
+
+- Time: 2026-07-01 14:13:05
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+The previous 2Gbps packed-output implementation closed timing but left `enc_clk` almost exactly on the limit:
+
+```text
+enc_clk constraint: 62.500 MHz
+enc_clk actual Fmax: 62.723 MHz
+Worst enc path: raw_issue_count -> raw_list_ch -> frame byte select -> emit_word1
+```
+
+The MIX16 raw-tail replay path is now pipelined over the existing `E_CH_RAW_SEL64/SEL32/SEL16` states:
+
+```text
+E_CH_RAW_SEL64:
+  issue up to two raw-channel indexes from raw_ch_list
+
+E_CH_RAW_SEL32:
+  select the 32-bit frame0/frame1 group for each channel
+
+E_CH_RAW_SEL16:
+  select the byte inside each 32-bit group and emit one/two 16-bit words
+```
+
+This keeps the external packet format unchanged. The RAW tail remains unit-major:
+
+```text
+for unit_idx in 0..31:
+  for ch in raw_channels_ascending:
+    uint16 value16
+```
+
+Functional verification:
+
+```text
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 0:
+  PASS, MIX16, 398 bytes / 199 words, overflow=0, samples 0x0000..0x01ff
+
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 1:
+  PASS, RAW16, 1034 bytes / 517 words, overflow=0, samples 0x0000..0x01ff
+```
+
+The first PnR after adding the replay pipeline improved `enc_clk` to 69.411MHz but exposed a 125MHz selftest-start path from `warmup_done/source_advance` into `start_capture_cond`. The selftest top now uses registered `capture_enable_d` for encoder enable and advances the counter only on `capture_enable_d || capture_active`, preserving the `0x0000..0x01ff` golden sequence while removing that start-control path.
+
+Final Gowin PnR on `GW1N-LV4LQ144C6/I5`:
+
+```text
+Bitstream generation: success
+Timing: PASS
+ides_pclk constraint: 125.000 MHz
+ides_pclk actual Fmax: 133.038 MHz
+enc_clk constraint: 62.500 MHz
+enc_clk actual Fmax: 70.681 MHz
+Setup/Hold violated endpoints: 0 / 0
+TNS: 0.000 ns
+Resource: Logic 1982/4608 (44%), Register 1949/3756 (52%), CLS 1720/2304 (75%), BSRAM 4/10, I/O 56/120
+```
+
+Result: the encoder replay domain now has meaningful timing margin instead of a near-zero pass. The tradeoff is lower MIX raw-tail replay throughput because each two-word raw-channel pair consumes three encoder cycles. This is acceptable for timing exploration and low-entropy RLE-heavy cases, but it weakens the previous average-drain-rate assumption. The next pressure test should measure multi-block occupancy for compressed streams near 2Gbps and decide whether to add a small predecoded raw-channel table or a wider raw-tail emitter to recover throughput without rebuilding the long mux path.
+
+## Multi-block pressure simulation
+
+- Time: 2026-07-01 14:21:02
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Added `sim/tb_la_encoder_pressure16.v` and `scripts/run_encoder_pressure16_sim.ps1`. The pressure bench directly instantiates `la_raw_rle_mix_encoder16` with:
+
+```text
+cap_clk = 125 MHz
+enc_clk = 62.5 MHz
+out_clk = 125 MHz
+BLOCK_FRAMES = 64
+raw ring slots = 8
+```
+
+It parameterizes the number of nonconstant RAW channels. Channels below `RawChannels` toggle every captured frame; the remaining channels stay constant and are eligible for RLE. This isolates encoder drain behavior without writing large waveform files.
+
+While adding this test, a real slot-accounting bug was found and fixed:
+
+```text
+start_capture_r could stay high for two cap_clk cycles because start_capture_cond did not gate on !start_capture_r.
+This could double-decrement free_count for one capture start.
+Fix: start_capture_cond now includes !start_capture_r, making start_capture_pulse single-cycle.
+```
+
+Standard regression after the fix:
+
+```text
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 0:
+  PASS, MIX16, 398 bytes / 199 words, overflow=0, samples 0x0000..0x01ff
+
+run_1g4b_selftest_lq144_sim.ps1 -ForceRaw 1:
+  PASS, RAW16, 1034 bytes / 517 words, overflow=0, samples 0x0000..0x01ff
+```
+
+Pressure results:
+
+```text
+All RLE, request 8 blocks:
+  captured_blocks=8, overflow=0, max_used_slots=6, min_free_slots=2, out_words=432
+
+All RLE, request 10 blocks:
+  captured_blocks=10, overflow=0, max_used_slots=7, min_free_slots=1, out_words=540
+
+All RLE, request 12 blocks:
+  captured_blocks=12, overflow=0, max_used_slots=8, min_free_slots=0, out_words=648
+
+All RLE, request 13 blocks:
+  captured_blocks=12, overflow=1, first_overflow_block=12, max_used_slots=8
+
+All RLE, request 32 blocks:
+  captured_blocks=12, overflow=1, first_overflow_block=12, max_used_slots=8
+
+1 RAW channel + 15 RLE channels, request 32 blocks:
+  captured_blocks=8, overflow=1, first_overflow_block=8, max_used_slots=8
+
+Force RAW, request 16 blocks:
+  captured_blocks=8, overflow=1, first_overflow_block=8, max_used_slots=8
+```
+
+Interpretation:
+
+```text
+All-RLE output size is 108 bytes/block.
+At 64 captured frames/block and 125 MHz pclk, one block arrives every 512 ns.
+108 bytes * 8 / 512 ns = 1.6875 Gbps.
+```
+
+So the all-RLE case is below the 2Gbps output-port limit, but it still cannot run indefinitely because the encoder spends too many cycles on descriptor read, first-frame readback, payload decision, per-channel RLE sequencing, and packet headers. Current code is timing-clean but not yet throughput-clean for the product rule "compressed stream <= 2Gbps must not backpressure capture".
+
+Final Gowin PnR after the single-cycle start fix:
+
+```text
+Bitstream generation: success
+Timing: PASS
+ides_pclk constraint: 125.000 MHz
+ides_pclk actual Fmax: 131.941 MHz
+enc_clk constraint: 62.500 MHz
+enc_clk actual Fmax: 75.631 MHz
+Setup/Hold violated endpoints: 0 / 0
+TNS: 0.000 ns
+Resource: Logic 1970/4608 (43%), Register 1949/3756 (52%), CLS 1726/2304 (75%), BSRAM 4/10, I/O 56/120
+```
+
+Next architecture work should target average encoder cycles per block, not Fmax. To sustain all-RLE at 1GS/s x 16ch, the all-RLE packet path must approach the output-limited minimum of 54 words / 2 words-per-cycle = 27 `enc_clk` cycles per block. Current overhead makes the safe burst length 12 blocks. Candidate fixes are:
+
+```text
+1. Fast all-RLE path:
+   skip the 16-cycle payload scan when const_mask == 16'hffff;
+   emit payload_len+mask as one pair;
+   stream RLE count/len/value words through a two-word sequencer.
+
+2. Store per-slot first_unit[15:0] in a compact descriptor side buffer:
+   avoids reading raw frame 0/1 before RLE replay;
+   costs storage but removes several enc_clk cycles per block.
+
+3. Raise enc_clk only after the fast path:
+   latest PnR Fmax is 75.631 MHz, but the generated PLL currently provides 62.5 MHz;
+   using CLKOUTD /7 would request 71.4 MHz and needs a separate timing signoff.
+```
+
+## 2Gbps encoder codec direction
+
+- Time: 2026-07-01
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+The current MIX16 block replay encoder is timing-clean but not throughput-clean. It can overflow even when the generated compressed bit rate is below the 2Gbps physical output limit because too many cycles are spent scanning descriptors, reading raw frames back, and replaying per-channel packets.
+
+New architecture direction: replace the product encoder path with a byte-plane delta/event codec, working name `BPD2`.
+
+```text
+input per pclk: 16 channel bytes = 16 channels * 8 samples
+output limit: 16-bit word * 125 MHz = 2Gbps
+therefore: at most two changed channel bytes per pclk group can be carried
+```
+
+The codec should compare each channel byte against `prev_byte[ch]`, build `chg_mask[15:0]`, and emit word-aligned tokens directly from the capture pclk stream. Primary modes are:
+
+```text
+RUN:
+  no channel byte changed, emit only a run count when the run closes.
+
+BPD_FIXED_MASK:
+  frame header declares active channel mask and group count.
+  payload bytes are packed two per 16-bit word with no per-pclk metadata.
+  This is required for exact 2Gbps payload modes such as two continuously
+  changing 1GS/s channels.
+
+BPD_EVENT:
+  emit changed-channel mask and changed bytes for sparse or mixed activity.
+  Short bursts above two changed bytes can be buffered; sustained rates above
+  one 16-bit word per pclk must overflow cleanly.
+
+RAW_ESCAPE:
+  debug/fallback microblock, allowed to overflow when incompressible.
+```
+
+This follows the same engineering lesson as word-aligned bitmap compression and FPGA trace compression: use fixed-width records, local delta/event coding, and simple line-rate packing instead of a general-purpose dictionary or delayed block replay compressor. The first implementation step should be a Python codec model and standalone `la_bpd2_encoder16` pressure bench before touching the board self-test top.
+
+References reviewed for this decision:
+
+```text
+FastBit WAH overview:
+  https://sdm.lbl.gov/fastbit/compression.html
+Variable Word Length Word-Aligned Hybrid Compression:
+  https://dbis.cs.tu-dortmund.de/storages/dbis-cs/r/papers/2020/vwlwah/vwlwah-submission.pdf
+ZipCPU AXI-stream RLE logic analyzer discussion:
+  https://zipcpu.com/blog/2020/08/31/run-length-encoding.html
+NOEL-V trace encoder delta address discussion:
+  https://odr.chalmers.se/bitstreams/2976e7a8-6460-4186-90dd-c9678e4c9530/download
+```
+
+## BPD2 prototype simulation
+
+- Time: 2026-07-01
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Added the first executable BPD2 model and standalone RTL prototype:
+
+```text
+scripts/model_bpd2_codec.py
+src/rtl/la_bpd2_encoder16.v
+sim/tb_la_bpd2_encoder16.v
+scripts/run_bpd2_encoder16_sim.ps1
+```
+
+The prototype has a single 125MHz-style clock, accepts 16 channel bytes per pclk group, and emits a 16-bit token stream with one-word-per-cycle dequeue. It contains a 32-word register token FIFO with multi-word enqueue for headers and short event bursts.
+
+Implemented modes:
+
+```text
+FIXED_MASK:
+  1 active channel -> two groups packed per word, 1Gbps payload
+  2 active channels -> one word per group, 2Gbps payload
+  >2 active channels -> overflow
+
+EVENT:
+  0 changed bytes -> RUN
+  1 changed byte -> ONE token
+  2 changed bytes -> TWO descriptor + payload word
+  >2 changed bytes -> overflow in this prototype
+```
+
+Python model command:
+
+```text
+python scripts\model_bpd2_codec.py --groups 1024
+```
+
+Key model result:
+
+```text
+two_fast_fixed: payload_words=1024 for 1024 pclk groups, 2.000Gbps
+two_fast_event: expected overflow, about 4Gbps because it needs metadata every group
+random16_event: expected overflow
+```
+
+RTL simulation command:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_encoder16_sim.ps1 -Vcd
+```
+
+RTL results:
+
+```text
+PASS static_event, overflow=0, out_words=6, max_fifo=4
+PASS sparse_event, overflow=0, out_words=144, max_fifo=4
+PASS one_fast_event, overflow=0, out_words=1029, max_fifo=4
+PASS one_fast_fixed, overflow=0, out_words=517, max_fifo=4
+PASS two_fast_fixed, overflow=0, out_words=1029, max_fifo=4
+PASS two_fast_event_overflow, overflow=1, out_words=63, in_groups=30, max_fifo=32
+PASS random16_event_overflow, overflow=1
+PASS three_fast_fixed_overflow, overflow=1
+```
+
+Interpretation: the BPD2 direction solves the specific 2Gbps encoder-output problem when the full-rate case uses a frame-level fixed mask. `two_fast_fixed` produces exactly one payload word per pclk group and does not accumulate FIFO backlog. Per-pclk self-describing two-channel event coding does not fit 2Gbps and must overflow or switch to fixed-mask framing. This prototype is not yet integrated into the IDES/IIR/selftest top and has not gone through Gowin PnR.
+
+## BPD2 fixed2 2Gbps PnR
+
+- Time: 2026-07-01
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Added the standalone BPD2 fixed-mask PnR target:
+
+```text
+src/rtl/la_bpd2_encoder16.v
+  generic la_bpd2_encoder16 remains for RUN/EVENT functional simulation
+  added la_bpd2_fixed2_encoder16 as the signed 2Gbps hot path
+
+src/rtl/la_bpd2_selftest_lq144.v
+constraints/la_bpd2_selftest_lq144.cst
+constraints/la_bpd2_selftest_lq144.sdc
+fpga_la_bpd2_selftest_lq144.gprj
+scripts/run_gowin_la_bpd2_selftest_lq144.ps1
+```
+
+The generic BPD2 EVENT/RUN encoder was pipelined and functionally still passes `scripts\run_bpd2_encoder16_sim.ps1`, but it did not meet 125MHz when included in the standalone PnR target. The PnR progression was:
+
+```text
+generic token FIFO version:       46.936 MHz
+registered stage + 8-word queue:  59.133 MHz
+4-word burst serializer:          72.354 MHz
+stage-to-emit pipeline:           84.957 MHz
+fixed-only generic path:         110.628 MHz
+dedicated fixed2 path:           130.332 MHz, PASS
+```
+
+Final signed target is `BPD_FIXED_MASK` with exactly two fast channels. The standalone top fixes the two channels to ch0/ch1 for this proof; in the product path these should come from a frame-stable configuration register. If arbitrary 16:1 byte selection is too slow after integration, pre-register the selected bytes in the capture stage before the fixed2 encoder.
+
+Final verification:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_encoder16_sim.ps1
+  PASS tb_la_bpd2_encoder16
+
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_bpd2_selftest_lq144.ps1
+  Bitstream generation: success
+  Device: GW1N-LV4LQ144C6/I5
+  par_clk_d constraint: 125.000 MHz
+  par_clk_d actual Fmax: 130.332 MHz
+  Setup/Hold violated endpoints: 0 / 0
+  TNS: 0.000 ns
+  Resource: Logic 132/4608 (3%), Register 117/3756 (4%), CLS 88/2304 (4%), BSRAM 0
+```
+
+Conclusion: the deterministic two-channel fixed-mask path now satisfies the 2Gbps encoder output requirement. Do not treat the generic EVENT/RUN prototype as 125MHz-signed yet; keep it as a functional model until it receives deeper pipelining or a separate lower-rate operating mode.
+
+## Tile-hybrid five-step execution
+
+- Time: 2026-07-01
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Executed the agreed five-step encoder experiment as an independent tile-hybrid
+prototype:
+
+```text
+1. 4-BSRAM raw ring + tile descriptor
+2. 4-channel-group RAW fallback replay
+3. per-channel byte-RLE / constant-run classification
+4. edge-position RLE from raw-ring replay
+5. fixed2 high-speed special path
+```
+
+Added files:
+
+```text
+src/rtl/la_bram_fifo16.v
+src/rtl/la_tile_hybrid_encoder16.v
+src/rtl/la_tile_hybrid_selftest_lq144.v
+sim/tb_la_tile_hybrid_encoder16.v
+scripts/run_tile_hybrid_encoder16_sim.ps1
+scripts/run_gowin_la_tile_hybrid_selftest_lq144.ps1
+constraints/la_tile_hybrid_selftest_lq144.cst
+constraints/la_tile_hybrid_selftest_lq144.sdc
+fpga_la_tile_hybrid_selftest_lq144.gprj
+```
+
+The current implementation stores every 32-pclk tile in a 4-wide 128-bit raw
+ring and records compact per-channel statistics. Capture-side storage of edge
+positions was intentionally removed after two failed timing experiments:
+
+```text
+dynamic edge-position append:
+  very long cap_frame -> descriptor paths
+
+edge bitmap per channel:
+  large bitmap scan mux and still poor timing
+
+current version:
+  capture only counts edges
+  packetizer later replays the raw ring and regenerates edge positions
+```
+
+Functional simulation:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_tile_hybrid_encoder16_sim.ps1
+
+PASS hybrid_tile words=87 edge_ch4=1 raw_group0=1
+PASS fixed2 words=41
+PASS tb_la_tile_hybrid_encoder16
+```
+
+Gowin result:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_tile_hybrid_selftest_lq144.ps1
+
+Device: GW1N-LV4LQ144C6/I5
+Bitstream generation: success
+Resource: Logic 904/4608 (20%), Register 458/3756 (13%), BSRAM 5/10 (50%)
+Timing constraint: par_clk_d 125.000 MHz
+Actual Fmax: 68.255 MHz
+Setup/Hold violated endpoints: 272 / 0
+Worst setup slack: about -6.651 ns
+```
+
+Status:
+
+```text
+Functional RTL exists and simulation passes.
+The Gowin flow can complete synthesis, place/route, and bitstream generation.
+The design is not timing-closed at 125MHz, so it is not ready as the 1GS/s * 16ch
+product encoder path.
+```
+
+Main remaining problems:
+
+```text
+1. Capture-side edge tracker still has a long cap_frame -> edge_count path.
+2. Packetizer raw/edge replay paths still feed the output FIFO with too much
+   same-cycle logic.
+3. The current single tracker bank creates a one-cycle tile-boundary bubble.
+4. This selftest lets Gowin sweep inactive tracker channels, so a full 16-channel
+   product build may be harder than the current 68.255MHz result.
+```
+
+Next action:
+
+```text
+Pipeline the edge tracker, pipeline raw/edge replay before FIFO write, and
+replace the single tracker bank with ping-pong tracker banks. Re-run PnR only
+after all 16 channel trackers are preserved in the selftest or product top.
+```
+
+## Tile-hybrid timing optimization follow-up
+
+- Time: 2026-07-01
+- Target: `fpga_la_tile_hybrid_selftest_lq144.gprj`
+
+Implemented the agreed optimization pass on the tile-hybrid prototype:
+
+```text
+kept:
+  ping-pong tracker banks
+  packetizer FIFO credit register
+  edge replay row/group/byte pipeline split
+  raw replay latch before FIFO emission
+  edge work mask filtered by nonzero edge count
+
+tried and reverted:
+  shift-mask edge replay
+  extra edge-start state
+  three-stage tracker pop pipeline
+```
+
+Final verification:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_tile_hybrid_encoder16_sim.ps1
+  PASS hybrid_tile words=87 edge_ch4=1 raw_group0=1
+  PASS fixed2 words=41
+  PASS tb_la_tile_hybrid_encoder16
+
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_tile_hybrid_selftest_lq144.ps1
+  Bitstream generation: success
+  Device: GW1N-LV4LQ144C6/I5
+  Resource: Logic 1063/4608 (24%), Register 715/3756 (20%), BSRAM 5/10 (50%)
+  par_clk_d constraint: 125.000 MHz
+  par_clk_d actual Fmax: 91.259 MHz
+  Setup/Hold violated endpoints: 280 / 0
+  TNS: -418.929 ns
+  Worst setup slack: -2.958 ns
+```
+
+Current status: functional simulation and bitstream generation pass, but the
+generic tile-hybrid encoder is still not timing-closed at 125MHz. The remaining
+critical paths are packet/capture control paths around `edge_ch -> raw_rd_addr`,
+`pkt_state -> edge_ch` enables, header/FIFO payload generation, output FIFO
+level feedback, and tracker edge-count updates.
+
+Recommended next action: keep the timing-clean BPD2 fixed2 path as the signed
+2Gbps baseline, and treat tile-hybrid as an exploratory generic encoder. To make
+tile-hybrid signoff-capable, the next change should split packet replay into
+smaller independent micro-engines or move the generic path to a lower guaranteed
+rate instead of continuing local retiming in the current single packet FSM.

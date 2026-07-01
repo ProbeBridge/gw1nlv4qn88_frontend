@@ -1,3 +1,5 @@
 create_clock -name osc_20m -period 50.000 [get_ports {osc_20m}]
 create_clock -name ides_fclk -period 5.000 [get_nets {ides_fclk}]
-create_clock -name ides_pclk -period 20.000 [get_nets {par_clk_d}]
+create_clock -name ides_pclk -period 20.000 [get_nets {ides_pclk}]
+create_clock -name enc_clk -period 20.000 [get_nets {par_clk_d}]
+set_clock_groups -asynchronous -group [get_clocks {ides_pclk}] -group [get_clocks {enc_clk}]

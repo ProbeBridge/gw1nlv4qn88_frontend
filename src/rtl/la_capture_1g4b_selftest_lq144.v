@@ -34,6 +34,7 @@ module la_capture_1g4b_selftest_lq144 #(
 );
     wire ides_fclk;
     wire ides_pclk;
+    wire enc_clk;
     wire pll_lock;
     wire reset;
     wire [127:0] counter_sample_major;
@@ -61,11 +62,12 @@ module la_capture_1g4b_selftest_lq144 #(
     assign status_overflow = enc_overflow;
     assign reset = ~reset_n | ~pll_lock;
     assign capture_enable = test_mode && (capture_start_count < CAPTURE_BLOCK_LIMIT);
-    assign source_advance = warmup_done && (capture_enable || capture_active);
+    assign source_advance = capture_enable_d || capture_active;
 
     gowin_rpll_50m_to_500m pll_50m_to_500m (
         .clkin(osc_50m),
         .clkout(ides_fclk),
+        .clkoutd(enc_clk),
         .lock(pll_lock)
     );
 
@@ -144,14 +146,17 @@ module la_capture_1g4b_selftest_lq144 #(
         end
     end
 
-    assign encoder_reset = reset | !warmup_done;
+    assign encoder_reset = reset;
 
     la_raw_rle_mix_encoder16 #(
         .BLOCK_FRAMES(64),
         .RLE_MARGIN_WORDS(4),
-        .FORCE_RAW_ONLY(FORCE_RAW != 0)
+        .FORCE_RAW_ONLY(FORCE_RAW != 0),
+        .DESC_SYNC(0)
     ) encoder (
-        .pclk(ides_pclk),
+        .cap_clk(ides_pclk),
+        .enc_clk(enc_clk),
+        .out_clk(ides_pclk),
         .reset(encoder_reset),
         .enable(capture_enable_d),
         .force_raw(FORCE_RAW != 0),

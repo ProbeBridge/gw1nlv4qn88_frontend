@@ -105,13 +105,14 @@ def reconstruct_mix16(payload, frames):
     mask = words[0]
     pos_in = 1
     out = [[None for _ in range(16)] for _ in range(frames)]
+    raw_channels = []
     for ch in range(16):
-        unit_pos = 0
         if (mask >> ch) & 1:
             if pos_in >= len(words):
                 raise ValueError(f"MIX16 channel {ch} missing RLE count")
             record_count = words[pos_in]
             pos_in += 1
+            unit_pos = 0
             for _ in range(record_count):
                 if pos_in + 2 > len(words):
                     raise ValueError(f"MIX16 channel {ch} truncated RLE record")
@@ -126,17 +127,18 @@ def reconstruct_mix16(payload, frames):
                     out[unit_idx * 2][ch] = value & 0xFF
                     out[unit_idx * 2 + 1][ch] = (value >> 8) & 0xFF
                 unit_pos += run_units
+            if unit_pos != units:
+                raise ValueError(f"MIX16 channel {ch} reconstructed {unit_pos}/{units} units")
         else:
-            if pos_in + units > len(words):
-                raise ValueError(f"MIX16 channel {ch} truncated RAW words")
-            for unit_idx in range(units):
-                value = words[pos_in]
-                pos_in += 1
-                out[unit_idx * 2][ch] = value & 0xFF
-                out[unit_idx * 2 + 1][ch] = (value >> 8) & 0xFF
-            unit_pos = units
-        if unit_pos != units:
-            raise ValueError(f"MIX16 channel {ch} reconstructed {unit_pos}/{units} units")
+            raw_channels.append(ch)
+    for unit_idx in range(units):
+        for ch in raw_channels:
+            if pos_in >= len(words):
+                raise ValueError(f"MIX16 unit {unit_idx} channel {ch} truncated RAW word")
+            value = words[pos_in]
+            pos_in += 1
+            out[unit_idx * 2][ch] = value & 0xFF
+            out[unit_idx * 2 + 1][ch] = (value >> 8) & 0xFF
     if pos_in != len(words):
         raise ValueError(f"MIX16 payload has {len(words) - pos_in} trailing words")
     return out, mask

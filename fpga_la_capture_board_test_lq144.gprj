@@ -10,6 +10,10 @@
         <File path="src/rtl/la_sample_to_channel_major.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_board_sdp36.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_board_raw_bank128.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_board_sdp36_dc.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_board_raw_bank128_dc.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_async_fifo_small.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_sync_fifo_small.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_sync_fifo18.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_raw_rle_mix_encoder16.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_capture_board_test_lq144.v" type="file.verilog" enable="1"/>

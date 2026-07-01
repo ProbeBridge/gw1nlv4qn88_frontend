@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1N-4" pn="GW1N-LV4LQ144C6/I5">gw1n4-011</Device>
+    <FileList>
+        <File path="src/rtl/gowin_rpll_50m_to_500m.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/gowin_clkdiv4_local.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_bpd2_encoder16.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_bpd2_selftest_lq144.v" type="file.verilog" enable="1"/>
+        <File path="constraints/la_bpd2_selftest_lq144.cst" type="file.cst" enable="1"/>
+        <File path="constraints/la_bpd2_selftest_lq144.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

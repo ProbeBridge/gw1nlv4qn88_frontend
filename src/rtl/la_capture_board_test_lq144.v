@@ -19,6 +19,7 @@ module la_capture_board_test_lq144 (
     wire pll_lock;
     wire reset;
     wire ides_pclk;
+    wire enc_clk;
     wire [127:0] ides_sample_major;
     wire [127:0] selected_sample_major;
     wire [127:0] channel_major;
@@ -38,6 +39,7 @@ module la_capture_board_test_lq144 (
     gowin_rpll_20m_to_200m pll_20m_to_200m (
         .clkin(osc_20m),
         .clkout(ides_fclk),
+        .clkoutd(enc_clk),
         .lock(pll_lock)
     );
 
@@ -84,28 +86,34 @@ module la_capture_board_test_lq144 (
 
     reg [3:0] warmup_count;
     reg warmup_done;
+    reg encoder_enable;
 
     always @(posedge ides_pclk or posedge reset) begin
         if (reset) begin
             warmup_count <= 4'd0;
             warmup_done <= 1'b0;
+            encoder_enable <= 1'b0;
         end else if (!warmup_done) begin
             warmup_count <= warmup_count + 4'd1;
             if (warmup_count == 4'd7) begin
                 warmup_done <= 1'b1;
             end
+        end else begin
+            encoder_enable <= 1'b1;
         end
     end
 
-    assign encoder_reset = reset | !warmup_done;
+    assign encoder_reset = reset;
 
     la_raw_rle_mix_encoder16 #(
         .BLOCK_FRAMES(64),
         .RLE_MARGIN_WORDS(4)
     ) encoder (
-        .pclk(ides_pclk),
+        .cap_clk(ides_pclk),
+        .enc_clk(enc_clk),
+        .out_clk(enc_clk),
         .reset(encoder_reset),
-        .enable(1'b1),
+        .enable(encoder_enable),
         .force_raw(1'b0),
         .channel_major(channel_major),
         .test_mode(test_mode),
@@ -118,7 +126,7 @@ module la_capture_board_test_lq144 (
         .out_fifo_level(out_fifo_level)
     );
 
-    always @(posedge ides_pclk or posedge reset) begin
+    always @(posedge enc_clk or posedge reset) begin
         if (reset) begin
             par_d <= 16'd0;
             par_valid <= 1'b0;
@@ -128,5 +136,5 @@ module la_capture_board_test_lq144 (
         end
     end
 
-    assign par_clk = ides_pclk;
+    assign par_clk = enc_clk;
 endmodule
