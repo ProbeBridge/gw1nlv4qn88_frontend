@@ -44,7 +44,7 @@ module la_codec_candidate_selector #(
     end
 `endif
 
-    always @* begin
+    always @(in_valid or cand_valid or cand_realtime_ok or cand_cost_flat or cand_meta_flat) begin
         best_valid_comb = 1'b0;
         best_id_comb = 2'd0;
         best_onehot_comb = {CANDIDATES{1'b0}};

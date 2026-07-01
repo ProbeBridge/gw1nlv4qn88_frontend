@@ -1180,3 +1180,27 @@ rate instead of continuing local retiming in the current single packet FSM.
 - No Gowin PnR run in this step because the new selector is not yet wired into a board/selftest top. The current timing-signed BPD2 fixed2 path remains the 2Gbps baseline.
 
 Next recommended step: connect the selector to a small BPD2 candidate-estimator wrapper first: candidate 0 = fixed2 frame mode, candidate 1 = event mode when sparse, candidate 2 = raw/escape. Keep the 16-bit output backend shared and only instantiate full emit engines for selected modes that need dedicated replay.
+
+## BPD2 candidate estimator wrapper
+
+- Time: 2026-07-01 21:03:45
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+- Added `src/rtl/la_bpd2_candidate_estimator16.v` as the first BPD2 candidate-estimator wrapper around `la_codec_candidate_selector`.
+- Candidate mapping is now explicit and leaves the fourth lane open for later encoder/stat experiments:
+  - candidate 0: `BPD_FIXED2`, valid when `fixed_mask` has exactly two active channels; cost = 1 word/group, real-time safe at the 2Gbps 16-bit output limit.
+  - candidate 1: `BPD_EVENT`, valid when changed-channel count is 0..2; cost includes the pending RUN close word when `event_run_pending` is set.
+  - candidate 2: `RAW_ESCAPE`, valid as a fallback/debug candidate with default cost 8 words for 16 channel bytes; it is not real-time safe unless enough output/FIFO credit is supplied.
+  - candidate 3: external future candidate input, intended for later MIX/tile/stat variants without changing the selector boundary.
+- Added `realtime_credit_words`: a candidate can be selected if its current cost fits `1 + credit` output words. This keeps the hard line-rate rule for sustained traffic while allowing sparse EVENT bursts to consume accumulated slack.
+- `la_codec_candidate_selector` was adjusted so `in_valid` refreshes the combinational best-candidate calculation in simulation even when candidate inputs are already stable from reset.
+- Added `sim/tb_la_bpd2_candidate_estimator16.v` and `scripts/run_bpd2_candidate_estimator16_sim.ps1`.
+- Verification:
+  - `powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_candidate_estimator16_sim.ps1`: PASS (`static_event_zero_cost`, `one_changed_event`, `two_changed_fixed2_wins`, `two_changed_no_credit_overflows`, `two_changed_with_credit_event`, `run_plus_event_no_credit_overflows`, `raw_escape_not_realtime`, `external_fourth_candidate`).
+  - `iverilog -g2012 -Wall ... tb_la_bpd2_candidate_estimator16`: PASS with no warnings.
+  - `powershell -ExecutionPolicy Bypass -File scripts\run_codec_candidate_selector_sim.ps1`: PASS.
+  - `powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_encoder16_sim.ps1`: PASS existing BPD2 baseline.
+  - `powershell -ExecutionPolicy Bypass -File scripts\run_tile_hybrid_encoder16_sim.ps1`: PASS existing tile-hybrid functional baseline.
+- No Gowin PnR run in this step because this wrapper is still an estimator/selection boundary and is not wired into a board/selftest top. The signed 2Gbps data emitter remains `la_bpd2_fixed2_encoder16`.
+
+Next recommended step: add a stateful BPD2 front-end wrapper that maintains `prev_channel_major`, event RUN credit, and selected-mode descriptors across a frame/microblock, then connect only the selected descriptor stream to a shared 16-bit output backend. Keep fixed2 as the dedicated fast emitter for exact 2Gbps payload frames.
