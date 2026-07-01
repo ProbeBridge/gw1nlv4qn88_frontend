@@ -1402,3 +1402,91 @@ groups=8192, samples=65536:
 Result: the model confirms that the old MIX16 path is not sufficient for full-rate counter16 (`~2.57:1`, above 2Gbps), while a configured BUS_COUNTER16 candidate easily satisfies the required `>=8:1` compression and `<=2Gbps` output target. EVENT/VCD-like coding is useful for sparse protocol-like traces, but is not the right answer for full counter16.
 
 Next step: extend the RTL candidate estimator with BUS_COUNTER16 and EVENT_VCD_MASK cost lanes, keeping the current selector contract. Do not add a full Rice emitter yet; first prove the exact counter/stride candidate in RTL.
+
+## Adaptive estimator BUS_COUNTER16 and EVENT_VCD lanes
+
+- Time: 2026-07-01 21:38:12
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented Layer 2 estimator work for the adaptive VCD/Rice plan. The RTL candidate estimator now exposes cost lanes for the next adaptive modes without adding a real output emitter yet.
+
+Changed files:
+
+```text
+src/rtl/la_bpd2_candidate_estimator16.v
+sim/tb_la_bpd2_candidate_estimator16.v
+```
+
+Estimator changes:
+
+```text
+Added inputs:
+  event_vcd_enable
+  bus_counter16_enable
+  bus_prev_sample[15:0]
+  bus_curr_sample[15:0]
+  bus_expected_sample[15:0]
+
+Added modes:
+  MODE_EVENT_VCD  = 4'h4
+  MODE_COUNTER16  = 4'h5
+```
+
+The top-level selector still has four lanes. To preserve that boundary, candidate 2 is now an internal auxiliary lane:
+
+```text
+candidate 0: BPD_FIXED2
+candidate 1: BPD_EVENT
+candidate 2: AUX = BUS_COUNTER16 first, else EVENT_VCD_MASK, else RAW_ESCAPE
+candidate 3: external future candidate
+```
+
+Cost rules in this estimator step:
+
+```text
+BPD_EVENT:
+  unchanged, valid for 0..2 changed channel bytes only
+
+EVENT_VCD_MASK:
+  valid for any nonzero changed-channel mask
+  cost = 1 changed-mask word + ceil(changed_count / 2) payload words
+  plus one word if a pending run must be closed
+
+BUS_COUNTER16:
+  valid when bus_curr_sample == bus_expected_sample
+  cost = 0 per group in the estimator; frame/header cost is handled by the later emitter/front-end
+  meta carries the observed bus step = bus_curr_sample - bus_prev_sample
+
+RAW_ESCAPE:
+  remains the debug/fallback candidate with configured RAW_ESCAPE_WORDS cost
+```
+
+Verification commands:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_candidate_estimator16_sim.ps1
+iverilog -g2012 -Wall -DSIM -DNO_VCD -I src\rtl -y src\rtl -s tb_la_bpd2_candidate_estimator16 -o reports\sim\bpd2_candidate_estimator16\tb_la_bpd2_candidate_estimator16_wall.vvp src\rtl\la_codec_candidate_selector.v src\rtl\la_bpd2_candidate_estimator16.v sim\tb_la_bpd2_candidate_estimator16.v
+powershell -ExecutionPolicy Bypass -File scripts\run_codec_candidate_selector_sim.ps1
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_encoder16_sim.ps1
+```
+
+Estimator simulation passed these cases:
+
+```text
+static_event_zero_cost
+one_changed_event
+two_changed_fixed2_wins
+two_changed_no_credit_overflows
+two_changed_with_credit_event
+run_plus_event_no_credit_overflows
+raw_escape_not_realtime
+raw_escape_with_credit
+event_vcd_three_changed_with_credit
+counter16_aux_wins
+counter16_mismatch_overflows
+external_fourth_candidate
+```
+
+Result: the RTL estimator can now select BUS_COUNTER16 for exact stride/counter samples, can select EVENT_VCD_MASK for a three-channel changed mask when credit is available, and still overflows cleanly when counter matching fails and no real-time candidate fits. This is still an estimator-only boundary; no BUS_COUNTER16 or EVENT_VCD output emitter has been added yet.
+
+Next step: add a stateful front-end wrapper that derives `bus_curr_sample` / `bus_expected_sample` from configured bus channels across a frame, maintains counter validity, and emits a BUS_COUNTER16 descriptor only after the exact-stride condition is proven for the selected window.

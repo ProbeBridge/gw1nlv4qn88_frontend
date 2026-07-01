@@ -10,12 +10,17 @@ module la_bpd2_candidate_estimator16 #(
     input wire in_valid,
     input wire fixed2_enable,
     input wire event_enable,
+    input wire event_vcd_enable,
+    input wire bus_counter16_enable,
     input wire raw_escape_enable,
     input wire event_run_pending,
     input wire [7:0] realtime_credit_words,
     input wire [127:0] prev_channel_major,
     input wire [127:0] channel_major,
     input wire [15:0] fixed_mask,
+    input wire [15:0] bus_prev_sample,
+    input wire [15:0] bus_curr_sample,
+    input wire [15:0] bus_expected_sample,
 
     input wire external_valid,
     input wire external_realtime_ok,
@@ -40,6 +45,8 @@ module la_bpd2_candidate_estimator16 #(
     localparam [3:0] MODE_FIXED2     = 4'h1;
     localparam [3:0] MODE_EVENT      = 4'h2;
     localparam [3:0] MODE_RAW_ESCAPE = 4'h3;
+    localparam [3:0] MODE_EVENT_VCD  = 4'h4;
+    localparam [3:0] MODE_COUNTER16  = 4'h5;
 
     integer i;
 
@@ -69,6 +76,7 @@ module la_bpd2_candidate_estimator16 #(
     wire [4:0] fixed_count = popcount16(fixed_mask);
     wire [4:0] event_count = popcount16(event_mask_r);
     wire [15:0] realtime_capacity = {8'd0, realtime_credit_words} + REALTIME_WORD_BUDGET;
+    wire [15:0] bus_step = bus_curr_sample - bus_prev_sample;
 
     wire fixed2_valid = fixed2_enable && (fixed_count == 5'd2);
     wire [15:0] fixed2_cost = 16'd1;
@@ -102,6 +110,28 @@ module la_bpd2_candidate_estimator16 #(
         event_mask_r
     };
 
+    wire [15:0] event_vcd_cost_base = 16'd1 + {11'd0, ((event_count + 5'd1) >> 1)};
+    wire [15:0] event_vcd_cost = event_run_pending ? (event_vcd_cost_base + 16'd1) : event_vcd_cost_base;
+    wire event_vcd_valid = event_vcd_enable && (event_count != 5'd0);
+    wire event_vcd_realtime_ok = event_vcd_valid && (event_vcd_cost <= realtime_capacity);
+    wire [31:0] event_vcd_meta = {
+        MODE_EVENT_VCD,
+        event_count[3:0],
+        7'd0,
+        event_run_pending,
+        event_mask_r
+    };
+
+    wire counter16_valid = bus_counter16_enable && (bus_curr_sample == bus_expected_sample);
+    wire [15:0] counter16_cost = 16'd0;
+    wire counter16_realtime_ok = counter16_valid;
+    wire [31:0] counter16_meta = {
+        MODE_COUNTER16,
+        4'd0,
+        8'd0,
+        bus_step
+    };
+
     wire raw_escape_valid = raw_escape_enable;
     wire [15:0] raw_escape_cost = RAW_ESCAPE_WORDS;
     wire raw_escape_realtime_ok = raw_escape_valid && (raw_escape_cost <= realtime_capacity);
@@ -112,27 +142,39 @@ module la_bpd2_candidate_estimator16 #(
         event_mask_r
     };
 
+    wire aux_counter_wins = counter16_valid;
+    wire aux_vcd_wins = !aux_counter_wins &&
+                        event_vcd_valid &&
+                        (!raw_escape_valid || (event_vcd_cost <= raw_escape_cost));
+    wire aux_valid = counter16_valid || event_vcd_valid || raw_escape_valid;
+    wire aux_realtime_ok = aux_counter_wins ? counter16_realtime_ok :
+                            (aux_vcd_wins ? event_vcd_realtime_ok : raw_escape_realtime_ok);
+    wire [15:0] aux_cost = aux_counter_wins ? counter16_cost :
+                           (aux_vcd_wins ? event_vcd_cost : raw_escape_cost);
+    wire [31:0] aux_meta = aux_counter_wins ? counter16_meta :
+                           (aux_vcd_wins ? event_vcd_meta : raw_escape_meta);
+
     assign candidate_valid = {
         external_valid,
-        raw_escape_valid,
+        aux_valid,
         event_valid,
         fixed2_valid
     };
     assign candidate_realtime_ok = {
         external_valid && external_realtime_ok,
-        raw_escape_realtime_ok,
+        aux_realtime_ok,
         event_realtime_ok,
         fixed2_realtime_ok
     };
     assign candidate_cost_flat = {
         external_cost,
-        raw_escape_cost,
+        aux_cost,
         event_cost,
         fixed2_cost
     };
     assign candidate_meta_flat = {
         external_meta,
-        raw_escape_meta,
+        aux_meta,
         event_meta,
         fixed2_meta
     };

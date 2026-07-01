@@ -4,6 +4,8 @@ module tb_la_bpd2_candidate_estimator16;
     localparam [3:0] MODE_FIXED2     = 4'h1;
     localparam [3:0] MODE_EVENT      = 4'h2;
     localparam [3:0] MODE_RAW_ESCAPE = 4'h3;
+    localparam [3:0] MODE_EVENT_VCD  = 4'h4;
+    localparam [3:0] MODE_COUNTER16  = 4'h5;
     localparam [3:0] MODE_EXTERNAL   = 4'hf;
 
     reg clk = 1'b0;
@@ -11,12 +13,17 @@ module tb_la_bpd2_candidate_estimator16;
     reg in_valid = 1'b0;
     reg fixed2_enable = 1'b1;
     reg event_enable = 1'b1;
+    reg event_vcd_enable = 1'b1;
+    reg bus_counter16_enable = 1'b0;
     reg raw_escape_enable = 1'b1;
     reg event_run_pending = 1'b0;
     reg [7:0] realtime_credit_words = 8'd0;
     reg [127:0] prev_channel_major = 128'd0;
     reg [127:0] channel_major = 128'd0;
     reg [15:0] fixed_mask = 16'd0;
+    reg [15:0] bus_prev_sample = 16'd0;
+    reg [15:0] bus_curr_sample = 16'd0;
+    reg [15:0] bus_expected_sample = 16'd0;
     reg external_valid = 1'b0;
     reg external_realtime_ok = 1'b0;
     reg [15:0] external_cost = 16'd0;
@@ -42,12 +49,17 @@ module tb_la_bpd2_candidate_estimator16;
         .in_valid(in_valid),
         .fixed2_enable(fixed2_enable),
         .event_enable(event_enable),
+        .event_vcd_enable(event_vcd_enable),
+        .bus_counter16_enable(bus_counter16_enable),
         .raw_escape_enable(raw_escape_enable),
         .event_run_pending(event_run_pending),
         .realtime_credit_words(realtime_credit_words),
         .prev_channel_major(prev_channel_major),
         .channel_major(channel_major),
         .fixed_mask(fixed_mask),
+        .bus_prev_sample(bus_prev_sample),
+        .bus_curr_sample(bus_curr_sample),
+        .bus_expected_sample(bus_expected_sample),
         .external_valid(external_valid),
         .external_realtime_ok(external_realtime_ok),
         .external_cost(external_cost),
@@ -74,12 +86,17 @@ module tb_la_bpd2_candidate_estimator16;
             in_valid = 1'b0;
             fixed2_enable = 1'b1;
             event_enable = 1'b1;
+            event_vcd_enable = 1'b1;
+            bus_counter16_enable = 1'b0;
             raw_escape_enable = 1'b1;
             event_run_pending = 1'b0;
             realtime_credit_words = 8'd0;
             prev_channel_major = 128'd0;
             channel_major = 128'd0;
             fixed_mask = 16'd0;
+            bus_prev_sample = 16'd0;
+            bus_curr_sample = 16'd0;
+            bus_expected_sample = 16'd0;
             external_valid = 1'b0;
             external_realtime_ok = 1'b0;
             external_cost = 16'd0;
@@ -193,7 +210,7 @@ module tb_la_bpd2_candidate_estimator16;
         set_ch(0, 8'h12);
         set_ch(1, 8'h34);
         apply_case("two_changed_with_credit_event", 1, 0, 2'd1, MODE_EVENT, 4'd2, 16'd2,
-            16'h0003, 4'b0110, 4'b0010);
+            16'h0003, 4'b0110, 4'b0110);
 
         clear_inputs();
         event_run_pending = 1'b1;
@@ -206,6 +223,48 @@ module tb_la_bpd2_candidate_estimator16;
         set_ch(1, 8'h11);
         set_ch(2, 8'h12);
         apply_case("raw_escape_not_realtime", 0, 1, 2'd0, 4'd0, 4'd0, 16'd0,
+            16'h0007, 4'b0100, 4'b0000);
+
+        clear_inputs();
+        event_enable = 1'b0;
+        event_vcd_enable = 1'b0;
+        realtime_credit_words = 8'd7;
+        set_ch(0, 8'h10);
+        set_ch(1, 8'h11);
+        set_ch(2, 8'h12);
+        apply_case("raw_escape_with_credit", 1, 0, 2'd2, MODE_RAW_ESCAPE, 4'd3, 16'd8,
+            16'h0007, 4'b0100, 4'b0100);
+
+        clear_inputs();
+        event_enable = 1'b0;
+        raw_escape_enable = 1'b0;
+        set_ch(0, 8'h10);
+        set_ch(1, 8'h11);
+        set_ch(2, 8'h12);
+        realtime_credit_words = 8'd2;
+        apply_case("event_vcd_three_changed_with_credit", 1, 0, 2'd2, MODE_EVENT_VCD, 4'd3, 16'd3,
+            16'h0007, 4'b0100, 4'b0100);
+
+        clear_inputs();
+        bus_counter16_enable = 1'b1;
+        bus_prev_sample = 16'h1234;
+        bus_curr_sample = 16'h1235;
+        bus_expected_sample = 16'h1235;
+        set_ch(0, 8'h10);
+        set_ch(1, 8'h11);
+        set_ch(2, 8'h12);
+        apply_case("counter16_aux_wins", 1, 0, 2'd2, MODE_COUNTER16, 4'd0, 16'd0,
+            16'h0007, 4'b0100, 4'b0100);
+
+        clear_inputs();
+        bus_counter16_enable = 1'b1;
+        bus_prev_sample = 16'h1234;
+        bus_curr_sample = 16'h1236;
+        bus_expected_sample = 16'h1235;
+        set_ch(0, 8'h10);
+        set_ch(1, 8'h11);
+        set_ch(2, 8'h12);
+        apply_case("counter16_mismatch_overflows", 0, 1, 2'd0, 4'd0, 4'd0, 16'd0,
             16'h0007, 4'b0100, 4'b0000);
 
         clear_inputs();
