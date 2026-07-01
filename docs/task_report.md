@@ -1204,3 +1204,134 @@ Next recommended step: connect the selector to a small BPD2 candidate-estimator 
 - No Gowin PnR run in this step because this wrapper is still an estimator/selection boundary and is not wired into a board/selftest top. The signed 2Gbps data emitter remains `la_bpd2_fixed2_encoder16`.
 
 Next recommended step: add a stateful BPD2 front-end wrapper that maintains `prev_channel_major`, event RUN credit, and selected-mode descriptors across a frame/microblock, then connect only the selected descriptor stream to a shared 16-bit output backend. Keep fixed2 as the dedicated fast emitter for exact 2Gbps payload frames.
+
+## Adaptive VCD/Rice encoder validation plan
+
+- Time: 2026-07-01 21:26:08
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Agreed validation plan for adding binary VCD-like event coding and Rice/counter coding to the adaptive LA encoder.
+
+Scope and product constraint:
+
+```text
+Input target: 1GS/s * 16ch = 16Gbps raw sample stream
+Validation output target: 16-bit parallel at 125MHz = 2Gbps
+Required sustained compression for full-rate 16ch capture: at least 8:1
+Overflow policy: if no selected mode can fit output budget plus FIFO credit, assert overflow, stop sampling, and report to PC.
+```
+
+Layer 1: Python golden model first.
+
+```text
+Extend scripts/model_bpd2_codec.py with these candidate models:
+  BPD_FIXED2
+  binary EVENT/VCD-like: delta/run + changed mask + changed values
+  BUS_COUNTER16: start + step + count when a configured 16-bit bus is an exact counter/stride
+  BUS_DELTA_RICE: predictor residual encoded with conservative Rice bit count
+  MIX16_CONST_RAW
+  RAW_ESCAPE
+```
+
+Required traces:
+
+```text
+static16
+one_fast_channel
+two_fast_channels
+counter16
+sparse_bus
+spi_like
+uart_like
+random16
+```
+
+Golden-model metrics:
+
+```text
+raw_bytes
+encoded_words
+encoded_bytes
+payload_words
+words_per_group
+gbps_at_125m
+compression_ratio
+selected_mode
+overflow_expected
+bit-exact decode result where the model emits reconstructable records
+```
+
+Counter16 acceptance in the model:
+
+```text
+encoded bitrate <= 2Gbps
+compression ratio >= 8:1
+bit-exact reconstruction over 512, 1024, 8192, and 65536 samples
+random/incompressible streams must overflow instead of selecting an unsafe mode
+```
+
+Layer 2: RTL candidate-estimator verification.
+
+```text
+Extend la_bpd2_candidate_estimator16 or a successor wrapper so candidates report:
+  valid
+  realtime_ok
+  cost_words
+  mode
+  meta
+```
+
+Selection expectations:
+
+```text
+counter16 -> BUS_COUNTER16 or BUS_DELTA_RICE
+two_fast_channels -> BPD_FIXED2
+sparse_bus -> EVENT/VCD-like
+random16 -> overflow_required
+```
+
+The estimator must use conservative `cost_words = ceil(bit_count / 16)` for Rice and event formats. A variable-length candidate is selectable only when `cost_words <= output_budget + realtime_credit_words`.
+
+Layer 3: RTL encoder/decoder simulation.
+
+```text
+For each selected mode:
+  RTL encoder emits 16-bit words to CSV
+  Python decoder reconstructs channel/sample data
+  decoder compares bit-exact against the original synthetic trace
+```
+
+First real emitter to implement should be BUS_COUNTER16 because it directly proves the counter16 problem:
+
+```text
+header: mode, width=16, start, step, count
+payload: optional Rice residual words for non-exact counter segments
+```
+
+Layer 4: pressure and signoff.
+
+```text
+Run long windows: 1024, 8192, 65536 groups/samples as appropriate.
+Track: output FIFO max level, raw/input backlog, overflow flag, selected-mode histogram.
+Pass: compressible streams do not overflow; incompressible streams overflow cleanly with PC-visible status.
+```
+
+Gowin signoff target after each real emitter is added:
+
+```text
+Top: la_adaptive_codec_selftest_lq144 or equivalent
+par_clk: 125MHz
+Fmax >= 125MHz
+setup/hold violated endpoints = 0 / 0
+resource use remains inside GW1N-LV4 budget
+```
+
+Implementation sequence:
+
+```text
+1. Extend Python model and record counter16 compression numbers.
+2. Add/extend RTL estimator so selector can choose EVENT/VCD-like and BUS_COUNTER16/RICE.
+3. Add BUS_COUNTER16 emitter and decoder oracle.
+4. Add EVENT/VCD-like emitter if the model shows it is useful for sparse buses.
+5. Add Rice residual only after the fixed counter/stride path is proven; Rice must stay a bus-specific candidate, not the default LA encoder.
+```
