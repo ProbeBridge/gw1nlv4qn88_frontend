@@ -48,33 +48,49 @@ module la_bpd2_candidate_estimator16 #(
     localparam [3:0] MODE_EVENT_VCD  = 4'h4;
     localparam [3:0] MODE_COUNTER16  = 4'h5;
 
-    integer i;
-
     reg [15:0] event_mask_r;
     assign event_mask = event_mask_r;
 
-    function [4:0] popcount16;
-        input [15:0] value;
-        integer k;
-        begin
-            popcount16 = 5'd0;
-            for (k = 0; k < 16; k = k + 1) begin
-                popcount16 = popcount16 + value[k];
-            end
+    wire [15:0] event_mask_comb;
+    genvar event_i;
+    generate
+        for (event_i = 0; event_i < 16; event_i = event_i + 1) begin : gen_event_mask
+            assign event_mask_comb[event_i] =
+                channel_major[event_i*8 +: 8] != prev_channel_major[event_i*8 +: 8];
         end
-    endfunction
+    endgenerate
 
-    always @(in_valid or channel_major or prev_channel_major) begin
-        event_mask_r = 16'd0;
-        for (i = 0; i < 16; i = i + 1) begin
-            if (channel_major[i*8 +: 8] != prev_channel_major[i*8 +: 8]) begin
-                event_mask_r[i] = 1'b1;
-            end
-        end
-    end
+    wire [1:0] fixed_pair0 = {1'b0, fixed_mask[0]} + {1'b0, fixed_mask[1]};
+    wire [1:0] fixed_pair1 = {1'b0, fixed_mask[2]} + {1'b0, fixed_mask[3]};
+    wire [1:0] fixed_pair2 = {1'b0, fixed_mask[4]} + {1'b0, fixed_mask[5]};
+    wire [1:0] fixed_pair3 = {1'b0, fixed_mask[6]} + {1'b0, fixed_mask[7]};
+    wire [1:0] fixed_pair4 = {1'b0, fixed_mask[8]} + {1'b0, fixed_mask[9]};
+    wire [1:0] fixed_pair5 = {1'b0, fixed_mask[10]} + {1'b0, fixed_mask[11]};
+    wire [1:0] fixed_pair6 = {1'b0, fixed_mask[12]} + {1'b0, fixed_mask[13]};
+    wire [1:0] fixed_pair7 = {1'b0, fixed_mask[14]} + {1'b0, fixed_mask[15]};
+    wire [2:0] fixed_quad0 = {1'b0, fixed_pair0} + {1'b0, fixed_pair1};
+    wire [2:0] fixed_quad1 = {1'b0, fixed_pair2} + {1'b0, fixed_pair3};
+    wire [2:0] fixed_quad2 = {1'b0, fixed_pair4} + {1'b0, fixed_pair5};
+    wire [2:0] fixed_quad3 = {1'b0, fixed_pair6} + {1'b0, fixed_pair7};
+    wire [3:0] fixed_oct0 = {1'b0, fixed_quad0} + {1'b0, fixed_quad1};
+    wire [3:0] fixed_oct1 = {1'b0, fixed_quad2} + {1'b0, fixed_quad3};
+    wire [4:0] fixed_count = {1'b0, fixed_oct0} + {1'b0, fixed_oct1};
 
-    wire [4:0] fixed_count = popcount16(fixed_mask);
-    wire [4:0] event_count = popcount16(event_mask_r);
+    wire [1:0] event_pair0 = {1'b0, event_mask_comb[0]} + {1'b0, event_mask_comb[1]};
+    wire [1:0] event_pair1 = {1'b0, event_mask_comb[2]} + {1'b0, event_mask_comb[3]};
+    wire [1:0] event_pair2 = {1'b0, event_mask_comb[4]} + {1'b0, event_mask_comb[5]};
+    wire [1:0] event_pair3 = {1'b0, event_mask_comb[6]} + {1'b0, event_mask_comb[7]};
+    wire [1:0] event_pair4 = {1'b0, event_mask_comb[8]} + {1'b0, event_mask_comb[9]};
+    wire [1:0] event_pair5 = {1'b0, event_mask_comb[10]} + {1'b0, event_mask_comb[11]};
+    wire [1:0] event_pair6 = {1'b0, event_mask_comb[12]} + {1'b0, event_mask_comb[13]};
+    wire [1:0] event_pair7 = {1'b0, event_mask_comb[14]} + {1'b0, event_mask_comb[15]};
+    wire [2:0] event_quad0 = {1'b0, event_pair0} + {1'b0, event_pair1};
+    wire [2:0] event_quad1 = {1'b0, event_pair2} + {1'b0, event_pair3};
+    wire [2:0] event_quad2 = {1'b0, event_pair4} + {1'b0, event_pair5};
+    wire [2:0] event_quad3 = {1'b0, event_pair6} + {1'b0, event_pair7};
+    wire [3:0] event_oct0 = {1'b0, event_quad0} + {1'b0, event_quad1};
+    wire [3:0] event_oct1 = {1'b0, event_quad2} + {1'b0, event_quad3};
+    wire [4:0] event_count = {1'b0, event_oct0} + {1'b0, event_oct1};
     wire [15:0] realtime_capacity = {8'd0, realtime_credit_words} + REALTIME_WORD_BUDGET;
     wire [15:0] bus_step = bus_curr_sample - bus_prev_sample;
 
@@ -154,30 +170,68 @@ module la_bpd2_candidate_estimator16 #(
     wire [31:0] aux_meta = aux_counter_wins ? counter16_meta :
                            (aux_vcd_wins ? event_vcd_meta : raw_escape_meta);
 
-    assign candidate_valid = {
+    reg        candidate_stage_valid;
+    reg [3:0]  candidate_valid_r;
+    reg [3:0]  candidate_realtime_ok_r;
+    reg [63:0] candidate_cost_flat_r;
+    reg [127:0] candidate_meta_flat_r;
+
+    wire [3:0] candidate_valid_comb = {
         external_valid,
         aux_valid,
         event_valid,
         fixed2_valid
     };
-    assign candidate_realtime_ok = {
+    wire [3:0] candidate_realtime_ok_comb = {
         external_valid && external_realtime_ok,
         aux_realtime_ok,
         event_realtime_ok,
         fixed2_realtime_ok
     };
-    assign candidate_cost_flat = {
+    wire [63:0] candidate_cost_flat_comb = {
         external_cost,
         aux_cost,
         event_cost,
         fixed2_cost
     };
-    assign candidate_meta_flat = {
+    wire [127:0] candidate_meta_flat_comb = {
         external_meta,
         aux_meta,
         event_meta,
         fixed2_meta
     };
+
+    assign candidate_valid = candidate_valid_r;
+    assign candidate_realtime_ok = candidate_realtime_ok_r;
+    assign candidate_cost_flat = candidate_cost_flat_r;
+    assign candidate_meta_flat = candidate_meta_flat_r;
+
+    always @(posedge clk or posedge reset) begin
+        if (reset) begin
+            candidate_stage_valid <= 1'b0;
+            candidate_valid_r <= 4'd0;
+            candidate_realtime_ok_r <= 4'd0;
+            candidate_cost_flat_r <= 64'd0;
+            candidate_meta_flat_r <= 128'd0;
+            event_mask_r <= 16'd0;
+        end else begin
+            candidate_stage_valid <= in_valid;
+
+            if (in_valid) begin
+                candidate_valid_r <= candidate_valid_comb;
+                candidate_realtime_ok_r <= candidate_realtime_ok_comb;
+                candidate_cost_flat_r <= candidate_cost_flat_comb;
+                candidate_meta_flat_r <= candidate_meta_flat_comb;
+                event_mask_r <= event_mask_comb;
+            end else if (!candidate_stage_valid) begin
+                candidate_valid_r <= 4'd0;
+                candidate_realtime_ok_r <= 4'd0;
+                candidate_cost_flat_r <= 64'd0;
+                candidate_meta_flat_r <= 128'd0;
+                event_mask_r <= 16'd0;
+            end
+        end
+    end
 
     la_codec_candidate_selector #(
         .CANDIDATES(4),
@@ -186,11 +240,11 @@ module la_bpd2_candidate_estimator16 #(
     ) selector (
         .clk(clk),
         .reset(reset),
-        .in_valid(in_valid),
-        .cand_valid(candidate_valid),
-        .cand_realtime_ok(candidate_realtime_ok),
-        .cand_cost_flat(candidate_cost_flat),
-        .cand_meta_flat(candidate_meta_flat),
+        .in_valid(candidate_stage_valid),
+        .cand_valid(candidate_valid_r),
+        .cand_realtime_ok(candidate_realtime_ok_r),
+        .cand_cost_flat(candidate_cost_flat_r),
+        .cand_meta_flat(candidate_meta_flat_r),
         .decision_valid(decision_valid),
         .select_valid(selected_valid),
         .select_id(selected_id),

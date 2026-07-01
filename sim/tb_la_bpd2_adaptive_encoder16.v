@@ -215,6 +215,20 @@ module tb_la_bpd2_adaptive_encoder16;
         end
     endtask
 
+    task check_error_frame;
+        input [255:0] name;
+        input integer start_index;
+        input [15:0] reason;
+        input [31:0] groups;
+        begin
+            check_word(name, start_index + 0, 16'hf0b2);
+            check_word(name, start_index + 1, 16'hf0ef);
+            check_word(name, start_index + 2, reason);
+            check_word(name, start_index + 3, groups[15:0]);
+            check_word(name, start_index + 4, groups[31:16]);
+        end
+    endtask
+
     task run_counter_case;
         input [255:0] name;
         input [15:0] start_value;
@@ -255,11 +269,11 @@ module tb_la_bpd2_adaptive_encoder16;
             end_frame = 1'b0;
 
             timeout = 0;
-            while ((captured_count < (expect_overflow ? 0 : 6)) && (timeout < 400)) begin
+            while ((captured_count < (expect_overflow ? 5 : 6)) && (timeout < 400)) begin
                 @(negedge clk);
                 timeout = timeout + 1;
             end
-            repeat (4) @(negedge clk);
+            repeat (8) @(negedge clk);
 
             if (timeout >= 400) begin
                 $display("FAIL %0s timeout captured=%0d overflow=%0d frame_active=%0d",
@@ -284,11 +298,12 @@ module tb_la_bpd2_adaptive_encoder16;
             end
 
             if (expect_overflow) begin
-                if ((captured_count != 0) || (final_mode !== MODE_OVERFLOW) || counter16_valid_so_far) begin
+                if ((captured_count != 5) || (final_mode !== MODE_OVERFLOW) || counter16_valid_so_far) begin
                     $display("FAIL %0s overflow state captured=%0d final_mode=0x%0x counter_valid=%0d",
                         name, captured_count, final_mode, counter16_valid_so_far);
                     $finish(1);
                 end
+                check_error_frame(name, 0, 16'h0002, groups[31:0]);
             end else begin
                 if ((captured_count != 6) || (final_mode !== MODE_COUNTER16) ||
                     (counter_start !== start_value) || (counter_step !== step_value) ||
@@ -406,6 +421,68 @@ module tb_la_bpd2_adaptive_encoder16;
         end
     endtask
 
+    task run_fixed2_overflow_case;
+        input [255:0] name;
+        input integer groups;
+        integer timeout;
+        integer error_start;
+        begin
+            reset_dut();
+            active_case_name = name;
+            fixed2_enable = 1'b1;
+            bus_counter16_enable = 1'b0;
+            fixed_mask = 16'h0003;
+            frame_groups = groups[15:0];
+            stall_output = 1'b1;
+
+            @(negedge clk);
+            start_frame = 1'b1;
+            @(negedge clk);
+            start_frame = 1'b0;
+
+            for (i = 0; i < groups; i = i + 1) begin
+                @(negedge clk);
+                if (!overflow) begin
+                    channel_major = fixed_group(i, 2);
+                    in_valid = 1'b1;
+                end else begin
+                    channel_major = 128'd0;
+                    in_valid = 1'b0;
+                end
+            end
+
+            @(negedge clk);
+            in_valid = 1'b0;
+            channel_major = 128'd0;
+
+            timeout = 0;
+            while ((!saw_frame_done || (captured_count < 5)) && (timeout < 2000)) begin
+                @(negedge clk);
+                timeout = timeout + 1;
+            end
+            repeat (24) @(negedge clk);
+
+            if (timeout >= 2000) begin
+                $display("FAIL %0s timeout captured=%0d overflow=%0d frame_active=%0d fifo=%0d",
+                    name, captured_count, overflow, frame_active, dut.output_fifo_level);
+                $finish(1);
+            end
+
+            if (!overflow || (final_mode !== MODE_OVERFLOW) || (captured_count <= 5) ||
+                (in_groups >= groups[31:0])) begin
+                $display("FAIL %0s overflow state overflow=%0d final=0x%0x captured=%0d in_groups=%0d groups=%0d",
+                    name, overflow, final_mode, captured_count, in_groups, groups);
+                $finish(1);
+            end
+
+            error_start = captured_count - 5;
+            check_error_frame(name, error_start, 16'h0003, in_groups);
+
+            $display("PASS %0s overflow after in_groups=%0d captured_words=%0d error_start=%0d",
+                name, in_groups, captured_count, error_start);
+        end
+    endtask
+
     initial begin
 `ifndef NO_VCD
         $dumpfile("reports/sim/bpd2_adaptive_encoder16/tb_la_bpd2_adaptive_encoder16.vcd");
@@ -421,6 +498,7 @@ module tb_la_bpd2_adaptive_encoder16;
         run_fixed2_case("fixed1_stream", 16'h0001, 1, 8, 0);
         run_fixed2_case("fixed2_stream", 16'h0003, 2, 8, 0);
         run_fixed2_case("fixed1_output_stall", 16'h0001, 1, 16, 1);
+        run_fixed2_overflow_case("fixed2_output_fifo_overflow", 96);
 
         $display("PASS tb_la_bpd2_adaptive_encoder16");
         $fclose(fd_words);

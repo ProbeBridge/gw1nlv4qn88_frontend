@@ -129,6 +129,20 @@ module tb_la_bpd2_candidate_estimator16;
             @(posedge clk);
             #1;
 
+            if ((event_mask !== expect_event_mask) ||
+                (candidate_valid !== expect_candidate_valid) ||
+                (candidate_realtime_ok !== expect_candidate_rt)) begin
+                $display("FAIL %0s staged candidates mask=0x%04x valid=0x%0x rt=0x%0x expected mask=0x%04x valid=0x%0x rt=0x%0x",
+                    name, event_mask, candidate_valid, candidate_realtime_ok,
+                    expect_event_mask, expect_candidate_valid, expect_candidate_rt);
+                $finish(1);
+            end
+
+            @(negedge clk);
+            in_valid = 1'b0;
+            @(posedge clk);
+            #1;
+
             if ((decision_valid !== 1'b1) ||
                 (selected_valid !== (expect_selected != 0)) ||
                 (overflow_required !== (expect_overflow != 0))) begin
@@ -141,7 +155,7 @@ module tb_la_bpd2_candidate_estimator16;
             if ((event_mask !== expect_event_mask) ||
                 (candidate_valid !== expect_candidate_valid) ||
                 (candidate_realtime_ok !== expect_candidate_rt)) begin
-                $display("FAIL %0s candidates mask=0x%04x valid=0x%0x rt=0x%0x expected mask=0x%04x valid=0x%0x rt=0x%0x",
+                $display("FAIL %0s held candidates mask=0x%04x valid=0x%0x rt=0x%0x expected mask=0x%04x valid=0x%0x rt=0x%0x",
                     name, event_mask, candidate_valid, candidate_realtime_ok,
                     expect_event_mask, expect_candidate_valid, expect_candidate_rt);
                 $finish(1);
@@ -158,13 +172,14 @@ module tb_la_bpd2_candidate_estimator16;
                 $finish(1);
             end
 
-            @(negedge clk);
-            in_valid = 1'b0;
             @(posedge clk);
             #1;
-            if (decision_valid || selected_valid || overflow_required) begin
-                $display("FAIL %0s idle clear decision=%0d selected=%0d overflow=%0d",
-                    name, decision_valid, selected_valid, overflow_required);
+            if (decision_valid || selected_valid || overflow_required ||
+                (candidate_valid != 4'd0) || (candidate_realtime_ok != 4'd0) ||
+                (event_mask != 16'd0)) begin
+                $display("FAIL %0s idle clear decision=%0d selected=%0d overflow=%0d valid=0x%0x rt=0x%0x mask=0x%04x",
+                    name, decision_valid, selected_valid, overflow_required,
+                    candidate_valid, candidate_realtime_ok, event_mask);
                 $finish(1);
             end
 

@@ -1,6 +1,8 @@
 `timescale 1ns/1ps
 
-module la_bpd2_adaptive_encoder16 (
+module la_bpd2_adaptive_encoder16 #(
+    parameter integer OUT_FIFO_ADDR_BITS = 4
+) (
     input  wire         clk,
     input  wire         reset,
 
@@ -43,6 +45,7 @@ module la_bpd2_adaptive_encoder16 (
     output reg  [15:0]  est_event_groups,
     output reg  [15:0]  est_aux_groups,
     output reg  [15:0]  est_external_groups,
+    output wire [OUT_FIFO_ADDR_BITS:0] output_fifo_level,
 
     output wire         estimator_decision_valid,
     output wire         estimator_selected_valid,
@@ -63,11 +66,20 @@ module la_bpd2_adaptive_encoder16 (
 
     localparam [15:0] TOK_SYNC          = 16'hf0b2;
     localparam [15:0] TOK_BUS_COUNTER16 = 16'hf510;
+    localparam [15:0] TOK_ERROR         = 16'hf0ef;
+    localparam [15:0] ERR_NO_MODE       = 16'h0001;
+    localparam [15:0] ERR_COUNTER16     = 16'h0002;
+    localparam [15:0] ERR_STREAM        = 16'h0003;
+    localparam [15:0] ERR_RESTART       = 16'h0004;
+    localparam integer ERROR_WORDS      = 5;
+    localparam integer OUT_FIFO_DEPTH   = (1 << OUT_FIFO_ADDR_BITS);
+    localparam [OUT_FIFO_ADDR_BITS:0] OUT_FIFO_DEPTH_LEVEL = (1 << OUT_FIFO_ADDR_BITS);
 
     reg [127:0] prev_channel_major;
     reg         event_run_pending;
     reg         counter_initialized;
     reg [15:0]  counter_expected_sample;
+    reg [15:0]  counter_expected_sample7;
     reg [3:0]   active_mode;
 
     reg [2:0]  emit_count;
@@ -77,6 +89,25 @@ module la_bpd2_adaptive_encoder16 (
     reg [15:0] emit_word3;
     reg [15:0] emit_word4;
     reg [15:0] emit_word5;
+
+    reg [15:0] out_fifo [0:OUT_FIFO_DEPTH-1];
+    reg [OUT_FIFO_ADDR_BITS-1:0] out_fifo_wr_ptr;
+    reg [OUT_FIFO_ADDR_BITS-1:0] out_fifo_rd_ptr;
+    reg [OUT_FIFO_ADDR_BITS:0] out_fifo_level_r;
+    reg        error_pending;
+    reg        error_frame_sent;
+    reg [15:0] error_reason;
+    reg [2:0]  error_emit_index;
+    reg        out_fifo_push;
+    reg [15:0] out_fifo_push_data;
+
+    wire out_fifo_empty = out_fifo_level_r == {OUT_FIFO_ADDR_BITS+1{1'b0}};
+    wire out_fifo_full = out_fifo_level_r == OUT_FIFO_DEPTH_LEVEL;
+    wire out_fifo_pop = out_ready && !out_fifo_empty;
+    wire counter_emit_valid = emit_count != 3'd0;
+    wire error_emit_active = error_pending && !error_frame_sent && !frame_active &&
+                             (emit_count == 3'd0) && out_fifo_empty &&
+                             !bpd2_out_valid && (bpd2_fifo_level == 4'd0);
 
     wire start_counter16 = start_frame && bus_counter16_enable;
     wire start_fixed2 = start_frame && !bus_counter16_enable && fixed2_enable;
@@ -91,13 +122,36 @@ module la_bpd2_adaptive_encoder16 (
     wire [31:0] bpd2_out_words;
     wire [3:0] bpd2_fifo_level;
     wire bpd2_output_selected = active_mode == MODE_FIXED2;
-    wire bpd2_out_ready = out_ready && bpd2_output_selected;
 
-    wire counter_out_valid = emit_count != 3'd0;
-    wire counter_emit_pop = out_ready && !bpd2_output_selected && counter_out_valid;
+    wire bpd2_fifo_ready = bpd2_output_selected && !out_fifo_full;
+    wire counter_emit_push = counter_emit_valid && !out_fifo_full;
+    wire error_emit_push = error_emit_active && !out_fifo_full;
 
-    assign out_valid = bpd2_output_selected ? bpd2_out_valid : counter_out_valid;
-    assign out_data = bpd2_output_selected ? bpd2_out_data : emit_word0;
+    assign out_valid = !out_fifo_empty;
+    assign out_data = out_fifo[out_fifo_rd_ptr];
+    assign output_fifo_level = out_fifo_level_r;
+
+    always @* begin
+        out_fifo_push = 1'b0;
+        out_fifo_push_data = 16'd0;
+
+        if (bpd2_output_selected && bpd2_out_valid && !out_fifo_full) begin
+            out_fifo_push = 1'b1;
+            out_fifo_push_data = bpd2_out_data;
+        end else if (counter_emit_push) begin
+            out_fifo_push = 1'b1;
+            out_fifo_push_data = emit_word0;
+        end else if (error_emit_push) begin
+            out_fifo_push = 1'b1;
+            case (error_emit_index)
+                3'd0: out_fifo_push_data = TOK_SYNC;
+                3'd1: out_fifo_push_data = TOK_ERROR;
+                3'd2: out_fifo_push_data = error_reason;
+                3'd3: out_fifo_push_data = in_groups[15:0];
+                default: out_fifo_push_data = in_groups[31:16];
+            endcase
+        end
+    end
 
     la_bpd2_encoder16 #(
         .FIFO_ADDR_BITS(3),
@@ -112,7 +166,7 @@ module la_bpd2_adaptive_encoder16 (
         .fixed_mode(1'b1),
         .fixed_mask(fixed_mask),
         .frame_groups(frame_groups),
-        .out_ready(bpd2_out_ready),
+        .out_ready(bpd2_fifo_ready),
         .out_valid(bpd2_out_valid),
         .out_data(bpd2_out_data),
         .overflow(bpd2_overflow),
@@ -144,41 +198,37 @@ module la_bpd2_adaptive_encoder16 (
     wire [15:0] sample6 = sample_at(channel_major, 3'd6);
     wire [15:0] sample7 = sample_at(channel_major, 3'd7);
 
-    reg [15:0] group_step;
-    reg [15:0] group_expected;
-    reg [15:0] group_expected_next;
-    reg [15:0] group_sample;
-    reg        group_counter_ok;
-    integer    gi;
-
-    always @* begin
-        group_step = counter_initialized ? counter_step : (sample1 - sample0);
-        group_expected = counter_initialized ? counter_expected_sample : sample0;
-        group_counter_ok = bus_counter16_enable;
-
-        for (gi = 0; gi < 8; gi = gi + 1) begin
-            case (gi[2:0])
-                3'd0: group_sample = sample0;
-                3'd1: group_sample = sample1;
-                3'd2: group_sample = sample2;
-                3'd3: group_sample = sample3;
-                3'd4: group_sample = sample4;
-                3'd5: group_sample = sample5;
-                3'd6: group_sample = sample6;
-                default: group_sample = sample7;
-            endcase
-
-            if (group_sample != group_expected) begin
-                group_counter_ok = 1'b0;
-            end
-            group_expected = group_expected + group_step;
+    wire [15:0] repeat_byte_equal;
+    genvar repeat_i;
+    generate
+        for (repeat_i = 0; repeat_i < 16; repeat_i = repeat_i + 1) begin : gen_repeat_byte_equal
+            assign repeat_byte_equal[repeat_i] =
+                channel_major[repeat_i*8 +: 8] == prev_channel_major[repeat_i*8 +: 8];
         end
+    endgenerate
+    wire repeat_quad0 = &repeat_byte_equal[3:0];
+    wire repeat_quad1 = &repeat_byte_equal[7:4];
+    wire repeat_quad2 = &repeat_byte_equal[11:8];
+    wire repeat_quad3 = &repeat_byte_equal[15:12];
+    wire group_repeats_prev = repeat_quad0 & repeat_quad1 & repeat_quad2 & repeat_quad3;
 
-        group_expected_next = group_expected;
-    end
+    wire [15:0] group_step = counter_initialized ? counter_step : (sample1 - sample0);
+    wire [15:0] group_expected = counter_initialized ? counter_expected_sample : sample0;
+    wire [15:0] group_step_x8 = group_step << 3;
+    wire [15:0] group_expected_next = group_expected + group_step_x8;
+    wire [15:0] group_expected_sample7_next =
+        (counter_initialized ? counter_expected_sample7 : sample7) + group_step_x8;
+    wire        group_first_sample_ok = !counter_initialized || (sample0 == counter_expected_sample);
+    wire        group_stride_ok = ((sample1 - sample0) == group_step) &&
+                                  ((sample2 - sample1) == group_step) &&
+                                  ((sample3 - sample2) == group_step) &&
+                                  ((sample4 - sample3) == group_step) &&
+                                  ((sample5 - sample4) == group_step) &&
+                                  ((sample6 - sample5) == group_step) &&
+                                  ((sample7 - sample6) == group_step);
+    wire        group_counter_ok = bus_counter16_enable && group_first_sample_ok && group_stride_ok;
 
-    wire [15:0] estimator_expected_sample7 = (counter_initialized ? counter_expected_sample : sample0) +
-                                             (group_step << 2) + (group_step << 1) + group_step;
+    wire [15:0] estimator_expected_sample7 = counter_initialized ? counter_expected_sample7 : sample7;
 
     la_bpd2_candidate_estimator16 estimator (
         .clk(clk),
@@ -222,6 +272,7 @@ module la_bpd2_adaptive_encoder16 (
             event_run_pending <= 1'b0;
             counter_initialized <= 1'b0;
             counter_expected_sample <= 16'd0;
+            counter_expected_sample7 <= 16'd0;
             active_mode <= MODE_NONE;
             emit_count <= 3'd0;
             emit_word0 <= 16'd0;
@@ -230,6 +281,13 @@ module la_bpd2_adaptive_encoder16 (
             emit_word3 <= 16'd0;
             emit_word4 <= 16'd0;
             emit_word5 <= 16'd0;
+            out_fifo_wr_ptr <= {OUT_FIFO_ADDR_BITS{1'b0}};
+            out_fifo_rd_ptr <= {OUT_FIFO_ADDR_BITS{1'b0}};
+            out_fifo_level_r <= {OUT_FIFO_ADDR_BITS+1{1'b0}};
+            error_pending <= 1'b0;
+            error_frame_sent <= 1'b0;
+            error_reason <= 16'd0;
+            error_emit_index <= 3'd0;
             overflow <= 1'b0;
             frame_active <= 1'b0;
             frame_done <= 1'b0;
@@ -247,7 +305,22 @@ module la_bpd2_adaptive_encoder16 (
         end else begin
             frame_done <= 1'b0;
 
-            if (counter_emit_pop) begin
+            if (out_fifo_push) begin
+                out_fifo[out_fifo_wr_ptr] <= out_fifo_push_data;
+                out_fifo_wr_ptr <= out_fifo_wr_ptr + 1'b1;
+            end
+
+            if (out_fifo_pop) begin
+                out_fifo_rd_ptr <= out_fifo_rd_ptr + 1'b1;
+            end
+
+            case ({out_fifo_push, out_fifo_pop})
+                2'b10: out_fifo_level_r <= out_fifo_level_r + 1'b1;
+                2'b01: out_fifo_level_r <= out_fifo_level_r - 1'b1;
+                default: out_fifo_level_r <= out_fifo_level_r;
+            endcase
+
+            if (counter_emit_push) begin
                 emit_word0 <= emit_word1;
                 emit_word1 <= emit_word2;
                 emit_word2 <= emit_word3;
@@ -255,10 +328,19 @@ module la_bpd2_adaptive_encoder16 (
                 emit_word4 <= emit_word5;
                 emit_word5 <= 16'd0;
                 emit_count <= emit_count - 1'b1;
-                out_words <= out_words + 1'b1;
             end
 
-            if (bpd2_output_selected && bpd2_out_valid && out_ready) begin
+            if (error_emit_push) begin
+                if (error_emit_index == (ERROR_WORDS - 1)) begin
+                    error_frame_sent <= 1'b1;
+                    error_emit_index <= 3'd0;
+                    frame_done <= 1'b1;
+                end else begin
+                    error_emit_index <= error_emit_index + 1'b1;
+                end
+            end
+
+            if (out_fifo_pop) begin
                 out_words <= out_words + 1'b1;
             end
 
@@ -272,11 +354,17 @@ module la_bpd2_adaptive_encoder16 (
             end
 
             if (start_frame) begin
-                if (!frame_active && (active_mode == MODE_NONE) && (emit_count == 3'd0) && !overflow) begin
+                if (!frame_active && (active_mode == MODE_NONE) && (emit_count == 3'd0) &&
+                    out_fifo_empty && !overflow) begin
                     prev_channel_major <= 128'd0;
                     event_run_pending <= 1'b0;
                     counter_initialized <= 1'b0;
                     counter_expected_sample <= 16'd0;
+                    counter_expected_sample7 <= 16'd0;
+                    error_pending <= 1'b0;
+                    error_frame_sent <= 1'b0;
+                    error_reason <= 16'd0;
+                    error_emit_index <= 3'd0;
                     frame_active <= !start_no_mode;
                     frame_done <= 1'b0;
                     in_groups <= 32'd0;
@@ -295,11 +383,14 @@ module la_bpd2_adaptive_encoder16 (
 
                     if (start_no_mode) begin
                         overflow <= 1'b1;
+                        error_pending <= 1'b1;
+                        error_reason <= ERR_NO_MODE;
                         final_mode <= MODE_OVERFLOW;
-                        frame_done <= 1'b1;
                     end
                 end else begin
                     overflow <= 1'b1;
+                    error_pending <= 1'b1;
+                    error_reason <= ERR_RESTART;
                     final_mode <= MODE_OVERFLOW;
                     frame_active <= 1'b0;
                     active_mode <= MODE_OVERFLOW;
@@ -309,7 +400,7 @@ module la_bpd2_adaptive_encoder16 (
             if (in_valid && frame_active && !overflow) begin
                 prev_channel_major <= channel_major;
                 in_groups <= in_groups + 1'b1;
-                event_run_pending <= channel_major == prev_channel_major;
+                event_run_pending <= group_repeats_prev;
 
                 if (active_mode == MODE_COUNTER16) begin
                     counter_samples <= counter_samples + 32'd8;
@@ -319,9 +410,11 @@ module la_bpd2_adaptive_encoder16 (
                         counter_start <= sample0;
                         counter_step <= group_step;
                         counter_expected_sample <= group_expected_next;
+                        counter_expected_sample7 <= group_expected_sample7_next;
                         counter16_valid_so_far <= bus_counter16_enable && group_counter_ok;
                     end else begin
                         counter_expected_sample <= group_expected_next;
+                        counter_expected_sample7 <= group_expected_sample7_next;
                         counter16_valid_so_far <= counter16_valid_so_far && group_counter_ok;
                     end
                 end
@@ -341,17 +434,20 @@ module la_bpd2_adaptive_encoder16 (
                     frame_done <= 1'b1;
                 end else begin
                     overflow <= 1'b1;
+                    error_pending <= 1'b1;
+                    error_reason <= ERR_COUNTER16;
                     final_mode <= MODE_OVERFLOW;
                     frame_active <= 1'b0;
-                    frame_done <= 1'b1;
                 end
             end
 
-            if ((active_mode == MODE_FIXED2) && bpd2_overflow) begin
+            if ((active_mode == MODE_FIXED2) &&
+                (bpd2_overflow || (bpd2_out_valid && out_fifo_full))) begin
                 overflow <= 1'b1;
+                error_pending <= 1'b1;
+                error_reason <= ERR_STREAM;
                 final_mode <= MODE_OVERFLOW;
                 frame_active <= 1'b0;
-                frame_done <= 1'b1;
             end else if ((active_mode == MODE_FIXED2) && bpd2_frame_done) begin
                 final_mode <= MODE_FIXED2;
                 frame_active <= 1'b0;
@@ -359,7 +455,7 @@ module la_bpd2_adaptive_encoder16 (
             end
 
             if ((active_mode == MODE_COUNTER16) && !frame_active &&
-                ((emit_count == 3'd0) || (counter_emit_pop && (emit_count == 3'd1)))) begin
+                ((emit_count == 3'd0) || (counter_emit_push && (emit_count == 3'd1)))) begin
                 active_mode <= MODE_NONE;
             end else if ((active_mode == MODE_FIXED2) && !frame_active &&
                          !bpd2_out_valid && (bpd2_fifo_level == 4'd0)) begin

@@ -1628,3 +1628,129 @@ powershell -ExecutionPolicy Bypass -File scripts\run_adaptive_codec_model.ps1
 Results: all commands passed, and the Python descriptor checker still decoded 3 BUS_COUNTER16 descriptors bit-exact from the adaptive-wrapper CSV output.
 
 Remaining limitation: this is still a standalone RTL wrapper, not wired to the 16-bit parallel board/selftest top. It also does not yet implement BPD_EVENT, EVENT_VCD, RAW_ESCAPE, or Rice emitters inside the adaptive wrapper. The next useful step is to add a small stats-to-arm controller: run candidate statistics over a short previous window, arm exactly one real-time emitter for the next window, and overflow if the armed emitter's assumptions are violated.
+
+## Adaptive encoder output FIFO and PnR blocker
+
+- Time: 2026-07-02 07:27:20 +08:00
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented the requested output-FIFO-facing adaptive encoder behavior and wired it into the LQ144 BPD2 selftest project for real Gowin place-and-route validation.
+
+Changed RTL/test/project files:
+
+```text
+src/rtl/la_bpd2_adaptive_encoder16.v
+src/rtl/la_bpd2_candidate_estimator16.v
+src/rtl/la_bpd2_selftest_lq144.v
+sim/tb_la_bpd2_adaptive_encoder16.v
+sim/tb_la_bpd2_candidate_estimator16.v
+scripts/check_bpd2_adaptive_counter16.py
+fpga_la_bpd2_selftest_lq144.gprj
+```
+
+Functional changes:
+
+```text
+1. la_bpd2_adaptive_encoder16 now owns a small output FIFO.
+2. Both BUS_COUNTER16 descriptor words and BPD_FIXED2 stream words write through that FIFO.
+3. The external out_valid/out_data path reads from the FIFO; output_fifo_level is exposed.
+4. If BPD_FIXED2 or the output FIFO cannot keep up, the encoder asserts overflow, stops the active frame, drains remaining buffered words, then emits an error frame.
+5. Error frame format is: F0B2, F0EF, reason, in_groups_lo, in_groups_hi.
+6. Error reasons currently implemented:
+   0001 no enabled mode
+   0002 BUS_COUNTER16 exact-stride mismatch
+   0003 stream/output FIFO overflow
+   0004 restart while busy
+```
+
+The selftest top now instantiates the adaptive wrapper instead of the older fixed2-only encoder. `test_mode=0` drives the BPD_FIXED2 stream path; `test_mode=1` drives the BUS_COUNTER16 descriptor path. The Gowin project explicitly includes the candidate selector, candidate estimator, and adaptive encoder sources so synthesis cannot silently use the old fixed-only path. Estimator/status outputs are tied into status logic to prevent the estimator/selector from being swept out during PnR.
+
+Focused timing fixes attempted before stopping:
+
+```text
+1. Replaced the counter16 all-sample serial expected-value loop with parallel adjacent-delta checks.
+2. Added a candidate-estimator register stage before the selector.
+3. Replaced serial popcount functions with explicit balanced popcount trees.
+4. Registered the current group's expected sample7 for the estimator path.
+5. Replaced the 128-bit group equality with byte compares plus a balanced AND tree.
+```
+
+Simulation/compile verification:
+
+```text
+C:\iverilog\bin\iverilog.exe -g2012 -Wall -DSIM -DNO_VCD -I src\rtl -y src\rtl -s tb_la_bpd2_adaptive_encoder16 -o reports\sim\tb_la_bpd2_adaptive_encoder16_check.vvp sim\tb_la_bpd2_adaptive_encoder16.v
+C:\iverilog\bin\iverilog.exe -g2012 -Wall -DSIM -DNO_VCD -I src\rtl -y src\rtl -s la_bpd2_selftest_lq144 -o reports\sim\la_bpd2_selftest_lq144_check.vvp src\rtl\la_bpd2_selftest_lq144.v
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_adaptive_encoder16_sim.ps1
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_candidate_estimator16_sim.ps1
+powershell -ExecutionPolicy Bypass -File scripts\run_codec_candidate_selector_sim.ps1
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_encoder16_sim.ps1
+python -m py_compile scripts\check_bpd2_adaptive_counter16.py scripts\model_bpd2_codec.py
+```
+
+All simulation and compile checks passed. The adaptive regression now includes `fixed2_output_fifo_overflow`, which intentionally stalls the output side until the FIFO/stream path overflows, then verifies the trailing error frame. The Python checker also verifies that `counter_corrupt_overflow` emits the expected `F0B2,F0EF,0002,0010,0000` error frame.
+
+Gowin PnR was run after simulation:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_bpd2_selftest_lq144.ps1
+```
+
+Result: PnR completed and generated a bitstream/report, but timing did not close. This implementation must not be treated as signoff for the 125 MHz pclk / 1GS/s x 16ch product target.
+
+Final PnR timing summary from `impl\pnr\fpga_la_bpd2_selftest_lq144_tr_content.html`:
+
+```text
+Clock: par_clk_d
+Constraint: 125.000 MHz / 8.000 ns
+Actual Fmax: 51.761 MHz
+Setup violated endpoints: 1341
+Hold violated endpoints: 0
+Setup TNS: -7651.681
+```
+
+Resource summary from `impl\pnr\fpga_la_bpd2_selftest_lq144.rpt.txt`:
+
+```text
+Logic:    2053/4608, 45%  (1375 LUT, 678 ALU)
+Register: 1050/3756, 28%  (1032 logic FF, 18 I/O FF)
+CLS:      1343/2304, 59%
+I/O Port: 24/120, 20%
+CLKDIV:   1/6
+rPLL:     1/2
+BSRAM:    0
+```
+
+The final worst paths are still inside the adaptive encoder/statistics fabric:
+
+```text
+Worst path 1:
+  start: encoder/prev_channel_major_88_s1
+  end:   encoder/estimator/candidate_meta_flat_r_94_s1
+  slack: -11.319 ns
+  arrival: 21.559 ns
+
+Worst path 3:
+  start: channel_major_33_s0
+  end:   encoder/counter16_valid_so_far_s1
+  slack: -11.153 ns
+  arrival: 21.393 ns
+```
+
+Conclusion:
+
+```text
+The output FIFO/error-frame behavior is functionally working in simulation, and the selftest project now exercises the adaptive wrapper through Gowin PnR. However, the current single-cycle 16-sample counter/statistics fabric is still far from 125 MHz on GW1N-LV4. More codec features should not be added until this timing blocker is removed.
+```
+
+Recommended next step:
+
+```text
+Split the 125 MHz real-time path from the statistics/selection path.
+
+The pclk path should only do bounded, shallow work per group:
+  - register the incoming channel_major group,
+  - push or emit through the already-armed real encoder,
+  - detect FIFO overflow and stop capture.
+
+Counter/event/VCD/Rice statistics should move to a staged pipeline or to a previous-window statistics controller. It can still support 2-4 parallel candidate statistics/encoders, but candidate selection must arm the next window/frame rather than feed a deep same-cycle decision path. The next PnR target should be a minimal always-armed BUS_COUNTER16 or BPD_FIXED2 path at 125 MHz before reconnecting multi-candidate adaptive selection.
+```

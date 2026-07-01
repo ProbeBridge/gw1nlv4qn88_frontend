@@ -36,6 +36,7 @@ module la_bpd2_selftest_lq144 #(
     reg [15:0] frame_seq;
     reg [7:0] ch0_byte;
     reg [7:0] ch1_byte;
+    reg [15:0] sample_value;
     reg start_frame;
     reg end_frame;
     reg in_valid;
@@ -48,7 +49,20 @@ module la_bpd2_selftest_lq144 #(
     wire enc_frame_done;
     wire [31:0] enc_in_groups;
     wire [31:0] enc_out_words;
-    wire [3:0] enc_fifo_level;
+    wire [4:0] enc_fifo_level;
+    wire [3:0] enc_final_mode;
+    wire [15:0] enc_est_fixed2_groups;
+    wire [15:0] enc_est_event_groups;
+    wire [15:0] enc_est_aux_groups;
+    wire estimator_decision_valid;
+    wire estimator_selected_valid;
+    wire [1:0] estimator_selected_id;
+    wire [3:0] estimator_selected_mode;
+    wire [15:0] estimator_selected_cost;
+    wire estimator_overflow_required;
+    wire [3:0] estimator_candidate_valid;
+    wire [3:0] estimator_candidate_realtime_ok;
+    wire use_counter_mode = test_mode;
 
     assign reset = ~reset_n | ~pll_lock;
     assign status_lock = pll_lock;
@@ -68,17 +82,43 @@ module la_bpd2_selftest_lq144 #(
         .clkout(par_clk_d)
     );
 
-    la_bpd2_fixed2_encoder16 encoder (
+    function [127:0] counter_group;
+        input [15:0] base;
+        integer bit_index;
+        integer ch;
+        reg [15:0] sample;
+        begin
+            counter_group = 128'd0;
+            for (bit_index = 0; bit_index < 8; bit_index = bit_index + 1) begin
+                sample = base + bit_index[15:0];
+                for (ch = 0; ch < 16; ch = ch + 1) begin
+                    counter_group[ch * 8 + bit_index] = sample[ch];
+                end
+            end
+        end
+    endfunction
+
+    la_bpd2_adaptive_encoder16 #(
+        .OUT_FIFO_ADDR_BITS(4)
+    ) encoder (
         .clk(par_clk_d),
         .reset(reset),
         .start_frame(start_frame),
         .end_frame(end_frame),
         .in_valid(in_valid),
         .channel_major(channel_major),
-        .ch0(4'd0),
-        .ch1(4'd1),
+        .fixed2_enable(!use_counter_mode),
+        .event_enable(1'b1),
+        .event_vcd_enable(1'b1),
+        .bus_counter16_enable(use_counter_mode),
+        .raw_escape_enable(1'b1),
         .fixed_mask(16'h0003),
         .frame_groups(FRAME_GROUPS[15:0]),
+        .realtime_credit_words(8'd0),
+        .external_valid(1'b0),
+        .external_realtime_ok(1'b0),
+        .external_cost(16'd0),
+        .external_meta(32'd0),
         .out_ready(1'b1),
         .out_valid(enc_valid),
         .out_data(enc_data),
@@ -87,7 +127,24 @@ module la_bpd2_selftest_lq144 #(
         .frame_done(enc_frame_done),
         .in_groups(enc_in_groups),
         .out_words(enc_out_words),
-        .fifo_level(enc_fifo_level)
+        .final_mode(enc_final_mode),
+        .counter_start(),
+        .counter_step(),
+        .counter_samples(),
+        .counter16_valid_so_far(),
+        .est_fixed2_groups(enc_est_fixed2_groups),
+        .est_event_groups(enc_est_event_groups),
+        .est_aux_groups(enc_est_aux_groups),
+        .est_external_groups(),
+        .output_fifo_level(enc_fifo_level),
+        .estimator_decision_valid(estimator_decision_valid),
+        .estimator_selected_valid(estimator_selected_valid),
+        .estimator_selected_id(estimator_selected_id),
+        .estimator_selected_mode(estimator_selected_mode),
+        .estimator_selected_cost(estimator_selected_cost),
+        .estimator_overflow_required(estimator_overflow_required),
+        .estimator_candidate_valid(estimator_candidate_valid),
+        .estimator_candidate_realtime_ok(estimator_candidate_realtime_ok)
     );
 
     always @(posedge par_clk_d or posedge reset) begin
@@ -99,6 +156,7 @@ module la_bpd2_selftest_lq144 #(
             frame_seq <= 16'd0;
             ch0_byte <= 8'd0;
             ch1_byte <= 8'd0;
+            sample_value <= 16'd0;
             start_frame <= 1'b0;
             end_frame <= 1'b0;
             in_valid <= 1'b0;
@@ -110,7 +168,13 @@ module la_bpd2_selftest_lq144 #(
             in_valid <= 1'b0;
 
             status_input_xor <= test_mode ^ frame_seq[0] ^ enc_frame_active ^ enc_frame_done ^
-                                enc_fifo_level[0];
+                                enc_fifo_level[0] ^ enc_final_mode[0] ^
+                                (^enc_est_fixed2_groups) ^ (^enc_est_event_groups) ^
+                                (^enc_est_aux_groups) ^ estimator_decision_valid ^
+                                estimator_selected_valid ^ (^estimator_selected_id) ^
+                                (^estimator_selected_mode) ^ (^estimator_selected_cost) ^
+                                estimator_overflow_required ^ (^estimator_candidate_valid) ^
+                                (^estimator_candidate_realtime_ok);
 
             case (state)
                 S_WARMUP: begin
@@ -126,6 +190,7 @@ module la_bpd2_selftest_lq144 #(
                         group_count <= 10'd0;
                         ch0_byte <= frame_seq[7:0];
                         ch1_byte <= frame_seq[7:0];
+                        sample_value <= frame_seq;
                         gap_count <= 8'd0;
                         state <= S_HEADER;
                     end
@@ -140,11 +205,16 @@ module la_bpd2_selftest_lq144 #(
 
                 S_PAYLOAD: begin
                     in_valid <= 1'b1;
-                    channel_major <= 128'd0;
-                    channel_major[0 * 8 +: 8] <= ch0_byte;
-                    channel_major[1 * 8 +: 8] <= ch1_byte;
-                    ch0_byte <= ch0_byte + 8'd1;
-                    ch1_byte <= ch1_byte + 8'd3;
+                    if (use_counter_mode) begin
+                        channel_major <= counter_group(sample_value);
+                        sample_value <= sample_value + 16'd8;
+                    end else begin
+                        channel_major <= 128'd0;
+                        channel_major[0 * 8 +: 8] <= ch0_byte;
+                        channel_major[1 * 8 +: 8] <= ch1_byte;
+                        ch0_byte <= ch0_byte + 8'd1;
+                        ch1_byte <= ch1_byte + 8'd3;
+                    end
 
                     if (group_count == FRAME_LAST_GROUP) begin
                         group_count <= 10'd0;

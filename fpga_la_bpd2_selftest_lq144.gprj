@@ -7,7 +7,10 @@
     <FileList>
         <File path="src/rtl/gowin_rpll_50m_to_500m.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/gowin_clkdiv4_local.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_codec_candidate_selector.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_bpd2_candidate_estimator16.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_bpd2_encoder16.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_bpd2_adaptive_encoder16.v" type="file.verilog" enable="1"/>
         <File path="src/rtl/la_bpd2_selftest_lq144.v" type="file.verilog" enable="1"/>
         <File path="constraints/la_bpd2_selftest_lq144.cst" type="file.cst" enable="1"/>
         <File path="constraints/la_bpd2_selftest_lq144.sdc" type="file.sdc" enable="1"/>

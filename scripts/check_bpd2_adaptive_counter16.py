@@ -10,6 +10,7 @@ from pathlib import Path
 
 TOK_SYNC = 0xF0B2
 TOK_BUS_COUNTER16 = 0xF510
+TOK_ERROR = 0xF0EF
 
 EXPECTED = {
     "counter_step1_64_groups": (0x0000, 0x0001, 64 * 8),
@@ -68,8 +69,9 @@ def main(argv: list[str]) -> int:
             errors.append(f"{case_name}: reconstructed last sample mismatch")
 
     corrupt_words = by_case.get("counter_corrupt_overflow", [])
-    if corrupt_words:
-        errors.append(f"counter_corrupt_overflow: expected no descriptor, got {len(corrupt_words)} words")
+    expected_error = [TOK_SYNC, TOK_ERROR, 0x0002, 16, 0]
+    if corrupt_words != expected_error:
+        errors.append(f"counter_corrupt_overflow: expected {expected_error}, got {corrupt_words}")
 
     for error in errors:
         print(f"FAIL {error}")
