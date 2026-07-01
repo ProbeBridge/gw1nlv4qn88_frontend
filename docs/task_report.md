@@ -1162,3 +1162,21 @@ Recommended next action: keep the timing-clean BPD2 fixed2 path as the signed
 tile-hybrid signoff-capable, the next change should split packet replay into
 smaller independent micro-engines or move the generic path to a lower guaranteed
 rate instead of continuing local retiming in the current single packet FSM.
+
+## 4-way codec candidate selector scaffold
+
+- Time: 2026-07-01 20:56:32
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+- Added `src/rtl/la_codec_candidate_selector.v` as a one-cycle, timing-simple selector for up to four parallel codec/stat candidates.
+- Selection contract: each candidate reports `valid`, `realtime_ok`, estimated `cost`, and opaque `meta`; the selector chooses the lowest-cost candidate among those that are valid and real-time safe. Ties resolve to the lower candidate index for deterministic replay. If no candidate qualifies, `overflow_required` is asserted so capture can stop/report to PC instead of silently violating the 2Gbps output budget.
+- This is an architectural boundary only. It does not change the signed BPD2 fixed2 encoder or the existing tile-hybrid/MIX paths yet; future work can connect BPD_FIXED2, BPD_EVENT, MIX16/RAW, and RAW_ESCAPE estimators as independent candidate producers.
+- Added `sim/tb_la_codec_candidate_selector.v` and `scripts/run_codec_candidate_selector_sim.ps1`.
+- Verification:
+  - `powershell -ExecutionPolicy Bypass -File scripts\run_codec_candidate_selector_sim.ps1`: PASS (`no_valid_requires_overflow`, `single_candidate`, `cheapest_candidate`, `ignore_not_realtime`, `tie_breaks_low_id`, `valid_but_not_realtime_overflows`).
+  - `powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_encoder16_sim.ps1`: PASS existing BPD2 cases, including fixed2 and expected overflow cases.
+  - `powershell -ExecutionPolicy Bypass -File scripts\run_tile_hybrid_encoder16_sim.ps1`: PASS existing hybrid/fixed2 functional cases.
+  - `powershell -ExecutionPolicy Bypass -File scripts\run_encoder_pressure16_sim.ps1`: still reproduces the known MIX pressure overflow case (`first_overflow_block=12`, `max_used_slots=8`), unchanged by this selector work.
+- No Gowin PnR run in this step because the new selector is not yet wired into a board/selftest top. The current timing-signed BPD2 fixed2 path remains the 2Gbps baseline.
+
+Next recommended step: connect the selector to a small BPD2 candidate-estimator wrapper first: candidate 0 = fixed2 frame mode, candidate 1 = event mode when sparse, candidate 2 = raw/escape. Keep the 16-bit output backend shared and only instantiate full emit engines for selected modes that need dedicated replay.
