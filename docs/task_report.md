@@ -1335,3 +1335,70 @@ Implementation sequence:
 4. Add EVENT/VCD-like emitter if the model shows it is useful for sparse buses.
 5. Add Rice residual only after the fixed counter/stride path is proven; Rice must stay a bus-specific candidate, not the default LA encoder.
 ```
+
+## Adaptive codec Python model pass
+
+- Time: 2026-07-01 21:32:10
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented Layer 1 of the adaptive VCD/Rice validation plan: the Python golden model now evaluates multiple candidate codecs and performs an adaptive selection under the 2Gbps output budget.
+
+Changed files:
+
+```text
+scripts/model_bpd2_codec.py
+scripts/run_adaptive_codec_model.ps1
+```
+
+Model candidates now include:
+
+```text
+BPD_FIXED_MASK
+BPD_EVENT
+EVENT_VCD_MASK
+BUS_COUNTER16
+BUS_DELTA_RICE
+MIX16_CONST_RAW
+RAW_ESCAPE
+```
+
+The model reconstructs counter16 bitplanes back into 16-bit samples for the BUS_COUNTER16 exact-stride check. BUS_DELTA_RICE uses conservative `ceil(bit_count / 16)` word costing across Rice `k=0..8`. Adaptive selection only accepts candidates that are lossless, have no modeled overflow, and fit at most one 16-bit word per pclk group on average.
+
+Verification commands:
+
+```text
+python -m py_compile scripts\model_bpd2_codec.py
+python scripts\model_bpd2_codec.py --groups 1024 --mode all --self-check
+python scripts\model_bpd2_codec.py --groups 64 --mode adaptive --candidates --self-check
+powershell -ExecutionPolicy Bypass -File scripts\run_adaptive_codec_model.ps1
+```
+
+Key selected-mode results:
+
+```text
+groups=64, samples=512:
+  counter16 -> BUS_COUNTER16 step=1, 6 words / 12 bytes, ratio 85.33:1, 0.188Gbps
+  MIX16_CONST_RAW candidate for counter16: 199 words, ratio 2.57:1, 6.062Gbps, overflow
+  random16 -> OVERFLOW
+
+groups=128, samples=1024:
+  counter16 -> BUS_COUNTER16 step=1, 6 words / 12 bytes, ratio 170.67:1, 0.094Gbps
+  random16 -> OVERFLOW
+
+groups=1024, samples=8192:
+  counter16 -> BUS_COUNTER16 step=1, 6 words / 12 bytes, ratio 1365.33:1, 0.012Gbps
+  two_fast_channels -> BPD_FIXED_MASK, 1029 words, 2.000Gbps
+  sparse_bus -> BPD_EVENT, 146 words, 0.275Gbps
+  spi_like -> EVENT_VCD_MASK, 452 words, 0.873Gbps
+  uart_like -> BPD_EVENT, 158 words, 0.299Gbps
+  random16 -> OVERFLOW
+
+groups=8192, samples=65536:
+  counter16 -> BUS_COUNTER16 step=1, 6 words / 12 bytes, ratio 10922.67:1, 0.001Gbps
+  two_fast_channels -> BPD_FIXED_MASK, 8197 words, 2.000Gbps
+  random16 -> OVERFLOW
+```
+
+Result: the model confirms that the old MIX16 path is not sufficient for full-rate counter16 (`~2.57:1`, above 2Gbps), while a configured BUS_COUNTER16 candidate easily satisfies the required `>=8:1` compression and `<=2Gbps` output target. EVENT/VCD-like coding is useful for sparse protocol-like traces, but is not the right answer for full counter16.
+
+Next step: extend the RTL candidate estimator with BUS_COUNTER16 and EVENT_VCD_MASK cost lanes, keeping the current selector contract. Do not add a full Rice emitter yet; first prove the exact counter/stride candidate in RTL.
