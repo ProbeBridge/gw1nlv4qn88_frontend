@@ -204,16 +204,21 @@ impl\pnr\fpga_la_capture_1g4b_parlio_fifo_lq144.fs
 Latest timing result:
 
 ```text
-target:       GW1N-LV4LQ144C6/I5
+target:       GW1N-4B / GW1N-LV4LQ144C6/I5
 setup/hold:   0 / 0 violated endpoints
-ides_pclk:    125.000 MHz constraint, 125.961 MHz actual
-enc_clk:      62.500 MHz constraint, 62.858 MHz actual
+ides_pclk:    125.000 MHz constraint, 128.727 MHz actual
+enc_clk:      62.500 MHz constraint, 78.476 MHz actual
 BSRAM:        5/10
 ```
 
 The 8-bit debug output uses low byte first for each 16-bit encoder word. The
 logic analyzer should sample `par_d[7:0]` on the rising edge of `par_clk`, and
 use `par_valid=1` to qualify bytes.
+
+The debug output FIFO is a one-slot-empty 512-entry BSRAM ring, so its usable
+capacity is 511 16-bit words. This keeps the FIFO control path short enough for
+the 125 MHz validation clock; the default MIX selftest uses far less than this
+capacity.
 
 LQ144 wiring list from `constraints/la_capture_1g4b_parlio_fifo_lq144.cst`:
 
@@ -228,11 +233,12 @@ CH4              par_d[4]            138
 CH5              par_d[5]            137
 CH6              par_d[6]            136
 CH7              par_d[7]            135
-CH8              par_clk             128
-CH9              par_valid           126
-CH10             status_lock         124
-CH11             status_overflow     123
-CH12             status_input_xor    122
+CH8              reset_n             97
+CH9              par_clk             128
+CH10             par_valid           126
+CH11             status_lock         124
+CH12             status_overflow     123
+CH13             status_input_xor    122
 GND              board GND           GND
 ```
 
@@ -242,10 +248,18 @@ Suggested analyzer setup:
 threshold:    board IO midpoint, normally 0.9 V for 1.8 V LVCMOS
 clock:        external/source-synchronous, rising edge of par_clk
 valid gate:   par_valid high
-trigger:      status_lock high, then par_valid rising edge
-channels:     CH0..CH12 plus GND
+trigger:      reset_n rising edge, or status_lock high then par_valid rising edge
+channels:     CH0..CH13 plus GND
 samples:      enough for at least 398 bytes in default MIX mode
 ```
+
+`reset_n` is the external active-low reset input on LQ144 pin 97. With the
+button wired to pull this line low, trigger on the release rising edge to start
+the analyzer near the beginning of the capture/encoder stream.
+
+The same pin can be driven from DAPLink nRESET. OpenOCD/CMSIS-DAP
+`DAP_ResetTarget` drives reset low for about 10 ms and then releases it high,
+which can be used as both the FPGA reset and the analyzer trigger reference.
 
 Reference simulation:
 

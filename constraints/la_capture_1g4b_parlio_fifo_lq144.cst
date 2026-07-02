@@ -1,7 +1,7 @@
 // GW1N-LV4LQ144 1GS/s-equivalent capture with low-speed 8-bit PARLIO FIFO dump.
 
 IO_LOC "osc_50m" 98;
-IO_LOC "reset_n" 121;
+IO_LOC "reset_n" 97;
 IO_LOC "test_mode" 120;
 
 IO_LOC "la_din_p[0]" 58;

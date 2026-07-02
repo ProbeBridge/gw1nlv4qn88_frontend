@@ -1909,6 +1909,83 @@ shows a materially different result. Such a retry would need fixed BSRAM
 placement, minimal 300MHz control, registered read data, and a slower registered
 boundary to the encoder; it should not be treated as the default product path.
 
+## Channel-Tile64 4-BSRAM Bank128 Result
+
+The accepted storage direction for contiguous channel replay is now the
+4-BSRAM 128-bit pclk-domain bank:
+
+```text
+capture pclk 125MHz
+  -> channel_major[16 x 8-bit]
+  -> collect 8 pclk groups
+  -> build 8 rows, each row = two adjacent channels x 8 bytes = 128 bits
+  -> write one 128-bit row per pclk into four SDPX9B blocks
+  -> replay one row as two contiguous 64-bit channel streams
+```
+
+The first 4-BSRAM implementation used `snap0/snap1` and selected rows through a
+wide `wr_slot/wr_pair` mux. It simulated, but failed timing at 125MHz because
+`wr_slot/wr_pair` directly selected `ram_wr_data`.
+
+The timing-clean shape is a streaming queue:
+
+```text
+active_pair[0..7] accumulates the open tile
+wr_queue[0..7] is loaded when the tile closes
+writer emits wr_queue[0] and shifts one row per pclk
+```
+
+Measured on `GW1N-4B / GW1N-LV4LQ144C6/I5`:
+
+```text
+unit simulation:
+  PASS tb_la_channel_tile64_bank128 chunks=12 pairs=96 crc=0000 committed=12
+
+queue-based selftest PnR, capture tied on:
+  setup/hold violated endpoints: 0 / 0
+  par_clk_d constraint/actual:   125.000 / 142.891 MHz
+  resource: Logic 453/4608, Register 713/3756, BSRAM 4/10, rPLL 1/2
+```
+
+Dynamic start/stop control must not fan into the wide queue update path. A
+selftest version with warmup/capture gating feeding `wr_queue` failed at about
+109.869MHz. Product capture enable should therefore be registered at a narrow
+tile-boundary controller, while the row-update datapath remains a fixed
+line-rate pipeline.
+
+The 128-bit replay row must not be treated as a final output packet buffer. It
+is only the physical raw-bank read unit:
+
+```text
+row[63:0]    = even channel, 8 contiguous bytes
+row[127:64]  = odd channel,  8 contiguous bytes
+```
+
+The packet/encoder side should stage at most one 64-bit channel unit before it
+knows the packet decision for that channel. The current prototype implements
+this as `la_row128_channel_stage64`:
+
+```text
+row128 + active_mask
+  -> emit selected 64-bit channel unit
+  -> if both halves are selected, hold the second half in one 64-bit pending reg
+  -> if only one half is selected, drop the unused half
+```
+
+This keeps the packet staging small. If later timing or register pressure makes
+the pending half unattractive, the replay scheduler can instead read the row
+again at a higher encoder clock and always discard the unused half. That trades
+read bandwidth for fewer staging registers. With half-row discard, the effective
+raw replay bandwidth is one 64-bit channel unit per encoder cycle, so 250MHz is
+exactly 16Gbps and 300MHz gives 19.2Gbps. Those numbers are only replay-side
+capacity; the final output path must still assert overflow when compressed
+payload exceeds the transport/FIFO budget.
+
+Because the raw bank has read latency, `rd_ready` on `la_channel_tile64_bank128`
+is an issue-credit signal. It must not be wired directly to
+`la_row128_channel_stage64.row_ready` unless an outstanding-read counter or a
+small row FIFO is inserted between them.
+
 ## Low-Speed Encoder FIFO Dump Target
 
 For the first real board validation with a 16-channel external logic analyzer,
@@ -1932,6 +2009,11 @@ phase and FIFO read path were too direct. The fix was to make the TX a small
 state machine with explicit data setup before `par_clk` rises, and to add a
 registered load stage between BSRAM read data and `par_d`.
 
+The current debug FIFO is a one-slot-empty BSRAM ring. It has 511 usable
+16-bit words, and `fifo_level` is real only under `SIM`; synthesis sees a
+constant debug level so the occupancy counter does not become a 125MHz timing
+path.
+
 Functional simulation now passes both encoder modes:
 
 ```text
@@ -1947,14 +2029,14 @@ Force RAW mode:
 ```
 
 The Gowin implementation target `la_capture_1g4b_parlio_fifo_lq144` closes
-timing after the registered TX load stage:
+timing on the actual `GW1N-4B / GW1N-LV4LQ144C6/I5` target:
 
 ```text
-target:       GW1N-LV4LQ144C6/I5
+target:       GW1N-4B / GW1N-LV4LQ144C6/I5
 setup/hold:   0 / 0 violated endpoints
-ides_pclk:    125.000 MHz constraint, 125.961 MHz actual
-enc_clk:      62.500 MHz constraint, 62.858 MHz actual
-resource:     Logic 2113/4608, Register 2043/3756, BSRAM 5/10
+ides_pclk:    125.000 MHz constraint, 128.727 MHz actual
+enc_clk:      62.500 MHz constraint, 78.476 MHz actual
+resource:     Logic 2089/4608, Register 2035/3756, BSRAM 5/10
 ```
 
 This image should be used for the next board step: capture `par_clk`,

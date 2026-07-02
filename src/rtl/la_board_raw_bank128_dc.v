@@ -1,6 +1,8 @@
 `timescale 1ns/1ps
 
-module la_board_raw_bank128_dc (
+module la_board_raw_bank128_dc #(
+    parameter READ_MODE = 1'b0
+) (
     input  wire         wr_clk,
     input  wire         rd_clk,
     input  wire         reset,
@@ -15,7 +17,9 @@ module la_board_raw_bank128_dc (
     wire [35:0] rd2;
     wire [35:0] rd3;
 
-    la_board_sdp36_dc ram0 (
+    la_board_sdp36_dc #(
+        .READ_MODE(READ_MODE)
+    ) ram0 (
         .wr_clk(wr_clk),
         .rd_clk(rd_clk),
         .reset(reset),
@@ -26,7 +30,9 @@ module la_board_raw_bank128_dc (
         .rd_data(rd0)
     );
 
-    la_board_sdp36_dc ram1 (
+    la_board_sdp36_dc #(
+        .READ_MODE(READ_MODE)
+    ) ram1 (
         .wr_clk(wr_clk),
         .rd_clk(rd_clk),
         .reset(reset),
@@ -37,7 +43,9 @@ module la_board_raw_bank128_dc (
         .rd_data(rd1)
     );
 
-    la_board_sdp36_dc ram2 (
+    la_board_sdp36_dc #(
+        .READ_MODE(READ_MODE)
+    ) ram2 (
         .wr_clk(wr_clk),
         .rd_clk(rd_clk),
         .reset(reset),
@@ -48,7 +56,9 @@ module la_board_raw_bank128_dc (
         .rd_data(rd2)
     );
 
-    la_board_sdp36_dc ram3 (
+    la_board_sdp36_dc #(
+        .READ_MODE(READ_MODE)
+    ) ram3 (
         .wr_clk(wr_clk),
         .rd_clk(rd_clk),
         .reset(reset),

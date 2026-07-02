@@ -1957,3 +1957,174 @@ bitstream:    impl\pnr\fpga_la_capture_1g4b_parlio_fifo_lq144.fs
 
 The board wiring list and capture settings were added to
 `docs/lq144_board_bringup.md`.
+
+## 2026-07-02 GW1N-4B reset/debug FIFO and channel-tile128 follow-up
+
+The LQ144 board target is now treated as the actual `GW1N-4B /
+GW1N-LV4LQ144C6/I5` device. The 1G PARLIO FIFO dump target was updated
+accordingly:
+
+```text
+fpga_la_capture_1g4b_parlio_fifo_lq144.gprj: GW1N-4B / gw1n4b-011
+scripts\run_gowin_la_capture_1g4b_parlio_fifo_lq144.ps1: set_device GW1N-4B
+gowin_rpll_50m_to_500m.v: rPLL DEVICE = GW1N-4B
+reset_n: LQ144 pin 97
+```
+
+The PARLIO debug FIFO had previously appeared as the worst timing path even
+though it only drains encoder words to a slow validation port. The reason was
+not BSRAM data bandwidth; it was FIFO control logic. The initial full/empty
+and level implementations let pointer/occupancy comparisons feed back into
+`rd_valid`, `full`, or `level` in the same 125 MHz cycle. Gowin then reported
+paths such as pointer/level control into `tx8/fifo` flags.
+
+The FIFO was changed to a one-slot-empty 512-entry ring:
+
+```text
+usable capacity: 511 x 16-bit words
+functional full/empty: registered pointer flags
+fifo_level: real only under SIM; constant in synthesis
+```
+
+This preserves the default MIX and force-RAW debug simulations:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_1g4b_parlio_fifo_lq144_sim.ps1 -ForceRaw 0
+PASS tb_la_capture_1g4b_parlio_fifo_lq144 byte_count=398 overflow=0
+PASS 1g4b selftest packets=1 raw=0 mix=1 first_seq=0 last_seq=0 first_sample=0x0000 last_sample=0x01ff samples=512
+
+powershell -ExecutionPolicy Bypass -File scripts\run_1g4b_parlio_fifo_lq144_sim.ps1 -ForceRaw 1
+PASS tb_la_capture_1g4b_parlio_fifo_lq144 byte_count=1034 overflow=0
+PASS 1g4b selftest packets=1 raw=1 mix=0 first_seq=0 last_seq=0 first_sample=0x0000 last_sample=0x01ff samples=512
+```
+
+The current GW1N-4B PnR result for the PARLIO FIFO dump target is:
+
+```text
+setup/hold violated endpoints: 0 / 0
+ides_pclk constraint/actual:   125.000 / 128.727 MHz
+enc_clk constraint/actual:     62.500 / 78.476 MHz
+resource: Logic 2089/4608, Register 2035/3756, I/O 48/120, BSRAM 5/10
+```
+
+For the storage architecture follow-up, a new 4-BSRAM channel-tile prototype
+was added:
+
+```text
+src\rtl\la_channel_tile64_bank128.v
+src\rtl\la_channel_tile64_bank128_selftest_lq144.v
+sim\tb_la_channel_tile64_bank128.v
+scripts\run_channel_tile64_bank128_sim.ps1
+scripts\run_gowin_la_channel_tile64_bank128_selftest_lq144.ps1
+```
+
+The data layout is:
+
+```text
+input per pclk:      16 channel-major bytes = 128 bits
+tile length:         8 pclk groups
+stored row:          two adjacent channels x 8 bytes = 128 bits
+rows per tile:       8 rows for 16 channels
+write bandwidth:     one 128-bit row per pclk into four SDPX9B blocks
+replay granularity:  one read returns two 64-bit contiguous channel rows
+```
+
+The first bank128 implementation used `snap0/snap1` and selected rows through
+a `wr_slot/wr_pair` mux. It simulated, but PnR failed at 125 MHz:
+
+```text
+setup/hold violated endpoints: 540 / 0
+par_clk_d constraint/actual:   125.000 / 89.780 MHz
+worst family: wr_slot/wr_pair -> ram_wr_data
+```
+
+The implementation was then changed to a streaming queue:
+
+```text
+active_pair[0..7]: accumulates two-channel 128-bit rows during the tile
+wr_queue[0..7]: loaded when the tile closes
+writer: emits wr_queue[0] each pclk and shifts the queue
+```
+
+This removes the wide write-data mux. Unit simulation passes:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_channel_tile64_bank128_sim.ps1
+PASS tb_la_channel_tile64_bank128 chunks=12 pairs=96 crc=0000 committed=12
+```
+
+The selftest PnR with dynamic warmup/capture gating still failed because the
+warmup gate fanned into the wide queue update path:
+
+```text
+setup/hold violated endpoints: 292 / 0
+par_clk_d constraint/actual:   125.000 / 109.869 MHz
+worst family: warmup_count/capture_enable -> wr_queue
+```
+
+When the selftest ties capture on continuously, measuring the storage structure
+itself, the target closes:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_channel_tile64_bank128_selftest_lq144.ps1
+setup/hold violated endpoints: 0 / 0
+par_clk_d constraint/actual:   125.000 / 142.891 MHz
+resource: Logic 453/4608, Register 713/3756, I/O 24/120, BSRAM 4/10, CLKDIV 1/6, rPLL 1/2
+```
+
+Conclusion:
+
+```text
+The practical storage direction is the 4-BSRAM, 128-bit, pclk-domain
+channel-tile bank with queue-based writes. It provides the desired replay
+property: a read returns contiguous 8-byte channel data, two channels per
+128-bit row. Avoid 2-BSRAM/300MHz service clocks and avoid dynamic capture
+gates feeding the wide queue path. Start/stop control should be handled at a
+narrow registered boundary outside the hot row-update datapath.
+```
+
+Follow-up after reviewing the replay/output boundary: a 128-bit row latch is
+not useful as an output packet cache by itself, because the packet writer works
+per channel and cannot safely commit final FIFO bytes until the packet decision
+and length are known. Added a one-channel staging prototype instead:
+
+```text
+src\rtl\la_row128_channel_stage64.v
+sim\tb_la_row128_channel_stage64.v
+scripts\run_row128_channel_stage64_sim.ps1
+```
+
+The stager accepts one 128-bit row and `active_mask`. It emits the selected
+64-bit channel unit, uses one 64-bit pending register only when both halves are
+selected, and drops the unused half when only one channel of the pair is active.
+Simulation passed:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_row128_channel_stage64_sim.ps1
+PASS tb_la_row128_channel_stage64 emitted=36
+```
+
+The existing bank128 unit simulation still passes after adding an explicit
+`rd_ready` issue-credit port:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_channel_tile64_bank128_sim.ps1
+PASS tb_la_channel_tile64_bank128 chunks=12 pairs=96 crc=0000 committed=12
+```
+
+The 4-BSRAM selftest PnR still closes on `GW1N-4B / GW1N-LV4LQ144C6/I5`:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_channel_tile64_bank128_selftest_lq144.ps1
+setup/hold violated endpoints: 0 / 0
+par_clk_d constraint/actual:   125.000 / 142.891 MHz
+resource: Logic 453/4608, Register 713/3756, I/O 24/120, BSRAM 4/10, CLKDIV 1/6, rPLL 1/2
+```
+
+Important interface note: `rd_ready` is a raw-bank read-issue credit. Since the
+bank has read latency, it cannot be directly tied to the single-channel
+stager's `row_ready` without an outstanding-read counter or a small row FIFO.
+If the final replay path chooses to always discard the unused half-row instead
+of pending it, the effective replay bandwidth is one 64-bit channel unit per
+encoder cycle. That means 250MHz is exactly 16Gbps and 300MHz gives 19.2Gbps
+before packet overhead or transport overflow handling.

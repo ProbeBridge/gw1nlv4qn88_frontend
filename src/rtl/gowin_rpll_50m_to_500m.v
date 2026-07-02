@@ -67,6 +67,6 @@ module gowin_rpll_50m_to_500m (
     defparam rpll_inst.DYN_SDIV_SEL = 8;
     defparam rpll_inst.CLKOUTD_SRC = "CLKOUT";
     defparam rpll_inst.CLKOUTD3_SRC = "CLKOUT";
-    defparam rpll_inst.DEVICE = "GW1N-4";
+    defparam rpll_inst.DEVICE = "GW1N-4B";
 `endif
 endmodule

@@ -26,7 +26,7 @@ Push-Location $repo
 try {
     @"
 open_project $($project.Replace('\', '/'))
-set_device -name GW1N-4 GW1N-LV4LQ144C6/I5
+set_device -name GW1N-4B GW1N-LV4LQ144C6/I5
 set_option -top_module la_capture_1g4b_parlio_fifo_lq144
 run all
 exit
