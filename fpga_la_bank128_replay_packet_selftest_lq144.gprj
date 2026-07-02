@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1N-4B" pn="GW1N-LV4LQ144C6/I5">gw1n4b-011</Device>
+    <FileList>
+        <File path="src/rtl/gowin_rpll_50m_to_500m.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/gowin_clkdiv4_local.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_sample_to_channel_major.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_board_sdp36_dc.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_board_raw_bank128_dc.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_channel_tile64_bank128.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_row128_channel_stage64.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_bank128_replay_stage64.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_cm64_packet16.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_bank128_replay_packet_selftest_lq144.v" type="file.verilog" enable="1"/>
+        <File path="constraints/la_bank128_replay_packet_selftest_lq144.cst" type="file.cst" enable="1"/>
+        <File path="constraints/la_bank128_replay_packet_selftest_lq144.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

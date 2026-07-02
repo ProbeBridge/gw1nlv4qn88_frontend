@@ -23,6 +23,7 @@ module la_channel_tile64_bank128_selftest_lq144 (
     wire capture_enable = 1'b1;
 
     wire capture_overflow;
+    wire rd_issued;
     wire rd_valid;
     wire [5:0] rd_chunk;
     wire [2:0] rd_pair;
@@ -65,6 +66,7 @@ module la_channel_tile64_bank128_selftest_lq144 (
         .capture_enable(capture_enable),
         .channel_major(channel_major),
         .rd_ready(1'b1),
+        .rd_issued(rd_issued),
         .capture_overflow(capture_overflow),
         .rd_valid(rd_valid),
         .rd_chunk(rd_chunk),

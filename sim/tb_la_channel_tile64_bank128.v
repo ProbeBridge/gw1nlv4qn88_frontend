@@ -7,6 +7,7 @@ module tb_la_channel_tile64_bank128;
     reg [127:0] channel_major = 128'd0;
 
     wire capture_overflow;
+    wire rd_issued;
     wire rd_valid;
     wire [5:0] rd_chunk;
     wire [2:0] rd_pair;
@@ -27,6 +28,7 @@ module tb_la_channel_tile64_bank128;
         .capture_enable(capture_enable),
         .channel_major(channel_major),
         .rd_ready(1'b1),
+        .rd_issued(rd_issued),
         .capture_overflow(capture_overflow),
         .rd_valid(rd_valid),
         .rd_chunk(rd_chunk),

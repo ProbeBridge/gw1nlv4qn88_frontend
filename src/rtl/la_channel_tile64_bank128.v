@@ -6,6 +6,7 @@ module la_channel_tile64_bank128 (
     input  wire         capture_enable,
     input  wire [127:0] channel_major,
     input  wire         rd_ready,
+    output reg          rd_issued,
     output reg          capture_overflow,
     output reg          rd_valid,
     output reg  [5:0]   rd_chunk,
@@ -84,6 +85,7 @@ module la_channel_tile64_bank128 (
             rd_pipe2_pair <= 3'd0;
             rd_pipe2_chunk <= 6'd0;
             rd_pipe2_valid <= 1'b0;
+            rd_issued <= 1'b0;
             rd_valid <= 1'b0;
             rd_chunk <= 6'd0;
             rd_pair <= 3'd0;
@@ -179,11 +181,13 @@ module la_channel_tile64_bank128 (
             end
 
             rd_pipe0_valid <= 1'b0;
+            rd_issued <= 1'b0;
             if (rd_ready && (chunks_issued != committed_chunks)) begin
                 ram_rd_addr <= {chunks_issued[5:0], rd_issue_pair};
                 rd_pipe0_chunk <= chunks_issued[5:0];
                 rd_pipe0_pair <= rd_issue_pair;
                 rd_pipe0_valid <= 1'b1;
+                rd_issued <= 1'b1;
 
                 if (rd_issue_pair == 3'd7) begin
                     rd_issue_pair <= 3'd0;

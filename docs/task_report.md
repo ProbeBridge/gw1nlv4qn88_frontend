@@ -2128,3 +2128,73 @@ If the final replay path chooses to always discard the unused half-row instead
 of pending it, the effective replay bandwidth is one 64-bit channel unit per
 encoder cycle. That means 250MHz is exactly 16Gbps and 300MHz gives 19.2Gbps
 before packet overhead or transport overflow handling.
+
+## Bank128 replay scheduler and CM64 packet prototype
+
+Added the first bank128 replay scheduler and channel-major packet prototype:
+
+```text
+src\rtl\la_bank128_replay_stage64.v
+src\rtl\la_cm64_packet16.v
+src\rtl\la_bank128_replay_packet_selftest_lq144.v
+sim\tb_la_bank128_replay_stage64.v
+sim\tb_la_bank128_replay_packet16.v
+scripts\run_bank128_replay_stage64_sim.ps1
+scripts\run_bank128_replay_packet16_sim.ps1
+scripts\run_gowin_la_bank128_replay_packet_selftest_lq144.ps1
+constraints\la_bank128_replay_packet_selftest_lq144.cst
+constraints\la_bank128_replay_packet_selftest_lq144.sdc
+fpga_la_bank128_replay_packet_selftest_lq144.gprj
+```
+
+`la_channel_tile64_bank128` now reports `rd_issued`, so the replay scheduler can
+distinguish a granted read issue from merely being ready. The replay scheduler
+tracks outstanding bank reads, captures the active mask at issue time, stages
+returned 128-bit rows, and emits selected 64-bit channel units. The packet
+writer emits a temporary CM64 packet format:
+
+```text
+0xba64, seq, raw_mask, chunk_count, total_units, then 64-bit/channel payload
+```
+
+This packet format is a validation container for channel-major replay. It does
+not replace the current RAW/MIX16 debug FIFO output because RAW/MIX16 expects a
+different unit-major payload order.
+
+Simulation results:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_row128_channel_stage64_sim.ps1
+PASS tb_la_row128_channel_stage64 emitted=36
+
+powershell -ExecutionPolicy Bypass -File scripts\run_bank128_replay_stage64_sim.ps1
+PASS tb_la_bank128_replay_stage64 chunks=12 emitted=108 mask=b5a3 row_level=0 outstanding=0 crc=0000
+
+powershell -ExecutionPolicy Bypass -File scripts\run_bank128_replay_packet16_sim.ps1
+PASS tb_la_bank128_replay_packet16 chunks=8 active=9 words=293
+```
+
+Gowin PnR for `la_bank128_replay_packet_selftest_lq144` still fails timing at
+125MHz after two focused attempts:
+
+```text
+attempt 1, pipelined la_row128_channel_stage64:
+  setup/hold violated endpoints: 1103 / 0
+  par_clk_d constraint/actual:   125.000 / 92.256 MHz
+  worst family: row_rd_ptr -> row FIFO output -> stage row registers
+
+attempt 2, pipelined stager and shift-register row FIFO:
+  setup/hold violated endpoints: 1288 / 0
+  par_clk_d constraint/actual:   125.000 / 87.863 MHz
+  worst slack:                   -3.381 ns
+  worst family: stage_row_valid -> stage_load/control -> row_data_mem update
+  resource: Logic 1025/4608, Register 1637/3756, BSRAM 4/10
+```
+
+Per the stop-on-failure instruction, this path was not pushed further in this
+iteration. The practical takeaway is that the bank128 raw storage is still the
+right primitive, but this replay scheduler moves or gates too much 128-bit data
+under one control cone. The next revision should avoid a row FIFO on the hot
+path: issue reads only when the downstream stage can accept a fixed-latency
+return, register the BSRAM return once, and let packet backpressure stop future
+read issues instead of shifting wide row registers.

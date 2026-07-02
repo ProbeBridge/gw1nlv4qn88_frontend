@@ -2043,3 +2043,78 @@ This image should be used for the next board step: capture `par_clk`,
 `par_valid`, `par_d[7:0]`, and the status pins with the PC logic analyzer, then
 decode the byte stream against the generated DSView reference files in
 `wave/la_capture_1g4b_parlio_fifo_lq144`.
+
+## Bank128 Replay To Channel-Major Packet Prototype
+
+The bank128 replay experiment adds a read scheduler between
+`la_channel_tile64_bank128` and a packet writer:
+
+```text
+la_channel_tile64_bank128
+  -> issue-credit read interface with rd_issued feedback
+  -> la_bank128_replay_stage64
+       outstanding read counter
+       active_mask capture FIFO
+       small row FIFO
+       la_row128_channel_stage64
+  -> la_cm64_packet16
+```
+
+`rd_ready` is now a read-issue credit, and `rd_issued` tells the scheduler when
+the bank accepted an issue. The stage module pairs each returned 128-bit row
+with the active channel mask that was present when the read was issued.
+
+The packet prototype intentionally uses a new channel-major container instead
+of the older RAW/MIX16 unit-major payload order:
+
+```text
+magic       0xba64
+seq         16 bits
+raw_mask    16 bits
+chunks      16 bits
+total_units 16 bits
+payload     chunk-major, active channels ascending, 64-bit/channel unit
+```
+
+Keeping the old RAW/MIX16 unit-major raw payload would require caching several
+channels from the same chunk before packet emission. That conflicts with the
+current "stage at most one channel unit" direction. The CM64 format is therefore
+only a replay/packet validation prototype; it has not replaced the stable
+RAW/MIX16 debug FIFO path.
+
+Functional checks pass:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_bank128_replay_stage64_sim.ps1
+PASS tb_la_bank128_replay_stage64 chunks=12 emitted=108 mask=b5a3 row_level=0 outstanding=0 crc=0000
+
+powershell -ExecutionPolicy Bypass -File scripts\run_bank128_replay_packet16_sim.ps1
+PASS tb_la_bank128_replay_packet16 chunks=8 active=9 words=293
+```
+
+The 125MHz LQ144 packet selftest still does not close timing after two targeted
+attempts:
+
+```text
+target:       GW1N-4B / GW1N-LV4LQ144C6/I5
+constraint:   par_clk_d 125.000 MHz
+final Fmax:   87.863 MHz
+setup/hold:   1288 / 0 violated endpoints
+worst slack:  -3.381 ns
+resource:     Logic 1025/4608, Register 1637/3756, BSRAM 4/10
+worst family: replay/stage_row_valid -> stage_load/control -> row_data_mem update
+```
+
+The first focused fix split `la_row128_channel_stage64` so
+`row_pair/active_mask` no longer directly select `emit_data`; that run still
+failed with 1103 setup endpoints and 92.256MHz Fmax. The second fix changed the
+4-entry row FIFO from pointer read to shift-register read slot0. It kept
+simulation correct, but worsened final PnR because the stage-load control still
+fans into wide row-data updates.
+
+Current conclusion: the bank128 storage structure remains valid, but this
+specific replay scheduler is not a timing-clean 125MHz architecture on
+GW1N-4B. The next replay direction should remove wide data movement from
+`stage_load` control entirely: predecode read schedule one cycle earlier, use a
+fixed registered BSRAM-return-to-packet pipeline, and let backpressure stop
+issuing new bank reads instead of shifting or rewriting a 128-bit row FIFO.

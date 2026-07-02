@@ -15,10 +15,13 @@ module la_row128_channel_stage64 (
     output reg  [3:0]   emit_ch,
     output reg  [63:0]  emit_data
 );
-    reg        pend_valid;
-    reg [5:0]  pend_chunk;
-    reg [3:0]  pend_ch;
-    reg [63:0] pend_data;
+    reg        first_valid;
+    reg        second_valid;
+    reg [5:0]  buf_chunk;
+    reg [3:0]  first_ch;
+    reg [3:0]  second_ch;
+    reg [63:0] first_data;
+    reg [63:0] second_data;
 
     wire       out_can_load = !emit_valid || emit_ready;
     wire [3:0] even_ch = {row_pair, 1'b0};
@@ -26,14 +29,17 @@ module la_row128_channel_stage64 (
     wire       want_even = active_mask[even_ch];
     wire       want_odd  = active_mask[odd_ch];
 
-    assign row_ready = !pend_valid && out_can_load;
+    assign row_ready = !first_valid && !second_valid;
 
     always @(posedge clk or posedge reset) begin
         if (reset) begin
-            pend_valid <= 1'b0;
-            pend_chunk <= 6'd0;
-            pend_ch <= 4'd0;
-            pend_data <= 64'd0;
+            first_valid <= 1'b0;
+            second_valid <= 1'b0;
+            buf_chunk <= 6'd0;
+            first_ch <= 4'd0;
+            second_ch <= 4'd0;
+            first_data <= 64'd0;
+            second_data <= 64'd0;
             emit_valid <= 1'b0;
             emit_chunk <= 6'd0;
             emit_ch <= 4'd0;
@@ -43,30 +49,30 @@ module la_row128_channel_stage64 (
                 emit_valid <= 1'b0;
             end
 
-            if (pend_valid && out_can_load) begin
-                emit_valid <= 1'b1;
-                emit_chunk <= pend_chunk;
-                emit_ch <= pend_ch;
-                emit_data <= pend_data;
-                pend_valid <= 1'b0;
-            end else if (row_valid && row_ready) begin
-                if (want_even) begin
+            if (out_can_load) begin
+                if (first_valid) begin
                     emit_valid <= 1'b1;
-                    emit_chunk <= row_chunk;
-                    emit_ch <= even_ch;
-                    emit_data <= row_data[63:0];
-                    if (want_odd) begin
-                        pend_valid <= 1'b1;
-                        pend_chunk <= row_chunk;
-                        pend_ch <= odd_ch;
-                        pend_data <= row_data[127:64];
-                    end
-                end else if (want_odd) begin
+                    emit_chunk <= buf_chunk;
+                    emit_ch <= first_ch;
+                    emit_data <= first_data;
+                    first_valid <= 1'b0;
+                end else if (second_valid) begin
                     emit_valid <= 1'b1;
-                    emit_chunk <= row_chunk;
-                    emit_ch <= odd_ch;
-                    emit_data <= row_data[127:64];
+                    emit_chunk <= buf_chunk;
+                    emit_ch <= second_ch;
+                    emit_data <= second_data;
+                    second_valid <= 1'b0;
                 end
+            end
+
+            if (row_valid && row_ready) begin
+                first_valid <= want_even;
+                second_valid <= want_odd;
+                buf_chunk <= row_chunk;
+                first_ch <= even_ch;
+                second_ch <= odd_ch;
+                first_data <= row_data[63:0];
+                second_data <= row_data[127:64];
             end
         end
     end
