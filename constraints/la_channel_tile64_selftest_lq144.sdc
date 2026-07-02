@@ -1,0 +1,5 @@
+create_clock -name osc_50m -period 20.000 [get_ports {osc_50m}]
+create_clock -name pll_fclk -period 2.000 [get_nets {pll_fclk}]
+create_clock -name par_clk_d -period 8.000 [get_nets {par_clk_d}]
+create_clock -name ram_clk -period 3.333 [get_nets {ram_clk}]
+set_clock_groups -asynchronous -group [get_clocks {par_clk_d}] -group [get_clocks {ram_clk}]

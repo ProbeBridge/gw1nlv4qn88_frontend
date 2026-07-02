@@ -639,18 +639,20 @@ Board-test data path:
   -> Gowin IDES8 + CLKDIV
   -> pclk 50 MHz
   -> sample-major/channel-major selection
-  -> 64-frame ping-pong raw buffer
-  -> RAW/RLE mix encoder
-  -> 8-bit strobed parallel output
+  -> 4-BSRAM 128-bit raw ping-pong bank
+  -> RAW16/MIX16 encoder
+  -> 16-bit strobed parallel output
 ```
 
 `test_mode=1` bypasses the IDES8 output with a pclk-domain 16-bit counter pattern. This verifies the ping-pong buffer, block encoder, packet framing, output strobe, and PC-side decode before depending on external LA input signal quality. `test_mode=0` selects the real IDES8 sample output.
 
-The board-test packet format is byte oriented:
+The board-test packet stream is still byte-decodable, but it is carried on a
+16-bit little-endian parallel output. The active packet types are the MIX16
+format used by `la_raw_rle_mix_encoder16`:
 
 ```text
 55 aa 4c
-type       00 RAW, 02 RLE
+type       03 RAW16, 04 MIX16, 7f OVERFLOW16
 seq_lo
 seq_hi
 frame_count
@@ -660,27 +662,42 @@ payload_len_hi
 payload
 ```
 
-The current RLE payload uses 3-byte records:
+MIX16 payload words are:
 
 ```text
-channel[3:0]
-run_len
-value
+encoded_channel_mask
+for each RLE channel:
+  record_count
+  run_units
+  value_word
+for each RAW channel and each 2-frame unit:
+  value_word
 ```
 
-For board-test stability, `test_mode=1` pauses capture between blocks while the encoder drains. This is intentional and does not prove continuous full-rate streaming. Continuous capture needs a faster encoder front end, record FIFO/staging, or a wider/faster transport.
+For board-test stability, `test_mode=1` pauses capture between blocks while the
+encoder drains. This is intentional and does not prove continuous full-rate
+streaming. The board-test target uses `ides_pclk=50MHz` and `enc_clk=50MHz`,
+so the 16-bit debug output is a 100MB/s validation stream for a PC logic
+analyzer, not the final 2Gbps transport proof.
 
 Current LQ144 PnR result at the 400 Msps nominal sample target:
 
 ```text
 IDES fclk: 200 MHz
 IDES pclk: 50 MHz
+enc_clk:   50 MHz
 Setup violations: 0
 Hold violations: 0
-ides_pclk Fmax: 61.553 MHz
-BSRAM: 8/10
+ides_pclk Fmax: 89.482 MHz
+enc_clk Fmax:   65.431 MHz
+Logic/Register: 2477/2639
+BSRAM: 4/10
 IOLOGIC: 16 IDES8
 ```
+
+Current simulation regenerates VCD/SR/DSL under
+`wave/la_capture_board_test_lq144` and decodes two MIX16 packets with no
+overflow.
 
 The 16 LA input pairs are placed on TLVDS-capable P/N pins, but the current Gowin DDR IP samples the P-side top-level pins directly with LVCMOS18 constraints. The N-side pins are retained as threshold/reference placeholders. True TLVDS input electrical validation remains a separate step.
 
@@ -1067,7 +1084,11 @@ Resource: Logic 1876/4608 (41%), Register 1805/3756 (49%), CLS 1665/2304 (73%), 
 
 This closes the validation-port timing target, but it does not yet prove indefinite continuous capture for every compressed stream below 2Gbps. Packet overhead, raw-bank read cycles, and descriptor scan cycles still reduce average drain rate. The next design validation item is a multi-block pressure simulation using low-entropy inputs sized near the 2Gbps output limit; if that fills the raw ring, the packet replay scheduler must be made more parallel before real IDES input bring-up.
 
-The old `la_capture_board_test_lq144` top is not yet updated for this output contract. It still drains the encoder with `out_clk=enc_clk`, which is too slow for a producer that can write one two-word packed entry per `enc_clk`. Its simulation now times out with an incomplete packet. Before using that top for board validation again, either provide an output clock at least twice `enc_clk` or add a configured single-word/low-rate encoder mode.
+The `la_capture_board_test_lq144` top has been revalidated as a lower-speed
+board bring-up target. In that design `ides_pclk=50MHz` and `enc_clk=50MHz`, so
+the 16-bit output is a 100MB/s PC-logic-analyzer stream. It now simulates and
+PnRs cleanly with MIX16 enabled, but it is not the 2Gbps validation-port proof;
+use `la_capture_1g4b_selftest_lq144` for the 125MHz/2Gbps downstream target.
 
 ## Encoder Replay Timing Margin
 
@@ -1815,3 +1836,75 @@ FIFO payload data, output FIFO level feedback, and tracker edge-count updates.
 This confirms that local retiming can improve the prototype, but the tile-hybrid
 generic encoder still needs a deeper architectural split before it can be used
 as the signed 1GS/s * 16ch path on GW1N-LV4.
+
+## Channel-Tile Raw Storage Direction
+
+The 2-BSRAM, 64-bit-wide, 300MHz raw-bank idea was implemented as a focused
+prototype to test whether a narrow high-frequency service clock could reduce
+BSRAM use while still storing 16 channels at 1GS/s. Functionally, the layout is
+good for encoder replay:
+
+```text
+8 pclk groups are accumulated per channel
+each channel produces one contiguous 64-bit row
+row address = {chunk_id, channel_id}
+encoder can replay one channel row as 8 consecutive bytes
+```
+
+The prototype passed simulation, including the added SDPX9B pipeline-read
+latency. The measured Gowin result, however, is not usable as a signed storage
+architecture:
+
+```text
+Target: GW1N-LV4LQ144C6/I5
+Raw RAM: 2 * SDPX9B, 64-bit wide
+ram_clk constraint: 300.030 MHz
+ram_clk actual Fmax after READ_MODE=1: 132.190 MHz
+Setup violated endpoints: 629
+```
+
+The key lesson is that BSRAM bandwidth alone is not enough. At 300MHz the local
+fabric around the RAM must also meet 3.33ns: snapshot slot selection, channel
+muxing, write pipe control, address/data staging, and readback bookkeeping all
+become timing-critical. Even after enabling the SDPX9B output pipeline register,
+the 300MHz domain is still dominated by these small but wide control/mux paths.
+
+Follow-up microtests clarified the boundary:
+
+```text
+2-BSRAM write-only microtest:
+  Logic/Register/BSRAM: 2 / 9 / 2
+  ram_clk constraint/actual: 300.030 / 304.620 MHz
+  setup/hold violations: 0 / 0
+  worst setup slack: +0.050 ns
+
+2-BSRAM read-register microtest:
+  Logic/Register/BSRAM: 3 / 17 / 2
+  ram_clk constraint/actual: 300.030 / 255.615 MHz
+  setup/hold violations: 6 / 0
+```
+
+This means the resource/congestion explanation is too weak by itself. A
+near-primitive write-only BSRAM path can close at 300MHz on GW1N-LV4LQ144C6/I5,
+but with only about 50ps setup margin. As soon as the path becomes useful enough
+to read into fabric registers and sequence addresses, the timing falls below
+300MHz. Therefore the problem is the 300MHz architectural service loop around
+the RAM, not the raw BSRAM bitcell capability and not overall LUT/FF capacity.
+
+The first signed storage direction should therefore prefer lower-frequency,
+wider banks:
+
+```text
+use 4 * SDPX9B as a 128-bit pclk-domain raw bank
+keep capture/statistics in the 125MHz pclk domain
+store channel-major or channel-pair rows without a 300MHz service clock
+run encoder/output on a separate clock only after the raw-bank boundary
+```
+
+This costs two more BSRAM than the 64-bit/300MHz branch, but it is much closer
+to the earlier RAW-only result that already closed timing with a 128-bit
+pclk-domain memory. The 2-BSRAM/300MHz branch should stay documented as a
+rejected prototype unless a later floorplanned primitive-level implementation
+shows a materially different result. Such a retry would need fixed BSRAM
+placement, minimal 300MHz control, registered read data, and a slower registered
+boundary to the encoder; it should not be treated as the default product path.

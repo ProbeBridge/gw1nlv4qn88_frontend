@@ -1,6 +1,8 @@
 `timescale 1ns/1ps
 
-module la_board_sdp36_dc (
+module la_board_sdp36_dc #(
+    parameter READ_MODE = 1'b0
+) (
     input  wire        wr_clk,
     input  wire        rd_clk,
     input  wire        reset,
@@ -13,6 +15,7 @@ module la_board_sdp36_dc (
 `ifdef SIM
     reg [35:0] mem [0:511];
     reg [35:0] rd_q;
+    reg [35:0] rd_pipe_q;
     integer i;
 
     always @(posedge wr_clk or posedge reset) begin
@@ -28,12 +31,14 @@ module la_board_sdp36_dc (
     always @(posedge rd_clk or posedge reset) begin
         if (reset) begin
             rd_q <= 36'd0;
+            rd_pipe_q <= 36'd0;
         end else begin
             rd_q <= mem[rd_addr];
+            rd_pipe_q <= rd_q;
         end
     end
 
-    assign rd_data = rd_q;
+    assign rd_data = READ_MODE ? rd_pipe_q : rd_q;
 `else
     SDPX9B ram (
         .DO(rd_data),
@@ -50,7 +55,7 @@ module la_board_sdp36_dc (
         .ADA({wr_addr, 5'b00000}),
         .ADB({rd_addr, 5'b00000})
     );
-    defparam ram.READ_MODE = 1'b0;
+    defparam ram.READ_MODE = READ_MODE;
     defparam ram.BIT_WIDTH_0 = 36;
     defparam ram.BIT_WIDTH_1 = 36;
     defparam ram.BLK_SEL_0 = 3'b000;

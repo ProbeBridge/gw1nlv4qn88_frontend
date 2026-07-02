@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1N-4" pn="GW1N-LV4LQ144C6/I5">gw1n4-011</Device>
+    <FileList>
+        <File path="src/rtl/gowin_rpll_50m_to_300m.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_board_sdp36_dc.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_board_raw_bank64_dc.v" type="file.verilog" enable="1"/>
+        <File path="src/rtl/la_bram300_writeonly_microtest_lq144.v" type="file.verilog" enable="1"/>
+        <File path="constraints/la_bram300_microtest_lq144.cst" type="file.cst" enable="1"/>
+        <File path="constraints/la_bram300_microtest_lq144.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

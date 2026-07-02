@@ -681,7 +681,32 @@ Resource: Logic 1876/4608 (41%), Register 1805/3756 (49%), CLS 1665/2304 (73%), 
 
 This is the first timing-clean implementation whose validation output port can run at 2Gbps. The remaining architectural caveat is average drain rate under continuous capture: the replay engine now has a 2-word/cycle emission datapath, but packet overhead and raw-bank read cycles still consume encoder cycles. The next verification step should add multi-block pressure tests for low-entropy patterns whose compressed stream is near 2Gbps, then tune the replay scheduler if the raw ring fills before output credit is exhausted.
 
-Board-test caveat: `la_capture_board_test_lq144` still connects the encoder output shifter at `out_clk=enc_clk`. That old top can no longer drain the new dual-word packed emitter at full rate, so `run_board_test_lq144_sim.ps1` currently times out with an incomplete packet (`payload_len=446 bytes`, only `412 bytes` captured). This is an output-clock/top-level mismatch, not a failure of the 1G selftest signoff path. The board-test top must either use an output clock at least 2x `enc_clk` or instantiate a single-word/low-rate encoder mode before it is used again for board validation.
+Board-test follow-up: the 20MHz LQ144 board-test top remains a lower-speed
+bring-up target, not a 2Gbps validation-port target. In this target both
+`ides_pclk` and `enc_clk` are 50MHz, so the 16-bit parallel output is a
+100MB/s debug stream. Current simulation now passes with the MIX16 encoder:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_board_test_lq144_sim.ps1
+PASS tb_la_capture_board_test_lq144 byte_count=1402 word_count=701 overflow=0
+PASS board stream packets=2 mix=2 first_seq=0 last_seq=1 first_counter=0x000a last_counter=0x0293
+```
+
+Current Gowin PnR for `la_capture_board_test_lq144` also closes:
+
+```text
+Target: GW1N-LV4LQ144C6/I5
+Bitstream generation: success
+Setup/Hold violated endpoints: 0 / 0
+ides_pclk constraint/actual: 50.000 / 89.482 MHz
+enc_clk constraint/actual: 50.000 / 65.431 MHz
+Resource: Logic 2477/4608 (54%), Register 2639/3756 (71%), BSRAM 4/10, IOLOGIC 32/100, I/O 56/120
+```
+
+This target is suitable for the immediate PC logic-analyzer board check at
+50MHz parallel output. It should not be used as proof that the final 2Gbps
+transport path drains every compressed stream; that proof remains with the
+1G selftest and the later CSI/PARLIO transport target.
 
 ## Encoder raw-tail replay pipeline
 
@@ -1753,4 +1778,127 @@ The pclk path should only do bounded, shallow work per group:
   - detect FIFO overflow and stop capture.
 
 Counter/event/VCD/Rice statistics should move to a staged pipeline or to a previous-window statistics controller. It can still support 2-4 parallel candidate statistics/encoders, but candidate selection must arm the next window/frame rather than feed a deep same-cycle decision path. The next PnR target should be a minimal always-armed BUS_COUNTER16 or BPD_FIXED2 path at 125 MHz before reconnecting multi-candidate adaptive selection.
+```
+
+## 2026-07-02 channel-tile64 2-BSRAM/300MHz raw-bank experiment
+
+Implemented a focused storage experiment for the proposed layout:
+
+```text
+capture pclk 125MHz
+  -> 128-bit sample-major group
+  -> 16x 8-bit channel-major bytes
+  -> accumulate 8 bytes per channel
+  -> write 16 channel rows, each row 64-bit, into a 2x SDPX9B 64-bit raw bank
+```
+
+Added `la_channel_tile64_bank64`, `la_board_raw_bank64_dc`, a 50MHz-to-300MHz rPLL wrapper, a LQ144 selftest top, Icarus simulation script, and a Gowin implementation target. The unit simulation passes:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_channel_tile64_bank64_sim.ps1
+PASS tb_la_channel_tile64_bank64 chunks=12 rows=192 crc=0000
+```
+
+The first PnR attempt used SDPX9B bypass read mode (`READ_MODE=0`). It generated a bitstream but did not close timing:
+
+```text
+Logic:    810/4608 (18%)
+Register: 959/3756 (26%)
+BSRAM:    2/10
+CLKDIV:   1/6
+rPLL:     2/2
+Setup/Hold violated endpoints: 469 / 0
+par_clk_d constraint/actual: 125.000 / 100.797 MHz
+ram_clk constraint/actual: 300.030 / 121.766 MHz
+```
+
+The worst `ram_clk` paths were from SDPX9B `DO` to fabric registers. UG285 states that SDPB/SDPX9B supports bypass and pipeline read modes, with the output pipeline register controlled by `READ_MODE`; DS100 lists the GW1N-4 C6/I5 bypass clock-to-output path as about 3.460 ns and the output-register clock-to-output path as about 0.827 ns. Therefore the local dual-clock RAM wrapper was parameterized and this experiment was rerun with `READ_MODE=1`, adding one read-latency cycle and one metadata pipeline stage.
+
+Simulation still passes after enabling pipeline read, but PnR remains far from 300MHz:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_channel_tile64_selftest_lq144.ps1
+Bitstream generation: success
+
+Logic:    810/4608 (18%)
+Register: 969/3756 (26%)
+BSRAM:    2/10
+CLKDIV:   1/6
+rPLL:     2/2
+
+Setup/Hold violated endpoints: 629 / 0
+par_clk_d constraint/actual: 125.000 / 100.394 MHz
+ram_clk constraint/actual: 300.030 / 132.190 MHz
+Worst ram_clk setup slack: about -4.232 ns
+```
+
+The pipeline-read change removed the pure BSRAM-output bottleneck, but the remaining failing paths are still inside the 300MHz RAM service domain: snapshot-slot selection, 4-lane staged muxing into `wr_pipe_word*`, `wr_pipe_addr` to `ram_wr_data`, and chunk/readback control. This confirms that the 2-BSRAM/64-bit/300MHz approach has good theoretical bandwidth but is not a practical timing-closure direction on this small GW1N-LV4 design in the current architecture. It also consumes both PLLs in the selftest target, leaving no PLL margin for later MIPI/CSI or other clocks.
+
+Recommended next storage step:
+
+```text
+Move back to a lower-frequency wide-bank structure:
+  - keep pclk-domain capture at 125MHz,
+  - use four SDPX9B blocks as one 128-bit raw bank,
+  - write channel-major rows in wider groups instead of servicing a narrow 64-bit bank at 300MHz,
+  - keep encoder/output clocking separate, but do not depend on a 300MHz raw-bank service clock for the first signed architecture.
+
+The 2-BSRAM/300MHz branch should remain as a measured rejected prototype unless a later floorplanned primitive-level implementation proves otherwise.
+```
+
+## 2026-07-02 BSRAM 300MHz microtest follow-up
+
+The 300MHz raw-bank result was decomposed into smaller tests to check whether
+the failure was caused by resource pressure, routing congestion, the BSRAM
+primitive itself, or the surrounding RAM-service logic.
+
+First, a read-register microtest kept only two SDPX9B blocks, simple LFSR-style
+read/write addresses, and one fabric register that samples the 64-bit RAM read
+data. Icarus syntax checking passed, but Gowin PnR did not close timing:
+
+```text
+Target: GW1N-LV4LQ144C6/I5
+Resource: Logic 3/4608, Register 17/3756, BSRAM 2/10, rPLL 1/2
+ram_clk constraint/actual: 300.030 / 255.615 MHz
+Setup/Hold violated endpoints: 6 / 0
+Worst setup examples:
+  wr_addr_0_s0 -> rd_addr_0_s0: about -0.579 ns
+  rd_addr_7_s0 -> rd_addr_8_s0: about -0.429 ns
+  raw_bank/ram0/ram/DO[18] -> rd_hold_18_s0: about -0.012 ns
+```
+
+This test is intentionally tiny, so the result supports the user's concern:
+the blocker is not LUT/FF capacity. Even a stripped 300MHz path has very little
+margin once a real read-data fabric register and address sequencing are present.
+
+Then a write-only microtest was reduced further: read address is constant, two
+SDPX9B blocks are preserved, and the design only drives write address/data into
+the 64-bit bank while exporting a small status vector. This version does close:
+
+```text
+Target: GW1N-LV4LQ144C6/I5
+Resource: Logic 2/4608, Register 9/3756, BSRAM 2/10, rPLL 1/2
+ram_clk constraint/actual: 300.030 / 304.620 MHz
+Setup/Hold violated endpoints: 0 / 0
+Worst setup slack: +0.050 ns
+Worst hold slack: +0.791 ns
+```
+
+Conclusion:
+
+```text
+The Gowin BSRAM 380MHz headline is not the same thing as a signed product
+datapath. A near-primitive write-only path can close at 300MHz on this part, but
+with only about 50ps worst setup slack. The moment a useful read path, address
+sequence, channel mux, slot control, or encoder replay boundary is added, the
+available margin disappears.
+```
+
+The practical recommendation is unchanged:
+
+```text
+Do not make the first product architecture depend on a 2-BSRAM 64-bit raw bank
+serviced at 300MHz. Keep the 4-BSRAM 128-bit pclk-domain raw bank as the
+signoff-oriented direction, and treat any later 2-BSRAM/300MHz retry as a
+floorplanned primitive-level experiment rather than the main product path.
 ```
