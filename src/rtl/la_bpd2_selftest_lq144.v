@@ -41,6 +41,7 @@ module la_bpd2_selftest_lq144 #(
     reg end_frame;
     reg in_valid;
     reg [127:0] channel_major;
+    reg [127:0] rice_prev_channel_major;
 
     wire enc_valid;
     wire [15:0] enc_data;
@@ -54,6 +55,7 @@ module la_bpd2_selftest_lq144 #(
     wire [15:0] enc_est_fixed2_groups;
     wire [15:0] enc_est_event_groups;
     wire [15:0] enc_est_aux_groups;
+    wire [15:0] enc_est_external_groups;
     wire estimator_decision_valid;
     wire estimator_selected_valid;
     wire [1:0] estimator_selected_id;
@@ -63,6 +65,15 @@ module la_bpd2_selftest_lq144 #(
     wire [3:0] estimator_candidate_valid;
     wire [3:0] estimator_candidate_realtime_ok;
     wire use_counter_mode = test_mode;
+    wire rice_candidate_valid;
+    wire rice_candidate_realtime_ok;
+    wire [15:0] rice_candidate_cost;
+    wire [31:0] rice_candidate_meta;
+    wire [15:0] rice_event_mask;
+    wire [4:0] rice_event_count;
+    wire [7:0] rice_gap_bits;
+    wire rice_candidate_enable = in_valid && enc_frame_active && !enc_overflow;
+    wire [7:0] estimator_credit_words = 8'd0;
 
     assign reset = ~reset_n | ~pll_lock;
     assign status_lock = pll_lock;
@@ -98,6 +109,24 @@ module la_bpd2_selftest_lq144 #(
         end
     endfunction
 
+    la_rice_gap_candidate16 #(
+        .RICE_K(1),
+        .REALTIME_WORD_BUDGET(1)
+    ) rice_gap_candidate (
+        .enable(rice_candidate_enable),
+        .realtime_credit_words(estimator_credit_words),
+        .active_mask(16'hffff),
+        .prev_channel_major(rice_prev_channel_major),
+        .channel_major(channel_major),
+        .candidate_valid(rice_candidate_valid),
+        .candidate_realtime_ok(rice_candidate_realtime_ok),
+        .candidate_cost(rice_candidate_cost),
+        .candidate_meta(rice_candidate_meta),
+        .event_mask(rice_event_mask),
+        .event_count(rice_event_count),
+        .rice_gap_bits(rice_gap_bits)
+    );
+
     la_bpd2_adaptive_encoder16 #(
         .OUT_FIFO_ADDR_BITS(4)
     ) encoder (
@@ -114,11 +143,11 @@ module la_bpd2_selftest_lq144 #(
         .raw_escape_enable(1'b1),
         .fixed_mask(16'h0003),
         .frame_groups(FRAME_GROUPS[15:0]),
-        .realtime_credit_words(8'd0),
-        .external_valid(1'b0),
-        .external_realtime_ok(1'b0),
-        .external_cost(16'd0),
-        .external_meta(32'd0),
+        .realtime_credit_words(estimator_credit_words),
+        .external_valid(rice_candidate_valid),
+        .external_realtime_ok(rice_candidate_realtime_ok),
+        .external_cost(rice_candidate_cost),
+        .external_meta(rice_candidate_meta),
         .out_ready(1'b1),
         .out_valid(enc_valid),
         .out_data(enc_data),
@@ -135,7 +164,7 @@ module la_bpd2_selftest_lq144 #(
         .est_fixed2_groups(enc_est_fixed2_groups),
         .est_event_groups(enc_est_event_groups),
         .est_aux_groups(enc_est_aux_groups),
-        .est_external_groups(),
+        .est_external_groups(enc_est_external_groups),
         .output_fifo_level(enc_fifo_level),
         .estimator_decision_valid(estimator_decision_valid),
         .estimator_selected_valid(estimator_selected_valid),
@@ -161,6 +190,7 @@ module la_bpd2_selftest_lq144 #(
             end_frame <= 1'b0;
             in_valid <= 1'b0;
             channel_major <= 128'd0;
+            rice_prev_channel_major <= 128'd0;
             status_input_xor <= 1'b0;
         end else begin
             start_frame <= 1'b0;
@@ -170,7 +200,8 @@ module la_bpd2_selftest_lq144 #(
             status_input_xor <= test_mode ^ frame_seq[0] ^ enc_frame_active ^ enc_frame_done ^
                                 enc_fifo_level[0] ^ enc_final_mode[0] ^
                                 (^enc_est_fixed2_groups) ^ (^enc_est_event_groups) ^
-                                (^enc_est_aux_groups) ^ estimator_decision_valid ^
+                                (^enc_est_aux_groups) ^ (^enc_est_external_groups) ^
+                                estimator_decision_valid ^
                                 estimator_selected_valid ^ (^estimator_selected_id) ^
                                 (^estimator_selected_mode) ^ (^estimator_selected_cost) ^
                                 estimator_overflow_required ^ (^estimator_candidate_valid) ^
@@ -188,6 +219,7 @@ module la_bpd2_selftest_lq144 #(
                     if (!enc_overflow) begin
                         start_frame <= 1'b1;
                         group_count <= 10'd0;
+                        rice_prev_channel_major <= 128'd0;
                         ch0_byte <= frame_seq[7:0];
                         ch1_byte <= frame_seq[7:0];
                         sample_value <= frame_seq;
@@ -240,6 +272,10 @@ module la_bpd2_selftest_lq144 #(
 
                 default: state <= S_WARMUP;
             endcase
+
+            if (rice_candidate_enable) begin
+                rice_prev_channel_major <= channel_major;
+            end
         end
     end
 

@@ -2212,3 +2212,77 @@ Added docs/product_design_spec.md to freeze the product target: 1 GS/s * 16 chan
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Started product validation item 2 after closing replay/packet timing. Existing candidate-selection baseline is clean: scripts/run_codec_candidate_selector_sim.ps1 PASS and scripts/run_bpd2_candidate_estimator16_sim.ps1 PASS. Current la_bpd2_candidate_estimator16 already evaluates fixed2, event/RLE-style, event_vcd, counter16, raw_escape, and one external candidate slot through la_codec_candidate_selector. This is enough to plug in a Rice/gap statistic as an external candidate for the next step, but the product spec ultimately wants RAW, RLE, VCD/event, Rice/gap, and BPD/delta families visible at the microblock selection layer. Next implementation step: either add a Rice/gap external estimator first, or parameterize la_codec_candidate_selector select_id width so a 5+ candidate microblock estimator can select all families directly.
+
+## Rice/gap external candidate timing result
+
+- Time: 2026-07-02 22:11:11
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented the first Rice/gap cost estimator as an external candidate for the existing BPD2 candidate-estimator slot.
+
+Changed files:
+
+```text
+src/rtl/la_rice_gap_candidate16.v
+sim/tb_la_rice_gap_candidate16.v
+scripts/run_rice_gap_candidate16_sim.ps1
+src/rtl/la_bpd2_selftest_lq144.v
+fpga_la_bpd2_selftest_lq144.gprj
+```
+
+`la_rice_gap_candidate16` computes a 16-channel event mask from current/previous channel-major bytes, counts changed channels, estimates Rice-coded gap bits with `RICE_K=1`, and reports cost in 16-bit output words. Its metadata is `{mode, count, rice_k, rice_gap_bits[5:0], event_mask}` with mode `4'h6`. The BPD2 LQ144 selftest now wires this candidate into the adaptive encoder external candidate port so Gowin cannot validate only the old internal fixed/event/counter candidates.
+
+Functional verification:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_rice_gap_candidate16_sim.ps1
+  PASS rice_dense_eight_beats_raw_escape
+  PASS rice_sparse_three_external
+  PASS rice_not_realtime_overflows
+  PASS rice_tie_loses_to_event_vcd
+  PASS tb_la_rice_gap_candidate16
+
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_adaptive_encoder16_sim.ps1
+  PASS all existing adaptive fixed2/counter/overflow cases
+  PASS adaptive_counter16_words.csv checker
+
+Icarus top elaboration:
+  la_bpd2_selftest_lq144 PASS with the Rice/gap source included
+```
+
+Gowin PnR was then run as required:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_bpd2_selftest_lq144.ps1
+```
+
+The first Rice/gap implementation inferred a latch and had an implicit truncation warning; that RTL was fixed before accepting results. The final synthesis log has no Rice/gap latch or truncation warning. The only remaining warnings are the existing rPLL `DEVICE=GW1N-4B` parameter warnings from `gowin_rpll_50m_to_500m.v`.
+
+Final PnR result on `GW1N-LV4LQ144C6/I5`:
+
+```text
+par_clk_d constraint:       125.000 MHz / 8.000 ns
+par_clk_d actual Fmax:        9.737 MHz
+setup violated endpoints:     1619
+hold violated endpoints:      0
+setup TNS:                -10212.513 ns
+worst setup slack:           -94.698 ns
+worst logic level:             56
+
+Resource:
+  Logic:    2855/4608, 62%  (1869 LUT, 986 ALU)
+  Register: 1203/3756, 33%  (0 latch, 1185 logic FF, 18 I/O FF)
+  CLS:      1840/2304, 80%
+  I/O Port:   24/120, 20%
+  BSRAM:       0
+```
+
+The worst path is now product-relevant, not a debug-status artifact:
+
+```text
+From: channel_major_22_s0
+To:   encoder/estimator/candidate_realtime_ok_r_3_s1
+Path: channel_major -> rice_gap_candidate -> external_realtime_ok -> estimator candidate_realtime_ok register
+```
+
+Conclusion: the same-cycle Rice/gap candidate is functionally correct but absolutely not a timing-closed product path. It makes the already-problematic adaptive/statistics fabric much worse than the previous BPD2 adaptive selftest. More same-cycle codec candidates should not be added to this estimator boundary. The next implementation step must split statistics from the 125MHz real-time emit path: run Rice/VCD/BPD/raw cost statistics in a staged or previous-window pipeline, register each candidate result, and use the selected result to arm the next microblock/frame segment encoder. The 125MHz hot path should only run an already-armed bounded emitter plus output FIFO full -> stop/drain/error-frame handling.
