@@ -34,6 +34,7 @@ module tb_la_bank128_replay_stage64;
     integer cycle_count;
     integer chunk_i;
     integer ch_i;
+    integer guard;
 
     always #4 clk = ~clk;
 
@@ -185,7 +186,12 @@ module tb_la_bank128_replay_stage64;
         end
 
         capture_enable = 1'b0;
-        repeat (420) @(posedge clk);
+        guard = 0;
+        while ((got_count != 12 * exp_count) && (guard < 2000)) begin
+            @(posedge clk);
+            guard = guard + 1;
+        end
+        repeat (20) @(posedge clk);
 
         if (capture_overflow) begin
             $display("FAIL unexpected capture_overflow");

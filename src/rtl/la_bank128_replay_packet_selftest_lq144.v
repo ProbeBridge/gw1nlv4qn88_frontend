@@ -26,7 +26,8 @@ module la_bank128_replay_packet_selftest_lq144 (
     wire [127:0] channel_major;
     reg [6:0] capture_frames;
     reg capture_done;
-    wire capture_enable = test_mode && !capture_done;
+    reg capture_enable_q;
+    wire capture_enable = capture_enable_q;
 
     wire bank_rd_ready;
     wire bank_rd_issued;
@@ -151,6 +152,7 @@ module la_bank128_replay_packet_selftest_lq144 (
             sample_base <= 16'd0;
             capture_frames <= 7'd0;
             capture_done <= 1'b0;
+            capture_enable_q <= 1'b0;
             packet_started <= 1'b0;
             packet_start <= 1'b0;
             par_d <= 16'd0;
@@ -158,6 +160,7 @@ module la_bank128_replay_packet_selftest_lq144 (
             status_input_xor <= 1'b0;
         end else begin
             packet_start <= 1'b0;
+            capture_enable_q <= test_mode && !capture_done;
 
             if (capture_enable) begin
                 sample_base <= sample_base + 16'd8;
@@ -174,8 +177,9 @@ module la_bank128_replay_packet_selftest_lq144 (
 
             par_valid <= packet_out_valid;
             par_d <= packet_out_data;
-            status_input_xor <= ^channel_major ^ packet_busy ^ unit_ready ^
-                                ^row_fifo_level ^ ^outstanding_level ^ ^rd_crc;
+            status_input_xor <= status_input_xor ^ packet_out_valid ^
+                                capture_overflow ^ row_fifo_overflow ^
+                                protocol_error;
         end
     end
 endmodule

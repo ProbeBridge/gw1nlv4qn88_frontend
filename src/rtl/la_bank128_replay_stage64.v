@@ -22,36 +22,36 @@ module la_bank128_replay_stage64 (
     output wire [2:0]   row_fifo_level,
     output wire [2:0]   outstanding_level
 );
-    localparam [2:0] ROW_FIFO_DEPTH = 3'd4;
+    reg        request_pending;
+    reg [15:0] request_mask;
+    reg [15:0] issue_mask_hold;
+    reg [1:0]  issue_wait;
 
-    reg [5:0]   row_chunk_mem [0:3];
-    reg [2:0]   row_pair_mem [0:3];
-    reg [127:0] row_data_mem [0:3];
-    reg [15:0]  row_mask_mem [0:3];
-    reg [2:0]   row_count;
+    reg        return_valid;
+    reg [5:0]  return_chunk;
+    reg [2:0]  return_pair;
+    reg [127:0] return_data;
+    reg [15:0] return_mask;
 
-    reg [15:0] mask_mem [0:3];
-    reg [1:0]  mask_wr_ptr;
-    reg [1:0]  mask_rd_ptr;
-    reg [2:0]  outstanding_count;
     reg        stage_row_valid;
     reg [5:0]  stage_row_chunk;
     reg [2:0]  stage_row_pair;
     reg [127:0] stage_row_data;
     reg [15:0] stage_row_mask;
-    reg        stage_busy_q;
+    reg        stage_ready_q;
 
     wire stage_row_ready;
     wire stage_accept = stage_row_valid && stage_row_ready;
-    wire stage_load = (!stage_row_valid || stage_accept) && (row_count != 3'd0);
-    wire row_pop = stage_load;
-    wire row_push_space = (row_count != ROW_FIFO_DEPTH) || row_pop;
-    wire row_push = bank_rd_valid && row_push_space;
-    wire [2:0] row_insert_index = row_count - {2'd0, row_pop};
-    wire [4:0] slots_used = {2'd0, row_count} + {2'd0, outstanding_count} +
-                             {4'd0, stage_row_valid} + {4'd0, stage_busy_q};
-    assign row_fifo_level = row_count;
-    assign outstanding_level = outstanding_count;
+    wire stage_can_load = !stage_row_valid && stage_ready_q;
+    wire load_return_to_stage = return_valid && stage_can_load;
+    wire load_bank_to_stage = bank_rd_valid && !return_valid && stage_can_load;
+
+    wire issue_busy = bank_rd_ready || (issue_wait != 2'd0);
+    wire can_pulse_ready = !row_fifo_overflow && !request_pending &&
+                           !return_valid && !issue_busy;
+
+    assign row_fifo_level = {2'd0, return_valid};
+    assign outstanding_level = {2'd0, request_pending};
 
     la_row128_channel_stage64 stage (
         .clk(clk),
@@ -71,106 +71,81 @@ module la_bank128_replay_stage64 (
 
     always @(posedge clk or posedge reset) begin
         if (reset) begin
-            row_count <= 3'd0;
-            mask_wr_ptr <= 2'd0;
-            mask_rd_ptr <= 2'd0;
-            outstanding_count <= 3'd0;
-            row_fifo_overflow <= 1'b0;
+            request_pending <= 1'b0;
+            request_mask <= 16'd0;
+            issue_mask_hold <= 16'd0;
+            issue_wait <= 2'd0;
             bank_rd_ready <= 1'b0;
+            return_valid <= 1'b0;
+            return_chunk <= 6'd0;
+            return_pair <= 3'd0;
+            return_data <= 128'd0;
+            return_mask <= 16'd0;
             stage_row_valid <= 1'b0;
             stage_row_chunk <= 6'd0;
             stage_row_pair <= 3'd0;
             stage_row_data <= 128'd0;
             stage_row_mask <= 16'd0;
-            stage_busy_q <= 1'b0;
+            stage_ready_q <= 1'b0;
+            row_fifo_overflow <= 1'b0;
         end else begin
-            stage_busy_q <= !stage_row_ready;
-            bank_rd_ready <= !row_fifo_overflow && (slots_used < 5'd3);
+            stage_ready_q <= stage_row_ready;
 
-            if (stage_load) begin
+            if (bank_rd_ready) begin
+                bank_rd_ready <= 1'b0;
+                issue_wait <= 2'd2;
+            end else if (bank_rd_issued) begin
+                issue_wait <= 2'd0;
+            end else if (issue_wait != 2'd0) begin
+                issue_wait <= issue_wait - 2'd1;
+            end else if (can_pulse_ready) begin
+                bank_rd_ready <= 1'b1;
+                issue_mask_hold <= active_mask;
+            end
+
+            if (bank_rd_issued) begin
+                if (request_pending) begin
+                    row_fifo_overflow <= 1'b1;
+                end
+                request_pending <= 1'b1;
+                request_mask <= issue_mask_hold;
+            end
+
+            if (bank_rd_valid) begin
+                if (!request_pending) begin
+                    row_fifo_overflow <= 1'b1;
+                end
+                request_pending <= 1'b0;
+            end
+
+            if (load_return_to_stage) begin
                 stage_row_valid <= 1'b1;
-                stage_row_chunk <= row_chunk_mem[0];
-                stage_row_pair <= row_pair_mem[0];
-                stage_row_data <= row_data_mem[0];
-                stage_row_mask <= row_mask_mem[0];
+                stage_row_chunk <= return_chunk;
+                stage_row_pair <= return_pair;
+                stage_row_data <= return_data;
+                stage_row_mask <= return_mask;
+                return_valid <= 1'b0;
+            end else if (load_bank_to_stage) begin
+                stage_row_valid <= 1'b1;
+                stage_row_chunk <= bank_rd_chunk;
+                stage_row_pair <= bank_rd_pair;
+                stage_row_data <= bank_rd_data;
+                stage_row_mask <= request_mask;
             end else if (stage_accept) begin
                 stage_row_valid <= 1'b0;
             end
 
-            if (bank_rd_issued) begin
-                mask_mem[mask_wr_ptr] <= active_mask;
-                mask_wr_ptr <= mask_wr_ptr + 2'd1;
-            end
-
-            if (bank_rd_valid) begin
-                mask_rd_ptr <= mask_rd_ptr + 2'd1;
-            end
-
-            case ({bank_rd_issued, bank_rd_valid})
-                2'b10: outstanding_count <= outstanding_count + 3'd1;
-                2'b01: begin
-                    if (outstanding_count != 3'd0) begin
-                        outstanding_count <= outstanding_count - 3'd1;
-                    end else begin
-                        row_fifo_overflow <= 1'b1;
-                    end
+            if (bank_rd_valid && !load_bank_to_stage) begin
+                if (return_valid && !load_return_to_stage) begin
+                    row_fifo_overflow <= 1'b1;
+                end else begin
+                    return_valid <= 1'b1;
+                    return_chunk <= bank_rd_chunk;
+                    return_pair <= bank_rd_pair;
+                    return_data <= bank_rd_data;
+                    return_mask <= request_mask;
                 end
-                default: outstanding_count <= outstanding_count;
-            endcase
-
-            if (bank_rd_valid && !row_push_space) begin
-                row_fifo_overflow <= 1'b1;
             end
-
-            if (row_pop) begin
-                row_chunk_mem[0] <= row_chunk_mem[1];
-                row_chunk_mem[1] <= row_chunk_mem[2];
-                row_chunk_mem[2] <= row_chunk_mem[3];
-                row_pair_mem[0] <= row_pair_mem[1];
-                row_pair_mem[1] <= row_pair_mem[2];
-                row_pair_mem[2] <= row_pair_mem[3];
-                row_data_mem[0] <= row_data_mem[1];
-                row_data_mem[1] <= row_data_mem[2];
-                row_data_mem[2] <= row_data_mem[3];
-                row_mask_mem[0] <= row_mask_mem[1];
-                row_mask_mem[1] <= row_mask_mem[2];
-                row_mask_mem[2] <= row_mask_mem[3];
-            end
-
-            if (row_push) begin
-                case (row_insert_index)
-                    3'd0: begin
-                        row_chunk_mem[0] <= bank_rd_chunk;
-                        row_pair_mem[0] <= bank_rd_pair;
-                        row_data_mem[0] <= bank_rd_data;
-                        row_mask_mem[0] <= mask_mem[mask_rd_ptr];
-                    end
-                    3'd1: begin
-                        row_chunk_mem[1] <= bank_rd_chunk;
-                        row_pair_mem[1] <= bank_rd_pair;
-                        row_data_mem[1] <= bank_rd_data;
-                        row_mask_mem[1] <= mask_mem[mask_rd_ptr];
-                    end
-                    3'd2: begin
-                        row_chunk_mem[2] <= bank_rd_chunk;
-                        row_pair_mem[2] <= bank_rd_pair;
-                        row_data_mem[2] <= bank_rd_data;
-                        row_mask_mem[2] <= mask_mem[mask_rd_ptr];
-                    end
-                    default: begin
-                        row_chunk_mem[3] <= bank_rd_chunk;
-                        row_pair_mem[3] <= bank_rd_pair;
-                        row_data_mem[3] <= bank_rd_data;
-                        row_mask_mem[3] <= mask_mem[mask_rd_ptr];
-                    end
-                endcase
-            end
-
-            case ({row_push, row_pop})
-                2'b10: row_count <= row_count + 3'd1;
-                2'b01: row_count <= row_count - 3'd1;
-                default: row_count <= row_count;
-            endcase
         end
     end
 endmodule

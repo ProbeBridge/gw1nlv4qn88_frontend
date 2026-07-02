@@ -2198,3 +2198,17 @@ under one control cone. The next revision should avoid a row FIFO on the hot
 path: issue reads only when the downstream stage can accept a fixed-latency
 return, register the BSRAM return once, and let packet backpressure stop future
 read issues instead of shifting wide row registers.
+
+## Bank128 replay packet timing closure
+
+- Time: 2026-07-02 21:52:51
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added docs/product_design_spec.md to freeze the product target: 1 GS/s * 16 channels remains fixed, compression selection is per microblock/frame segment, the internal encoder/output path should be 64-bit or wider, output FIFO full is an error/stop/drain/error-frame condition, and GW1N-8LQ144 is allowed only if the GW1N-4 implementation cannot fit or close timing. Reworked the bank128 replay/packet timing prototype. la_bank128_replay_stage64 now uses a single outstanding bank read and a single 128-bit return slot instead of the previous 4-deep 128-bit shift FIFO. Stage row loading is paced by a registered stage-ready observation, so row_ready from la_row128_channel_stage64 no longer controls a same-cycle 128-bit row replacement. la_cm64_packet16 was rewritten as a one-hot header/load/data packetizer using 80-bit header and 64-bit payload shift registers; unit_ready is registered. la_channel_tile64_bank128 now accumulates channel-pair rows with 8-bit shifts instead of a cap_phase byte-lane mux, and the writer-free decision used for tile loading is registered one cycle ahead. The LQ144 selftest top registers capture_enable and removes the wide debug XOR from status_input_xor. Updated tb_la_bank128_replay_stage64 to wait for drain completion with a guard instead of using a fixed 420-cycle wait. Verification: scripts/run_channel_tile64_bank128_sim.ps1 PASS, scripts/run_bank128_replay_stage64_sim.ps1 PASS emitted=108, scripts/run_bank128_replay_packet16_sim.ps1 PASS words=293. Gowin PnR command scripts/run_gowin_la_bank128_replay_packet_selftest_lq144.ps1 completed after one transient license retry. Final timing for fpga_la_bank128_replay_packet_selftest_lq144 on GW1N-LV4LQ144C6/I5: setup violated endpoints 0, hold violated endpoints 0, par_clk_d constraint 125.000 MHz, actual Fmax 126.769 MHz, worst setup slack +0.112 ns. Resource: Logic 676/4608 (15%), Register 1235/3756 (33%), I/O Port 24/120 (20%), BSRAM 4/10 (40%). Note: the current timing-clean replay/packet16 path is intentionally conservative and validates the 16-bit packet sink timing; product-level 64-bit-or-wider output FIFO and parallel estimator framework remain the next validation items.
+
+## Candidate estimator baseline before Rice/gap expansion
+
+- Time: 2026-07-02 21:54:10
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Started product validation item 2 after closing replay/packet timing. Existing candidate-selection baseline is clean: scripts/run_codec_candidate_selector_sim.ps1 PASS and scripts/run_bpd2_candidate_estimator16_sim.ps1 PASS. Current la_bpd2_candidate_estimator16 already evaluates fixed2, event/RLE-style, event_vcd, counter16, raw_escape, and one external candidate slot through la_codec_candidate_selector. This is enough to plug in a Rice/gap statistic as an external candidate for the next step, but the product spec ultimately wants RAW, RLE, VCD/event, Rice/gap, and BPD/delta families visible at the microblock selection layer. Next implementation step: either add a Rice/gap external estimator first, or parameterize la_codec_candidate_selector select_id width so a 5+ candidate microblock estimator can select all families directly.

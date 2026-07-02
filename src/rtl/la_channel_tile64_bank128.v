@@ -21,6 +21,7 @@ module la_channel_tile64_bank128 (
     reg [2:0] cap_phase;
     reg [5:0] cap_chunk;
     reg       wr_busy;
+    reg       writer_free_q;
     reg [2:0] wr_count;
     reg [5:0] wr_chunk;
     reg       wr_commit_pending;
@@ -46,7 +47,7 @@ module la_channel_tile64_bank128 (
     reg [127:0] pair_next;
     reg [7:0] low_byte;
     reg [7:0] high_byte;
-    wire writer_free = !wr_busy || (wr_busy && (wr_count == 3'd7));
+    wire writer_free_next = !wr_busy || (wr_count == 3'd6) || (wr_count == 3'd7);
 
     la_board_raw_bank128_dc #(
         .READ_MODE(1'b1)
@@ -67,6 +68,7 @@ module la_channel_tile64_bank128 (
             cap_chunk <= 6'd0;
             capture_overflow <= 1'b0;
             wr_busy <= 1'b0;
+            writer_free_q <= 1'b1;
             wr_count <= 3'd0;
             wr_chunk <= 6'd0;
             wr_commit_pending <= 1'b0;
@@ -98,6 +100,7 @@ module la_channel_tile64_bank128 (
             end
         end else begin
             ram_wr_en <= 1'b0;
+            writer_free_q <= writer_free_next;
 
             if (wr_commit_pending) begin
                 committed_chunks <= committed_chunks + 8'd1;
@@ -125,48 +128,16 @@ module la_channel_tile64_bank128 (
                     low_byte = channel_major[(i * 16) +: 8];
                     high_byte = channel_major[(i * 16 + 8) +: 8];
                     pair_next = active_pair[i];
-                    case (cap_phase)
-                        3'd0: begin
-                            pair_next[7:0] = low_byte;
-                            pair_next[71:64] = high_byte;
-                        end
-                        3'd1: begin
-                            pair_next[15:8] = low_byte;
-                            pair_next[79:72] = high_byte;
-                        end
-                        3'd2: begin
-                            pair_next[23:16] = low_byte;
-                            pair_next[87:80] = high_byte;
-                        end
-                        3'd3: begin
-                            pair_next[31:24] = low_byte;
-                            pair_next[95:88] = high_byte;
-                        end
-                        3'd4: begin
-                            pair_next[39:32] = low_byte;
-                            pair_next[103:96] = high_byte;
-                        end
-                        3'd5: begin
-                            pair_next[47:40] = low_byte;
-                            pair_next[111:104] = high_byte;
-                        end
-                        3'd6: begin
-                            pair_next[55:48] = low_byte;
-                            pair_next[119:112] = high_byte;
-                        end
-                        default: begin
-                            pair_next[63:56] = low_byte;
-                            pair_next[127:120] = high_byte;
-                        end
-                    endcase
+                    pair_next[63:0] = {low_byte, active_pair[i][63:8]};
+                    pair_next[127:64] = {high_byte, active_pair[i][127:72]};
                     active_pair[i] <= pair_next;
-                    if ((cap_phase == 3'd7) && writer_free) begin
+                    if ((cap_phase == 3'd7) && writer_free_q) begin
                         wr_queue[i] <= pair_next;
                     end
                 end
 
                 if (cap_phase == 3'd7) begin
-                    if (writer_free) begin
+                    if (writer_free_q) begin
                         wr_busy <= 1'b1;
                         wr_count <= 3'd0;
                         wr_chunk <= cap_chunk;
