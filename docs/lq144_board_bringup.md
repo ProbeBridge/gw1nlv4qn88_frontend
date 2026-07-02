@@ -177,3 +177,96 @@ Only after `test_mode=1` passes on hardware:
 Do not use this 50 MHz board-test image as proof of the final 2 Gbps transport
 path. It validates the current counter/IDES-bypass to encoder to 16-bit debug
 output chain.
+
+## 1G Selftest Encoder FIFO Dump
+
+Use this target when the available external logic analyzer has only 16 channels.
+It keeps the internal 1GS/s-equivalent counter path and encoder, then dumps the
+encoder output FIFO through a low-speed 8-bit source-synchronous debug port.
+This is not the final high-bandwidth transport. It is for confirming:
+
+```text
+counter source -> channel-major path -> IIR filter -> RAW/MIX encoder -> output FIFO -> 8-bit debug dump
+```
+
+Build:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_capture_1g4b_parlio_fifo_lq144.ps1
+```
+
+Program this file with Gowin Programmer:
+
+```text
+impl\pnr\fpga_la_capture_1g4b_parlio_fifo_lq144.fs
+```
+
+Latest timing result:
+
+```text
+target:       GW1N-LV4LQ144C6/I5
+setup/hold:   0 / 0 violated endpoints
+ides_pclk:    125.000 MHz constraint, 125.961 MHz actual
+enc_clk:      62.500 MHz constraint, 62.858 MHz actual
+BSRAM:        5/10
+```
+
+The 8-bit debug output uses low byte first for each 16-bit encoder word. The
+logic analyzer should sample `par_d[7:0]` on the rising edge of `par_clk`, and
+use `par_valid=1` to qualify bytes.
+
+LQ144 wiring list from `constraints/la_capture_1g4b_parlio_fifo_lq144.cst`:
+
+```text
+LA channel       FPGA signal         LQ144 pin
+----------       -----------         ---------
+CH0              par_d[0]            142
+CH1              par_d[1]            141
+CH2              par_d[2]            140
+CH3              par_d[3]            139
+CH4              par_d[4]            138
+CH5              par_d[5]            137
+CH6              par_d[6]            136
+CH7              par_d[7]            135
+CH8              par_clk             128
+CH9              par_valid           126
+CH10             status_lock         124
+CH11             status_overflow     123
+CH12             status_input_xor    122
+GND              board GND           GND
+```
+
+Suggested analyzer setup:
+
+```text
+threshold:    board IO midpoint, normally 0.9 V for 1.8 V LVCMOS
+clock:        external/source-synchronous, rising edge of par_clk
+valid gate:   par_valid high
+trigger:      status_lock high, then par_valid rising edge
+channels:     CH0..CH12 plus GND
+samples:      enough for at least 398 bytes in default MIX mode
+```
+
+Reference simulation:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run_1g4b_parlio_fifo_lq144_sim.ps1 -ForceRaw 0
+powershell -ExecutionPolicy Bypass -File scripts\run_1g4b_parlio_fifo_lq144_sim.ps1 -ForceRaw 1
+```
+
+Expected pass shape:
+
+```text
+MIX: PASS 1g4b selftest packets=1 raw=0 mix=1 first_sample=0x0000 last_sample=0x01ff samples=512
+RAW: PASS 1g4b selftest packets=1 raw=1 mix=0 first_sample=0x0000 last_sample=0x01ff samples=512
+```
+
+Generated default MIX reference files:
+
+```text
+wave\la_capture_1g4b_parlio_fifo_lq144\la_capture_1g4b_parlio_fifo_lq144.vcd
+wave\la_capture_1g4b_parlio_fifo_lq144\la_capture_1g4b_parlio_fifo_lq144.sr
+wave\la_capture_1g4b_parlio_fifo_lq144\la_capture_1g4b_parlio_fifo_lq144.dsl
+wave\la_capture_1g4b_parlio_fifo_lq144\la_capture_1g4b_parlio_fifo_lq144_parallel8.csv
+wave\la_capture_1g4b_parlio_fifo_lq144\la_capture_1g4b_parlio_fifo_lq144_parallel8_decoder.json
+```

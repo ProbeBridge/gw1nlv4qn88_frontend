@@ -1908,3 +1908,56 @@ rejected prototype unless a later floorplanned primitive-level implementation
 shows a materially different result. Such a retry would need fixed BSRAM
 placement, minimal 300MHz control, registered read data, and a slower registered
 boundary to the encoder; it should not be treated as the default product path.
+
+## Low-Speed Encoder FIFO Dump Target
+
+For the first real board validation with a 16-channel external logic analyzer,
+the high-bandwidth parallel debug port was replaced by a low-speed 8-bit dump of
+the encoder output FIFO. The goal is to verify the downstream digital path, not
+to prove final transport bandwidth:
+
+```text
+1GS/s-equivalent counter source
+  -> sample-major to channel-major
+  -> IIR glitch filter
+  -> RAW/MIX16 encoder
+  -> encoder output FIFO
+  -> one extra 512x16 BSRAM FIFO
+  -> 8-bit source-synchronous debug port
+```
+
+The debug TX serializes each 16-bit encoder word as low byte then high byte.
+The first version dropped every second word because the generated strobe/data
+phase and FIFO read path were too direct. The fix was to make the TX a small
+state machine with explicit data setup before `par_clk` rises, and to add a
+registered load stage between BSRAM read data and `par_d`.
+
+Functional simulation now passes both encoder modes:
+
+```text
+MIX mode:
+  byte_count=398
+  packets=1 raw=0 mix=1
+  first_sample=0x0000 last_sample=0x01ff samples=512
+
+Force RAW mode:
+  byte_count=1034
+  packets=1 raw=1 mix=0
+  first_sample=0x0000 last_sample=0x01ff samples=512
+```
+
+The Gowin implementation target `la_capture_1g4b_parlio_fifo_lq144` closes
+timing after the registered TX load stage:
+
+```text
+target:       GW1N-LV4LQ144C6/I5
+setup/hold:   0 / 0 violated endpoints
+ides_pclk:    125.000 MHz constraint, 125.961 MHz actual
+enc_clk:      62.500 MHz constraint, 62.858 MHz actual
+resource:     Logic 2113/4608, Register 2043/3756, BSRAM 5/10
+```
+
+This image should be used for the next board step: capture `par_clk`,
+`par_valid`, `par_d[7:0]`, and the status pins with the PC logic analyzer, then
+decode the byte stream against the generated DSView reference files in
+`wave/la_capture_1g4b_parlio_fifo_lq144`.

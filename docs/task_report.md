@@ -1902,3 +1902,58 @@ serviced at 300MHz. Keep the 4-BSRAM 128-bit pclk-domain raw bank as the
 signoff-oriented direction, and treat any later 2-BSRAM/300MHz retry as a
 floorplanned primitive-level experiment rather than the main product path.
 ```
+
+## 2026-07-02 low-speed PARLIO FIFO dump target
+
+Implemented `la_capture_1g4b_parlio_fifo_lq144` for the next board validation
+step with a 16-channel PC logic analyzer. This target keeps the 1GS/s-equivalent
+counter to channel-major to IIR filter to RAW/MIX16 encoder path, then dumps the
+encoder output through one extra 512x16 BSRAM FIFO and an 8-bit
+source-synchronous debug port.
+
+The debug output uses only 13 analyzer channels:
+
+```text
+par_d[7:0], par_clk, par_valid, status_lock, status_overflow, status_input_xor
+```
+
+The first TX implementation dropped every second 16-bit encoder word. The byte
+stream showed `aa55, 0000, 0184...` instead of the expected
+`aa55, 044c, 0000...`. Root cause was the direct BSRAM-read to output path and
+strobe/data phasing. The TX was rewritten as an explicit state machine and a
+registered load stage was inserted before `par_d`.
+
+Final simulation results:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_1g4b_parlio_fifo_lq144_sim.ps1 -ForceRaw 0
+PASS tb_la_capture_1g4b_parlio_fifo_lq144 byte_count=398 overflow=0
+PASS 1g4b selftest packets=1 raw=0 mix=1 first_seq=0 last_seq=0 first_sample=0x0000 last_sample=0x01ff samples=512
+
+powershell -ExecutionPolicy Bypass -File scripts\run_1g4b_parlio_fifo_lq144_sim.ps1 -ForceRaw 1
+PASS tb_la_capture_1g4b_parlio_fifo_lq144 byte_count=1034 overflow=0
+PASS 1g4b selftest packets=1 raw=1 mix=0 first_seq=0 last_seq=0 first_sample=0x0000 last_sample=0x01ff samples=512
+```
+
+The default MIX run generated all required waveform artifacts:
+
+```text
+wave\la_capture_1g4b_parlio_fifo_lq144\la_capture_1g4b_parlio_fifo_lq144.vcd
+wave\la_capture_1g4b_parlio_fifo_lq144\la_capture_1g4b_parlio_fifo_lq144.sr
+wave\la_capture_1g4b_parlio_fifo_lq144\la_capture_1g4b_parlio_fifo_lq144.dsl
+```
+
+Gowin build result:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_capture_1g4b_parlio_fifo_lq144.ps1
+target:       GW1N-LV4LQ144C6/I5
+setup/hold:   0 / 0 violated endpoints
+ides_pclk:    125.000 MHz constraint, 125.961 MHz actual
+enc_clk:      62.500 MHz constraint, 62.858 MHz actual
+resource:     Logic 2113/4608, Register 2043/3756, BSRAM 5/10
+bitstream:    impl\pnr\fpga_la_capture_1g4b_parlio_fifo_lq144.fs
+```
+
+The board wiring list and capture settings were added to
+`docs/lq144_board_bringup.md`.
