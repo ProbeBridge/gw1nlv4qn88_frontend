@@ -20,6 +20,7 @@ module tb_la_codec_candidate_selector;
     wire [COST_WIDTH-1:0] select_cost;
     wire [META_WIDTH-1:0] select_meta;
     wire overflow_required;
+    integer timeout;
 
     la_codec_candidate_selector #(
         .CANDIDATES(CANDIDATES),
@@ -79,7 +80,21 @@ module tb_la_codec_candidate_selector;
         begin
             @(negedge clk);
             in_valid = 1'b1;
-            @(posedge clk);
+            @(negedge clk);
+            in_valid = 1'b0;
+
+            timeout = 0;
+            while (!decision_valid && (timeout < 8)) begin
+                @(posedge clk);
+                #1;
+                timeout = timeout + 1;
+            end
+
+            if (timeout >= 8) begin
+                $display("FAIL %0s timeout", name);
+                $finish(1);
+            end
+
             #1;
             if ((decision_valid !== (expect_decision != 0)) ||
                 (select_valid !== (expect_select != 0)) ||
@@ -101,8 +116,6 @@ module tb_la_codec_candidate_selector;
                 $finish(1);
             end
 
-            @(negedge clk);
-            in_valid = 1'b0;
             clear_candidates();
             @(posedge clk);
             #1;

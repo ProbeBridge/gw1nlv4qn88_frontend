@@ -2286,3 +2286,128 @@ Path: channel_major -> rice_gap_candidate -> external_realtime_ok -> estimator c
 ```
 
 Conclusion: the same-cycle Rice/gap candidate is functionally correct but absolutely not a timing-closed product path. It makes the already-problematic adaptive/statistics fabric much worse than the previous BPD2 adaptive selftest. More same-cycle codec candidates should not be added to this estimator boundary. The next implementation step must split statistics from the 125MHz real-time emit path: run Rice/VCD/BPD/raw cost statistics in a staged or previous-window pipeline, register each candidate result, and use the selected result to arm the next microblock/frame segment encoder. The 125MHz hot path should only run an already-armed bounded emitter plus output FIFO full -> stop/drain/error-frame handling.
+
+## Output FIFO and staged stats timing validations
+
+- Time: 2026-07-02 23:23:19
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Completed the two agreed validation prototypes for the 125 MHz product direction.
+
+Validation 1: pure output FIFO -> 16-bit parallel output selftest
+
+Files added:
+
+```text
+src/rtl/la_output_fifo_parallel16_selftest_lq144.v
+sim/tb_la_output_fifo_parallel16_selftest_lq144.v
+scripts/run_output_fifo_parallel16_sim.ps1
+scripts/run_gowin_la_output_fifo_parallel16_selftest_lq144.ps1
+constraints/la_output_fifo_parallel16_selftest_lq144.cst
+constraints/la_output_fifo_parallel16_selftest_lq144.sdc
+fpga_la_output_fifo_parallel16_selftest_lq144.gprj
+```
+
+Functional verification:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_output_fifo_parallel16_sim.ps1
+  PASS tb_la_output_fifo_parallel16_selftest_lq144 words=128 last=0x0080
+```
+
+Gowin PnR on `GW1N-LV4LQ144C6/I5`:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_output_fifo_parallel16_selftest_lq144.ps1
+par_clk_d constraint:        125.000 MHz / 8.000 ns
+par_clk_d actual Fmax:       146.262 MHz
+setup violated endpoints:    0
+hold violated endpoints:     0
+Resource:
+  Logic:    82/4608, 2%   (40 LUT, 42 ALU)
+  Register: 86/3756, 3%   (71 logic FF, 15 IO FF)
+  CLS:      47/2304, 3%
+  I/O:      24/120, 20%
+  BSRAM:     1/10, 10%    (1 SDPX9B)
+```
+
+The output FIFO -> parallel16 path closes at 125 MHz. The earlier 9.737 MHz failure was not caused by reading an output FIFO into the 16-bit parallel interface; it was caused by same-cycle codec statistics/candidate logic. The FIFO prototype uses `la_sync_fifo18` level-based control; this avoids the pointer-comparison timing issue seen with the first FIFO experiment.
+
+Validation 2: staged 16-sample codec statistics/selector pipeline
+
+Files added/changed:
+
+```text
+src/rtl/la_codec_stats_pipeline16.v
+src/rtl/la_codec_stats_pipeline16_selftest_lq144.v
+src/rtl/la_codec_candidate_selector.v
+sim/tb_la_codec_stats_pipeline16.v
+sim/tb_la_codec_candidate_selector.v
+sim/tb_la_bpd2_candidate_estimator16.v
+sim/tb_la_rice_gap_candidate16.v
+scripts/run_codec_stats_pipeline16_sim.ps1
+scripts/run_gowin_la_codec_stats_pipeline16_selftest_lq144.ps1
+constraints/la_codec_stats_pipeline16_selftest_lq144.cst
+constraints/la_codec_stats_pipeline16_selftest_lq144.sdc
+fpga_la_codec_stats_pipeline16_selftest_lq144.gprj
+```
+
+Implemented a staged statistics prototype over one 16-sample microblock with four candidates:
+
+```text
+id0 BPD_FIXED2     mode 0x1
+id1 EVENT_VCD      mode 0x4
+id2 RICE_GAP       mode 0x6
+id3 RAW_ESCAPE     mode 0x3
+```
+
+The pipeline now separates byte-change mask, nibble counts, half-block Rice summaries, cross-half Rice qsum, Rice gap bits, payload/cost, realtime capacity compare, and final candidate selection. `la_codec_candidate_selector` is now a timing-oriented 4-way pipelined reduce: pair 0/1, pair 2/3, registered pair choice, then final mux. This is the structure needed for the later 2-4 parallel stats/encoder candidates: keep each candidate registered, then reduce registered costs rather than doing one large same-cycle selector.
+
+Functional verification:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_codec_candidate_selector_sim.ps1
+  PASS tb_la_codec_candidate_selector
+
+powershell -ExecutionPolicy Bypass -File scripts\run_codec_stats_pipeline16_sim.ps1
+  PASS static_rice_zero
+  PASS fixed2_wins
+  PASS vcd_tie_beats_rice
+  PASS rice_dense_beats_raw
+  PASS rice_not_realtime_overflows
+  PASS tb_la_codec_stats_pipeline16
+
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_candidate_estimator16_sim.ps1
+  PASS tb_la_bpd2_candidate_estimator16
+
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_adaptive_encoder16_sim.ps1
+  PASS tb_la_bpd2_adaptive_encoder16
+  PASS adaptive_counter16_words.csv checker
+
+powershell -ExecutionPolicy Bypass -File scripts\run_rice_gap_candidate16_sim.ps1
+  PASS tb_la_rice_gap_candidate16
+```
+
+Gowin PnR on `GW1N-LV4LQ144C6/I5`:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_codec_stats_pipeline16_selftest_lq144.ps1
+par_clk_d constraint:        125.000 MHz / 8.000 ns
+par_clk_d actual Fmax:       125.622 MHz
+setup violated endpoints:    0
+hold violated endpoints:     0
+worst reported setup slack:  +0.040 ns
+Resource:
+  Logic:    822/4608, 18%  (542 LUT, 280 ALU)
+  Register: 1154/3756, 31% (1136 logic FF, 18 IO FF)
+  CLS:      832/2304, 37%
+  I/O:       24/120, 20%
+  BSRAM:      0
+```
+
+Conclusion:
+
+- The 16-bit parallel output path is timing-clean and should not receive backpressure from the encoder; if output FIFO fills because compression is insufficient, the product behavior remains stop capture, drain remaining data, send an error frame to the PC side.
+- Same-cycle adaptive statistics are not viable at 125 MHz on GW1N-4. The product path must use staged or previous-window statistics.
+- A staged 16-sample statistics/selector fabric with BPD_FIXED2, VCD/event, Rice/gap, and raw escape can close 125 MHz on GW1N-4 LQ144, but with little margin (+0.040 ns). The next product integration should keep this as a pipeline, not collapse it, and should watch margin after adding real emitters and FIFO interfaces.
+- For 2-4 parallel stats/encoder choices, use the same pattern: each candidate produces registered `{valid, realtime_ok, cost, meta}`, and a pipelined selector reduces costs over registered boundaries. Do not build a single-cycle multi-algorithm cost tree.

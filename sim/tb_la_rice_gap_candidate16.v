@@ -46,6 +46,7 @@ module tb_la_rice_gap_candidate16;
     wire [63:0] candidate_cost_flat;
     wire [127:0] candidate_meta_flat;
     wire [15:0] estimator_event_mask;
+    integer timeout;
 
     la_rice_gap_candidate16 #(
         .RICE_K(1),
@@ -172,8 +173,18 @@ module tb_la_rice_gap_candidate16;
 
             @(negedge clk);
             in_valid = 1'b0;
-            @(posedge clk);
-            #1;
+
+            timeout = 0;
+            while (!decision_valid && (timeout < 12)) begin
+                @(posedge clk);
+                #1;
+                timeout = timeout + 1;
+            end
+
+            if (timeout >= 12) begin
+                $display("FAIL %0s timeout", name);
+                $finish(1);
+            end
 
             if ((decision_valid !== 1'b1) ||
                 (selected_valid !== (expect_selected != 0)) ||
