@@ -118,3 +118,25 @@ payload, but this must be justified by simulation and place-and-route results.
 5. Run the same simulation and PnR checks on GW1N-4 targets first. If the result
    cannot close timing or fit, repeat the architecture check on GW1N-8LQ144
    before changing the product direction.
+
+## Codec framework validation status
+
+The current validated direction is a staged estimator framework, not a
+single-algorithm encoder. `la_codec_framework8` proves that GW1N-4B can close a
+125 MHz validation design with eight candidate slots when the path is split into
+registered stages:
+
+- raw/static/fixed/event/rice/pattern/BPD/RLE candidate estimates.
+- pipelined 8-way lowest-cost selector.
+- decision-driven dispatcher.
+
+The LQ144 self-test PnR passes at 125 MHz with only +0.039 ns worst setup slack
+and no setup/hold violations. Resource usage is 777 logic, 1124 registers, 814
+CLS, and 0 BSRAM.
+
+This result is useful but narrow. The dispatcher in the validation design is a
+1-entry pending queue, not the final output FIFO. Some candidate families are
+still simplified placeholders. The next product step should add real emitters
+behind the selected decision while preserving the same rule: statistics,
+candidate cost, candidate selection, and packet emission must be separated by
+registered boundaries.

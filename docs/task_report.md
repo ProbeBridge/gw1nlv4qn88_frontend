@@ -2485,3 +2485,94 @@ candidate. It should split `la_codec_candidate_selector` one stage further:
 register candidate costs/metas, compute pair winners, then select pair meta/cost
 in the following cycle. That turns the current `cost compare -> meta mux ->
 stage1 register` path into two short registered paths.
+
+## Codec framework8 verification
+
+- Time: 2026-07-03 10:25
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Added a timing-oriented validation framework for the current compression
+architecture direction: collect statistics for multiple candidate families in
+parallel, choose one decision at the end of the minimum unit, then dispatch the
+selected mode through an encoder-facing path.
+
+New RTL:
+
+```text
+src/rtl/la_codec_candidate_selector8.v
+src/rtl/la_codec_stats_fabric8.v
+src/rtl/la_codec_decision_dispatcher8.v
+src/rtl/la_codec_framework8.v
+src/rtl/la_codec_framework8_selftest_lq144.v
+```
+
+The framework validates eight candidate slots:
+
+```text
+0 RAW
+1 STATIC
+2 FIXED2 placeholder
+3 EVENT_VCD
+4 RICE_GAP
+5 PATTERN
+6 BPD placeholder
+7 RLE
+```
+
+The final passing implementation required three timing fixes:
+
+- `popcount16` is split into a partial-count stage and a final-count stage.
+- The 8-way candidate selector has an additional final output stage, so the
+  last compare/mux is not on the output register path.
+- The dispatcher is a 1-entry pending decision queue for this validation. It is
+  not the final product output FIFO.
+
+Functional simulation passes:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_codec_framework8_sim.ps1 -Vcd
+  PASS static_zero id=1 mode=0x0 cost=0 cycles=1 out=0xc010
+  PASS fixed2_wins id=2 mode=0x1 cost=1 cycles=1 out=0xc121
+  PASS pattern_full_clock id=5 mode=0x7 cost=3 cycles=2 out=0xfffd
+  PASS rle_only_sparse id=7 mode=0x9 cost=2 cycles=2 out=0x000b
+  PASS raw_not_realtime_overflow id=0 mode=0x0 cost=0 cycles=0 out=0xee00
+  PASS tb_la_codec_framework8
+```
+
+Successful waveform/capture artifacts were generated and committed:
+
+```text
+wave/codec_framework8/tb_la_codec_framework8.vcd
+wave/codec_framework8/tb_la_codec_framework8.sr
+wave/codec_framework8/tb_la_codec_framework8.dsl
+```
+
+Gowin PnR on `GW1N-LV4LQ144C6/I5` / `GW1N-4B` passes:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_la_codec_framework8_selftest_lq144.ps1
+par_clk_d constraint:        125.000 MHz / 8.000 ns
+par_clk_d actual Fmax:       125.607 MHz
+setup violated endpoints:    0
+hold violated endpoints:     0
+worst reported setup slack:  +0.039 ns
+Resource:
+  Logic:    777/4608, 17%
+  Register: 1124/3756, 30%
+  CLS:      814/2304, 36%
+  I/O:       24/120, 20%
+  BSRAM:      0
+  CLKDIV:   1/6
+  rPLL:     1/2
+```
+
+Important limitations:
+
+- This is a framework timing validation, not final compression quality proof.
+- `FIXED2` and `BPD` are candidate placeholders with simplified validity/cost
+  logic.
+- The dispatcher validates decision-driven mode dispatch only. The product path
+  still needs a real output FIFO and a real selected-mode encoder.
+- Timing margin is very small. Future real emitters must keep the same staged
+  style and should not collapse estimator, selector, and packet emission into
+  one cycle.
