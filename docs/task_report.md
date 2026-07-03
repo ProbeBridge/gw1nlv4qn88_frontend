@@ -2576,3 +2576,17 @@ Important limitations:
 - Timing margin is very small. Future real emitters must keep the same staged
   style and should not collapse estimator, selector, and packet emission into
   one cycle.
+
+## hb_128bit_sdpb_read 250MHz read test
+
+- Time: 2026-07-03 21:57:30
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented and tested hb_ip hb_128bit_sdpb_read. Icarus simulation passes in READ_MODE=0 and READ_MODE=1. Gowin PnR on GW1N-LV9LQ144C6/I5 passes 125 MHz write / 250 MHz read constraints: rd_clk Actual Fmax 275.811 MHz, wr_clk Actual Fmax 189.657 MHz, setup/hold violated endpoints 0/0, BSRAM usage 4 SDPX9B.
+
+## hb_128bit_sdpb_read usage document
+
+- Time: 2026-07-03 22:04:20
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added hb_ip/docs/hb_128bit_sdpb_read.md with module usage, READ_MODE guidance, address map, rd_start/out_valid/out_done timing, ping-pong ownership notes, and the validated 125MHz write / 250MHz read PnR result.
