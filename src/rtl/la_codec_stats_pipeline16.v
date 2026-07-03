@@ -8,6 +8,7 @@ module la_codec_stats_pipeline16 #(
     input  wire         reset,
     input  wire         in_valid,
     input  wire         fixed2_enable,
+    input  wire         pattern_enable,
     input  wire         event_vcd_enable,
     input  wire         rice_gap_enable,
     input  wire         raw_escape_enable,
@@ -36,11 +37,13 @@ module la_codec_stats_pipeline16 #(
     localparam [3:0] MODE_RAW_ESCAPE = 4'h3;
     localparam [3:0] MODE_EVENT_VCD  = 4'h4;
     localparam [3:0] MODE_RICE_GAP   = 4'h6;
+    localparam [3:0] MODE_PATTERN    = 4'h7;
     localparam [15:0] REALTIME_WORD_BUDGET_W = REALTIME_WORD_BUDGET;
     localparam [15:0] RAW_ESCAPE_WORDS_W = RAW_ESCAPE_WORDS;
 
     reg         s0_valid;
     reg         s0_fixed2_enable;
+    reg         s0_pattern_enable;
     reg         s0_event_vcd_enable;
     reg         s0_rice_gap_enable;
     reg         s0_raw_escape_enable;
@@ -50,11 +53,18 @@ module la_codec_stats_pipeline16 #(
     reg [15:0]  s0_fixed_mask;
 
     wire [15:0] s0_event_mask_comb;
+    wire [15:0] s0_pattern_mask_comb;
     genvar event_i;
     generate
         for (event_i = 0; event_i < 16; event_i = event_i + 1) begin : gen_event_mask
             assign s0_event_mask_comb[event_i] =
                 s0_channel_major[event_i*8 +: 8] != s0_prev_channel_major[event_i*8 +: 8];
+            assign s0_pattern_mask_comb[event_i] =
+                s0_event_mask_comb[event_i] &&
+                ((s0_channel_major[event_i*8 +: 8] == 8'h00) ||
+                 (s0_channel_major[event_i*8 +: 8] == 8'hff) ||
+                 (s0_channel_major[event_i*8 +: 8] == 8'h55) ||
+                 (s0_channel_major[event_i*8 +: 8] == 8'haa));
         end
     endgenerate
 
@@ -134,22 +144,26 @@ module la_codec_stats_pipeline16 #(
 
     reg        s1_valid;
     reg        s1_fixed2_enable;
+    reg        s1_pattern_enable;
     reg        s1_event_vcd_enable;
     reg        s1_rice_gap_enable;
     reg        s1_raw_escape_enable;
     reg [7:0]  s1_realtime_credit_words;
     reg [15:0] s1_event_mask;
+    reg [15:0] s1_pattern_mask;
     reg [15:0] s1_fixed_mask;
     reg [4:0]  s1_event_count;
     reg [4:0]  s1_fixed_count;
 
     reg        s2_valid;
     reg        s2_fixed2_enable;
+    reg        s2_pattern_enable;
     reg        s2_event_vcd_enable;
     reg        s2_rice_gap_enable;
     reg        s2_raw_escape_enable;
     reg [7:0]  s2_realtime_credit_words;
     reg [15:0] s2_event_mask;
+    reg [4:0]  s2_pattern_count;
     reg [4:0]  s2_event_count;
     reg [4:0]  s2_fixed_count;
     reg [2:0]  s2_cnt0;
@@ -182,11 +196,13 @@ module la_codec_stats_pipeline16 #(
 
     reg        s2a_valid;
     reg        s2a_fixed2_enable;
+    reg        s2a_pattern_enable;
     reg        s2a_event_vcd_enable;
     reg        s2a_rice_gap_enable;
     reg        s2a_raw_escape_enable;
     reg [7:0]  s2a_realtime_credit_words;
     reg [15:0] s2a_event_mask;
+    reg [4:0]  s2a_pattern_count;
     reg [4:0]  s2a_event_count;
     reg [4:0]  s2a_fixed_count;
     reg        s2a_has0;
@@ -222,11 +238,13 @@ module la_codec_stats_pipeline16 #(
 
     reg        s3_valid;
     reg        s3_fixed2_enable;
+    reg        s3_pattern_enable;
     reg        s3_event_vcd_enable;
     reg        s3_rice_gap_enable;
     reg        s3_raw_escape_enable;
     reg [7:0]  s3_realtime_credit_words;
     reg [15:0] s3_event_mask;
+    reg [4:0]  s3_pattern_count;
     reg [4:0]  s3_event_count;
     reg [4:0]  s3_fixed_count;
     reg        s3_low_has;
@@ -241,11 +259,13 @@ module la_codec_stats_pipeline16 #(
 
     reg        s3b_valid;
     reg        s3b_fixed2_enable;
+    reg        s3b_pattern_enable;
     reg        s3b_event_vcd_enable;
     reg        s3b_rice_gap_enable;
     reg        s3b_raw_escape_enable;
     reg [7:0]  s3b_realtime_credit_words;
     reg [15:0] s3b_event_mask;
+    reg [4:0]  s3b_pattern_count;
     reg [4:0]  s3b_event_count;
     reg [4:0]  s3b_fixed_count;
     reg        s3b_low_has;
@@ -257,11 +277,13 @@ module la_codec_stats_pipeline16 #(
 
     reg        s3c_valid;
     reg        s3c_fixed2_enable;
+    reg        s3c_pattern_enable;
     reg        s3c_event_vcd_enable;
     reg        s3c_rice_gap_enable;
     reg        s3c_raw_escape_enable;
     reg [7:0]  s3c_realtime_credit_words;
     reg [15:0] s3c_event_mask;
+    reg [4:0]  s3c_pattern_count;
     reg [4:0]  s3c_event_count;
     reg [4:0]  s3c_fixed_count;
     reg        s3c_low_has;
@@ -278,22 +300,26 @@ module la_codec_stats_pipeline16 #(
 
     reg        s3d_valid;
     reg        s3d_fixed2_enable;
+    reg        s3d_pattern_enable;
     reg        s3d_event_vcd_enable;
     reg        s3d_rice_gap_enable;
     reg        s3d_raw_escape_enable;
     reg [7:0]  s3d_realtime_credit_words;
     reg [15:0] s3d_event_mask;
+    reg [4:0]  s3d_pattern_count;
     reg [4:0]  s3d_event_count;
     reg [4:0]  s3d_fixed_count;
     reg [9:0]  s3d_rice_q_sum;
 
     reg        s4p_valid;
     reg        s4p_fixed2_enable;
+    reg        s4p_pattern_enable;
     reg        s4p_event_vcd_enable;
     reg        s4p_rice_gap_enable;
     reg        s4p_raw_escape_enable;
     reg [7:0]  s4p_realtime_credit_words;
     reg [15:0] s4p_event_mask;
+    reg [4:0]  s4p_pattern_count;
     reg [4:0]  s4p_event_count;
     reg [4:0]  s4p_fixed_count;
     reg [9:0]  s4p_rice_gap_bits_wide;
@@ -303,11 +329,13 @@ module la_codec_stats_pipeline16 #(
 
     reg        s4q_valid;
     reg        s4q_fixed2_enable;
+    reg        s4q_pattern_enable;
     reg        s4q_event_vcd_enable;
     reg        s4q_rice_gap_enable;
     reg        s4q_raw_escape_enable;
     reg [7:0]  s4q_realtime_credit_words;
     reg [15:0] s4q_event_mask;
+    reg [4:0]  s4q_pattern_count;
     reg [4:0]  s4q_event_count;
     reg [4:0]  s4q_fixed_count;
     reg [9:0]  s4q_rice_gap_bits_wide;
@@ -318,17 +346,27 @@ module la_codec_stats_pipeline16 #(
     wire [15:0] rice_cost = (s4q_event_count == 5'd0) ? 16'd0 :
                             {6'd0, ((s4q_rice_payload_bits + 10'd15) >> 4)};
     wire [15:0] fixed2_cost = 16'd1;
+    wire [15:0] pattern_cost = 16'd1 + {13'd0, ((s4q_event_count + 5'd7) >> 3)};
     wire [15:0] vcd_cost = 16'd1 + {11'd0, ((s4q_event_count + 5'd1) >> 1)};
     wire [15:0] raw_cost = RAW_ESCAPE_WORDS_W;
     wire [15:0] realtime_capacity = {8'd0, s4q_realtime_credit_words} +
                                     REALTIME_WORD_BUDGET_W;
 
     wire fixed2_valid = s4q_fixed2_enable && (s4q_fixed_count == 5'd2);
+    wire pattern_valid = s4q_pattern_enable &&
+                         (s4q_event_count != 5'd0) &&
+                         (s4q_pattern_count == s4q_event_count);
+    wire slot0_take_pattern = pattern_valid &&
+                              (!fixed2_valid || (pattern_cost < fixed2_cost));
+    wire slot0_valid = fixed2_valid || pattern_valid;
+    wire [15:0] slot0_cost = slot0_take_pattern ? pattern_cost : fixed2_cost;
     wire vcd_valid = s4q_event_vcd_enable && (s4q_event_count != 5'd0);
     wire rice_valid = s4q_rice_gap_enable;
     wire raw_valid = s4q_raw_escape_enable;
 
     wire [31:0] fixed2_meta = {MODE_FIXED2, 4'd2, 8'd0, s4q_event_mask};
+    wire [31:0] pattern_meta = {MODE_PATTERN, s4q_event_count[3:0], 8'd0, s4q_event_mask};
+    wire [31:0] slot0_meta = slot0_take_pattern ? pattern_meta : fixed2_meta;
     wire [31:0] vcd_meta = {MODE_EVENT_VCD, s4q_event_count[3:0], 8'd0, s4q_event_mask};
     wire [31:0] rice_meta = {MODE_RICE_GAP, s4q_event_count[3:0],
                              2'd1, s4q_rice_gap_bits_wide[5:0], s4q_event_mask};
@@ -342,13 +380,13 @@ module la_codec_stats_pipeline16 #(
     reg [15:0] s4c_event_mask;
     reg [7:0]  s4c_rice_gap_bits;
 
-    wire [15:0] s4c_fixed2_cost = s4c_candidate_cost_flat[0*16 +: 16];
+    wire [15:0] s4c_slot0_cost = s4c_candidate_cost_flat[0*16 +: 16];
     wire [15:0] s4c_vcd_cost = s4c_candidate_cost_flat[1*16 +: 16];
     wire [15:0] s4c_rice_cost = s4c_candidate_cost_flat[2*16 +: 16];
     wire [15:0] s4c_raw_cost = s4c_candidate_cost_flat[3*16 +: 16];
 
-    wire fixed2_rt = s4c_candidate_valid[0] &&
-                     (s4c_fixed2_cost <= s4c_realtime_capacity);
+    wire slot0_rt = s4c_candidate_valid[0] &&
+                    (s4c_slot0_cost <= s4c_realtime_capacity);
     wire vcd_rt = s4c_candidate_valid[1] &&
                   (s4c_vcd_cost <= s4c_realtime_capacity);
     wire rice_rt = s4c_candidate_valid[2] &&
@@ -385,17 +423,25 @@ module la_codec_stats_pipeline16 #(
     reg [15:0] s7_event_mask;
     reg [7:0]  s7_rice_gap_bits;
 
-    assign candidate_valid = s7_candidate_valid;
-    assign candidate_realtime_ok = s7_candidate_realtime_ok;
-    assign candidate_cost_flat = s7_candidate_cost_flat;
-    assign candidate_meta_flat = s7_candidate_meta_flat;
-    assign event_mask = s7_event_mask;
-    assign rice_gap_bits = s7_rice_gap_bits;
+    reg [3:0]  s8_candidate_valid;
+    reg [3:0]  s8_candidate_realtime_ok;
+    reg [63:0] s8_candidate_cost_flat;
+    reg [127:0] s8_candidate_meta_flat;
+    reg [15:0] s8_event_mask;
+    reg [7:0]  s8_rice_gap_bits;
+
+    assign candidate_valid = s8_candidate_valid;
+    assign candidate_realtime_ok = s8_candidate_realtime_ok;
+    assign candidate_cost_flat = s8_candidate_cost_flat;
+    assign candidate_meta_flat = s8_candidate_meta_flat;
+    assign event_mask = s8_event_mask;
+    assign rice_gap_bits = s8_rice_gap_bits;
 
     always @(posedge clk or posedge reset) begin
         if (reset) begin
             s0_valid <= 1'b0;
             s0_fixed2_enable <= 1'b0;
+            s0_pattern_enable <= 1'b0;
             s0_event_vcd_enable <= 1'b0;
             s0_rice_gap_enable <= 1'b0;
             s0_raw_escape_enable <= 1'b0;
@@ -405,21 +451,25 @@ module la_codec_stats_pipeline16 #(
             s0_fixed_mask <= 16'd0;
             s1_valid <= 1'b0;
             s1_fixed2_enable <= 1'b0;
+            s1_pattern_enable <= 1'b0;
             s1_event_vcd_enable <= 1'b0;
             s1_rice_gap_enable <= 1'b0;
             s1_raw_escape_enable <= 1'b0;
             s1_realtime_credit_words <= 8'd0;
             s1_event_mask <= 16'd0;
+            s1_pattern_mask <= 16'd0;
             s1_fixed_mask <= 16'd0;
             s1_event_count <= 5'd0;
             s1_fixed_count <= 5'd0;
             s2_valid <= 1'b0;
             s2_fixed2_enable <= 1'b0;
+            s2_pattern_enable <= 1'b0;
             s2_event_vcd_enable <= 1'b0;
             s2_rice_gap_enable <= 1'b0;
             s2_raw_escape_enable <= 1'b0;
             s2_realtime_credit_words <= 8'd0;
             s2_event_mask <= 16'd0;
+            s2_pattern_count <= 5'd0;
             s2_event_count <= 5'd0;
             s2_fixed_count <= 5'd0;
             s2_cnt0 <= 3'd0;
@@ -440,11 +490,13 @@ module la_codec_stats_pipeline16 #(
             s2_intra3 <= 2'd0;
             s2a_valid <= 1'b0;
             s2a_fixed2_enable <= 1'b0;
+            s2a_pattern_enable <= 1'b0;
             s2a_event_vcd_enable <= 1'b0;
             s2a_rice_gap_enable <= 1'b0;
             s2a_raw_escape_enable <= 1'b0;
             s2a_realtime_credit_words <= 8'd0;
             s2a_event_mask <= 16'd0;
+            s2a_pattern_count <= 5'd0;
             s2a_event_count <= 5'd0;
             s2a_fixed_count <= 5'd0;
             s2a_has0 <= 1'b0;
@@ -465,11 +517,13 @@ module la_codec_stats_pipeline16 #(
             s2a_intra3_q <= 10'd0;
             s3_valid <= 1'b0;
             s3_fixed2_enable <= 1'b0;
+            s3_pattern_enable <= 1'b0;
             s3_event_vcd_enable <= 1'b0;
             s3_rice_gap_enable <= 1'b0;
             s3_raw_escape_enable <= 1'b0;
             s3_realtime_credit_words <= 8'd0;
             s3_event_mask <= 16'd0;
+            s3_pattern_count <= 5'd0;
             s3_event_count <= 5'd0;
             s3_fixed_count <= 5'd0;
             s3_low_has <= 1'b0;
@@ -481,11 +535,13 @@ module la_codec_stats_pipeline16 #(
             s3_high_intra_q <= 10'd0;
             s3b_valid <= 1'b0;
             s3b_fixed2_enable <= 1'b0;
+            s3b_pattern_enable <= 1'b0;
             s3b_event_vcd_enable <= 1'b0;
             s3b_rice_gap_enable <= 1'b0;
             s3b_raw_escape_enable <= 1'b0;
             s3b_realtime_credit_words <= 8'd0;
             s3b_event_mask <= 16'd0;
+            s3b_pattern_count <= 5'd0;
             s3b_event_count <= 5'd0;
             s3b_fixed_count <= 5'd0;
             s3b_low_has <= 1'b0;
@@ -496,11 +552,13 @@ module la_codec_stats_pipeline16 #(
             s3b_cross_q <= 10'd0;
             s3c_valid <= 1'b0;
             s3c_fixed2_enable <= 1'b0;
+            s3c_pattern_enable <= 1'b0;
             s3c_event_vcd_enable <= 1'b0;
             s3c_rice_gap_enable <= 1'b0;
             s3c_raw_escape_enable <= 1'b0;
             s3c_realtime_credit_words <= 8'd0;
             s3c_event_mask <= 16'd0;
+            s3c_pattern_count <= 5'd0;
             s3c_event_count <= 5'd0;
             s3c_fixed_count <= 5'd0;
             s3c_low_has <= 1'b0;
@@ -511,31 +569,37 @@ module la_codec_stats_pipeline16 #(
             s3c_rice_q_partial <= 10'd0;
             s3d_valid <= 1'b0;
             s3d_fixed2_enable <= 1'b0;
+            s3d_pattern_enable <= 1'b0;
             s3d_event_vcd_enable <= 1'b0;
             s3d_rice_gap_enable <= 1'b0;
             s3d_raw_escape_enable <= 1'b0;
             s3d_realtime_credit_words <= 8'd0;
             s3d_event_mask <= 16'd0;
+            s3d_pattern_count <= 5'd0;
             s3d_event_count <= 5'd0;
             s3d_fixed_count <= 5'd0;
             s3d_rice_q_sum <= 10'd0;
             s4p_valid <= 1'b0;
             s4p_fixed2_enable <= 1'b0;
+            s4p_pattern_enable <= 1'b0;
             s4p_event_vcd_enable <= 1'b0;
             s4p_rice_gap_enable <= 1'b0;
             s4p_raw_escape_enable <= 1'b0;
             s4p_realtime_credit_words <= 8'd0;
             s4p_event_mask <= 16'd0;
+            s4p_pattern_count <= 5'd0;
             s4p_event_count <= 5'd0;
             s4p_fixed_count <= 5'd0;
             s4p_rice_gap_bits_wide <= 10'd0;
             s4q_valid <= 1'b0;
             s4q_fixed2_enable <= 1'b0;
+            s4q_pattern_enable <= 1'b0;
             s4q_event_vcd_enable <= 1'b0;
             s4q_rice_gap_enable <= 1'b0;
             s4q_raw_escape_enable <= 1'b0;
             s4q_realtime_credit_words <= 8'd0;
             s4q_event_mask <= 16'd0;
+            s4q_pattern_count <= 5'd0;
             s4q_event_count <= 5'd0;
             s4q_fixed_count <= 5'd0;
             s4q_rice_gap_bits_wide <= 10'd0;
@@ -572,10 +636,17 @@ module la_codec_stats_pipeline16 #(
             s7_candidate_meta_flat <= 128'd0;
             s7_event_mask <= 16'd0;
             s7_rice_gap_bits <= 8'd0;
+            s8_candidate_valid <= 4'd0;
+            s8_candidate_realtime_ok <= 4'd0;
+            s8_candidate_cost_flat <= 64'd0;
+            s8_candidate_meta_flat <= 128'd0;
+            s8_event_mask <= 16'd0;
+            s8_rice_gap_bits <= 8'd0;
         end else begin
             s0_valid <= in_valid;
             if (in_valid) begin
                 s0_fixed2_enable <= fixed2_enable;
+                s0_pattern_enable <= pattern_enable;
                 s0_event_vcd_enable <= event_vcd_enable;
                 s0_rice_gap_enable <= rice_gap_enable;
                 s0_raw_escape_enable <= raw_escape_enable;
@@ -587,22 +658,26 @@ module la_codec_stats_pipeline16 #(
 
             s1_valid <= s0_valid;
             s1_fixed2_enable <= s0_fixed2_enable;
+            s1_pattern_enable <= s0_pattern_enable;
             s1_event_vcd_enable <= s0_event_vcd_enable;
             s1_rice_gap_enable <= s0_rice_gap_enable;
             s1_raw_escape_enable <= s0_raw_escape_enable;
             s1_realtime_credit_words <= s0_realtime_credit_words;
             s1_event_mask <= s0_event_mask_comb;
+            s1_pattern_mask <= s0_pattern_mask_comb;
             s1_fixed_mask <= s0_fixed_mask;
             s1_event_count <= 5'd0;
             s1_fixed_count <= 5'd0;
 
             s2_valid <= s1_valid;
             s2_fixed2_enable <= s1_fixed2_enable;
+            s2_pattern_enable <= s1_pattern_enable;
             s2_event_vcd_enable <= s1_event_vcd_enable;
             s2_rice_gap_enable <= s1_rice_gap_enable;
             s2_raw_escape_enable <= s1_raw_escape_enable;
             s2_realtime_credit_words <= s1_realtime_credit_words;
             s2_event_mask <= s1_event_mask;
+            s2_pattern_count <= popcount16(s1_pattern_mask);
             s2_event_count <= 5'd0;
             s2_fixed_count <= popcount16(s1_fixed_mask);
             s2_cnt0 <= count4(s1_event_mask[3:0]);
@@ -624,11 +699,13 @@ module la_codec_stats_pipeline16 #(
 
             s2a_valid <= s2_valid;
             s2a_fixed2_enable <= s2_fixed2_enable;
+            s2a_pattern_enable <= s2_pattern_enable;
             s2a_event_vcd_enable <= s2_event_vcd_enable;
             s2a_rice_gap_enable <= s2_rice_gap_enable;
             s2a_raw_escape_enable <= s2_raw_escape_enable;
             s2a_realtime_credit_words <= s2_realtime_credit_words;
             s2a_event_mask <= s2_event_mask;
+            s2a_pattern_count <= s2_pattern_count;
             s2a_event_count <= {2'd0, s2_cnt0} + {2'd0, s2_cnt1} +
                                 {2'd0, s2_cnt2} + {2'd0, s2_cnt3};
             s2a_fixed_count <= s2_fixed_count;
@@ -663,11 +740,13 @@ module la_codec_stats_pipeline16 #(
 
             s3_valid <= s2a_valid;
             s3_fixed2_enable <= s2a_fixed2_enable;
+            s3_pattern_enable <= s2a_pattern_enable;
             s3_event_vcd_enable <= s2a_event_vcd_enable;
             s3_rice_gap_enable <= s2a_rice_gap_enable;
             s3_raw_escape_enable <= s2a_raw_escape_enable;
             s3_realtime_credit_words <= s2a_realtime_credit_words;
             s3_event_mask <= s2a_event_mask;
+            s3_pattern_count <= s2a_pattern_count;
             s3_event_count <= s2a_event_count;
             s3_fixed_count <= s2a_fixed_count;
             s3_low_has <= s2a_low_has;
@@ -680,11 +759,13 @@ module la_codec_stats_pipeline16 #(
 
             s3b_valid <= s3_valid;
             s3b_fixed2_enable <= s3_fixed2_enable;
+            s3b_pattern_enable <= s3_pattern_enable;
             s3b_event_vcd_enable <= s3_event_vcd_enable;
             s3b_rice_gap_enable <= s3_rice_gap_enable;
             s3b_raw_escape_enable <= s3_raw_escape_enable;
             s3b_realtime_credit_words <= s3_realtime_credit_words;
             s3b_event_mask <= s3_event_mask;
+            s3b_pattern_count <= s3_pattern_count;
             s3b_event_count <= s3_event_count;
             s3b_fixed_count <= s3_fixed_count;
             s3b_low_has <= s3_low_has;
@@ -696,11 +777,13 @@ module la_codec_stats_pipeline16 #(
 
             s3c_valid <= s3b_valid;
             s3c_fixed2_enable <= s3b_fixed2_enable;
+            s3c_pattern_enable <= s3b_pattern_enable;
             s3c_event_vcd_enable <= s3b_event_vcd_enable;
             s3c_rice_gap_enable <= s3b_rice_gap_enable;
             s3c_raw_escape_enable <= s3b_raw_escape_enable;
             s3c_realtime_credit_words <= s3b_realtime_credit_words;
             s3c_event_mask <= s3b_event_mask;
+            s3c_pattern_count <= s3b_pattern_count;
             s3c_event_count <= s3b_event_count;
             s3c_fixed_count <= s3b_fixed_count;
             s3c_low_has <= s3b_low_has;
@@ -712,11 +795,13 @@ module la_codec_stats_pipeline16 #(
 
             s3d_valid <= s3c_valid;
             s3d_fixed2_enable <= s3c_fixed2_enable;
+            s3d_pattern_enable <= s3c_pattern_enable;
             s3d_event_vcd_enable <= s3c_event_vcd_enable;
             s3d_rice_gap_enable <= s3c_rice_gap_enable;
             s3d_raw_escape_enable <= s3c_raw_escape_enable;
             s3d_realtime_credit_words <= s3c_realtime_credit_words;
             s3d_event_mask <= s3c_event_mask;
+            s3d_pattern_count <= s3c_pattern_count;
             s3d_event_count <= s3c_event_count;
             s3d_fixed_count <= s3c_fixed_count;
             s3d_rice_q_sum <= s3c_final_rice_q_sum;
@@ -724,21 +809,25 @@ module la_codec_stats_pipeline16 #(
             s4p_valid <= s3d_valid;
             if (s3d_valid) begin
                 s4p_fixed2_enable <= s3d_fixed2_enable;
+                s4p_pattern_enable <= s3d_pattern_enable;
                 s4p_event_vcd_enable <= s3d_event_vcd_enable;
                 s4p_rice_gap_enable <= s3d_rice_gap_enable;
                 s4p_raw_escape_enable <= s3d_raw_escape_enable;
                 s4p_realtime_credit_words <= s3d_realtime_credit_words;
                 s4p_event_mask <= s3d_event_mask;
+                s4p_pattern_count <= s3d_pattern_count;
                 s4p_event_count <= s3d_event_count;
                 s4p_fixed_count <= s3d_fixed_count;
                 s4p_rice_gap_bits_wide <= s4p_rice_gap_bits_next;
             end else begin
                 s4p_fixed2_enable <= 1'b0;
+                s4p_pattern_enable <= 1'b0;
                 s4p_event_vcd_enable <= 1'b0;
                 s4p_rice_gap_enable <= 1'b0;
                 s4p_raw_escape_enable <= 1'b0;
                 s4p_realtime_credit_words <= 8'd0;
                 s4p_event_mask <= 16'd0;
+                s4p_pattern_count <= 5'd0;
                 s4p_event_count <= 5'd0;
                 s4p_fixed_count <= 5'd0;
                 s4p_rice_gap_bits_wide <= 10'd0;
@@ -747,22 +836,26 @@ module la_codec_stats_pipeline16 #(
             s4q_valid <= s4p_valid;
             if (s4p_valid) begin
                 s4q_fixed2_enable <= s4p_fixed2_enable;
+                s4q_pattern_enable <= s4p_pattern_enable;
                 s4q_event_vcd_enable <= s4p_event_vcd_enable;
                 s4q_rice_gap_enable <= s4p_rice_gap_enable;
                 s4q_raw_escape_enable <= s4p_raw_escape_enable;
                 s4q_realtime_credit_words <= s4p_realtime_credit_words;
                 s4q_event_mask <= s4p_event_mask;
+                s4q_pattern_count <= s4p_pattern_count;
                 s4q_event_count <= s4p_event_count;
                 s4q_fixed_count <= s4p_fixed_count;
                 s4q_rice_gap_bits_wide <= s4p_rice_gap_bits_wide;
                 s4q_rice_payload_bits <= s4q_rice_payload_bits_next;
             end else begin
                 s4q_fixed2_enable <= 1'b0;
+                s4q_pattern_enable <= 1'b0;
                 s4q_event_vcd_enable <= 1'b0;
                 s4q_rice_gap_enable <= 1'b0;
                 s4q_raw_escape_enable <= 1'b0;
                 s4q_realtime_credit_words <= 8'd0;
                 s4q_event_mask <= 16'd0;
+                s4q_pattern_count <= 5'd0;
                 s4q_event_count <= 5'd0;
                 s4q_fixed_count <= 5'd0;
                 s4q_rice_gap_bits_wide <= 10'd0;
@@ -771,9 +864,9 @@ module la_codec_stats_pipeline16 #(
 
             s4c_valid <= s4q_valid;
             if (s4q_valid) begin
-                s4c_candidate_valid <= {raw_valid, rice_valid, vcd_valid, fixed2_valid};
-                s4c_candidate_cost_flat <= {raw_cost, rice_cost, vcd_cost, fixed2_cost};
-                s4c_candidate_meta_flat <= {raw_meta, rice_meta, vcd_meta, fixed2_meta};
+                s4c_candidate_valid <= {raw_valid, rice_valid, vcd_valid, slot0_valid};
+                s4c_candidate_cost_flat <= {raw_cost, rice_cost, vcd_cost, slot0_cost};
+                s4c_candidate_meta_flat <= {raw_meta, rice_meta, vcd_meta, slot0_meta};
                 s4c_realtime_capacity <= realtime_capacity;
                 s4c_event_mask <= s4q_event_mask;
                 s4c_rice_gap_bits <= s4q_rice_gap_bits_wide[7:0];
@@ -789,7 +882,7 @@ module la_codec_stats_pipeline16 #(
             s4_valid <= s4c_valid;
             if (s4c_valid) begin
                 s4_candidate_valid <= s4c_candidate_valid;
-                s4_candidate_realtime_ok <= {raw_rt, rice_rt, vcd_rt, fixed2_rt};
+                s4_candidate_realtime_ok <= {raw_rt, rice_rt, vcd_rt, slot0_rt};
                 s4_candidate_cost_flat <= s4c_candidate_cost_flat;
                 s4_candidate_meta_flat <= s4c_candidate_meta_flat;
                 s4_event_mask <= s4c_event_mask;
@@ -832,6 +925,13 @@ module la_codec_stats_pipeline16 #(
             s7_candidate_meta_flat <= s6_candidate_meta_flat;
             s7_event_mask <= s6_event_mask;
             s7_rice_gap_bits <= s6_rice_gap_bits;
+
+            s8_candidate_valid <= s7_candidate_valid;
+            s8_candidate_realtime_ok <= s7_candidate_realtime_ok;
+            s8_candidate_cost_flat <= s7_candidate_cost_flat;
+            s8_candidate_meta_flat <= s7_candidate_meta_flat;
+            s8_event_mask <= s7_event_mask;
+            s8_rice_gap_bits <= s7_rice_gap_bits;
         end
     end
 

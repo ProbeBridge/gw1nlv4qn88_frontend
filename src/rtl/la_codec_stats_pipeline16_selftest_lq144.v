@@ -82,6 +82,7 @@ module la_codec_stats_pipeline16_selftest_lq144 #(
         .reset(reset),
         .in_valid(in_valid),
         .fixed2_enable(1'b1),
+        .pattern_enable(1'b1),
         .event_vcd_enable(1'b1),
         .rice_gap_enable(1'b1),
         .raw_escape_enable(1'b1),

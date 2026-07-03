@@ -42,6 +42,9 @@ The required candidate families are:
 - RLE/run-length style coding.
 - VCD/event-change style coding.
 - Rice/gap or similar low-entropy coding.
+- Pattern coding for common LA byte patterns such as `00`, `ff`, `55`, and
+  `aa`, because clocks and inverted clocks are common user signals and should
+  not force raw fallback.
 - BPD/delta-style coding where it is useful.
 
 The first implementation should prefer parallel cost estimators over multiple

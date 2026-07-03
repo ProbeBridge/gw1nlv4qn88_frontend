@@ -22,20 +22,36 @@ module la_codec_candidate_selector #(
     output reg [META_WIDTH-1:0] select_meta,
     output reg overflow_required
 );
-    wire cand0_ok = in_valid && cand_valid[0] && cand_realtime_ok[0];
-    wire cand1_ok = in_valid && cand_valid[1] && cand_realtime_ok[1];
-    wire cand2_ok = in_valid && cand_valid[2] && cand_realtime_ok[2];
-    wire cand3_ok = in_valid && cand_valid[3] && cand_realtime_ok[3];
+    wire cand0_ok_in = in_valid && cand_valid[0] && cand_realtime_ok[0];
+    wire cand1_ok_in = in_valid && cand_valid[1] && cand_realtime_ok[1];
+    wire cand2_ok_in = in_valid && cand_valid[2] && cand_realtime_ok[2];
+    wire cand3_ok_in = in_valid && cand_valid[3] && cand_realtime_ok[3];
 
-    wire [COST_WIDTH-1:0] cand0_cost = cand_cost_flat[0*COST_WIDTH +: COST_WIDTH];
-    wire [COST_WIDTH-1:0] cand1_cost = cand_cost_flat[1*COST_WIDTH +: COST_WIDTH];
-    wire [COST_WIDTH-1:0] cand2_cost = cand_cost_flat[2*COST_WIDTH +: COST_WIDTH];
-    wire [COST_WIDTH-1:0] cand3_cost = cand_cost_flat[3*COST_WIDTH +: COST_WIDTH];
+    reg pre_valid;
+    reg [3:0] pre_ok;
+    reg [COST_WIDTH-1:0] pre_cost0;
+    reg [COST_WIDTH-1:0] pre_cost1;
+    reg [COST_WIDTH-1:0] pre_cost2;
+    reg [COST_WIDTH-1:0] pre_cost3;
+    reg [META_WIDTH-1:0] pre_meta0;
+    reg [META_WIDTH-1:0] pre_meta1;
+    reg [META_WIDTH-1:0] pre_meta2;
+    reg [META_WIDTH-1:0] pre_meta3;
 
-    wire [META_WIDTH-1:0] cand0_meta = cand_meta_flat[0*META_WIDTH +: META_WIDTH];
-    wire [META_WIDTH-1:0] cand1_meta = cand_meta_flat[1*META_WIDTH +: META_WIDTH];
-    wire [META_WIDTH-1:0] cand2_meta = cand_meta_flat[2*META_WIDTH +: META_WIDTH];
-    wire [META_WIDTH-1:0] cand3_meta = cand_meta_flat[3*META_WIDTH +: META_WIDTH];
+    wire cand0_ok = pre_valid && pre_ok[0];
+    wire cand1_ok = pre_valid && pre_ok[1];
+    wire cand2_ok = pre_valid && pre_ok[2];
+    wire cand3_ok = pre_valid && pre_ok[3];
+
+    wire [COST_WIDTH-1:0] cand0_cost = pre_cost0;
+    wire [COST_WIDTH-1:0] cand1_cost = pre_cost1;
+    wire [COST_WIDTH-1:0] cand2_cost = pre_cost2;
+    wire [COST_WIDTH-1:0] cand3_cost = pre_cost3;
+
+    wire [META_WIDTH-1:0] cand0_meta = pre_meta0;
+    wire [META_WIDTH-1:0] cand1_meta = pre_meta1;
+    wire [META_WIDTH-1:0] cand2_meta = pre_meta2;
+    wire [META_WIDTH-1:0] cand3_meta = pre_meta3;
 
     wire pair01_take1 = cand1_ok && (!cand0_ok || (cand1_cost < cand0_cost));
     wire pair23_take3 = cand3_ok && (!cand2_ok || (cand3_cost < cand2_cost));
@@ -82,6 +98,16 @@ module la_codec_candidate_selector #(
 
     always @(posedge clk or posedge reset) begin
         if (reset) begin
+            pre_valid <= 1'b0;
+            pre_ok <= 4'd0;
+            pre_cost0 <= {COST_WIDTH{1'b0}};
+            pre_cost1 <= {COST_WIDTH{1'b0}};
+            pre_cost2 <= {COST_WIDTH{1'b0}};
+            pre_cost3 <= {COST_WIDTH{1'b0}};
+            pre_meta0 <= {META_WIDTH{1'b0}};
+            pre_meta1 <= {META_WIDTH{1'b0}};
+            pre_meta2 <= {META_WIDTH{1'b0}};
+            pre_meta3 <= {META_WIDTH{1'b0}};
             stage1_valid <= 1'b0;
             stage1_pair01_valid <= 1'b0;
             stage1_pair23_valid <= 1'b0;
@@ -112,7 +138,18 @@ module la_codec_candidate_selector #(
             select_meta <= {META_WIDTH{1'b0}};
             overflow_required <= 1'b0;
         end else begin
-            stage1_valid <= in_valid;
+            pre_valid <= in_valid;
+            pre_ok <= {cand3_ok_in, cand2_ok_in, cand1_ok_in, cand0_ok_in};
+            pre_cost0 <= cand_cost_flat[0*COST_WIDTH +: COST_WIDTH];
+            pre_cost1 <= cand_cost_flat[1*COST_WIDTH +: COST_WIDTH];
+            pre_cost2 <= cand_cost_flat[2*COST_WIDTH +: COST_WIDTH];
+            pre_cost3 <= cand_cost_flat[3*COST_WIDTH +: COST_WIDTH];
+            pre_meta0 <= cand_meta_flat[0*META_WIDTH +: META_WIDTH];
+            pre_meta1 <= cand_meta_flat[1*META_WIDTH +: META_WIDTH];
+            pre_meta2 <= cand_meta_flat[2*META_WIDTH +: META_WIDTH];
+            pre_meta3 <= cand_meta_flat[3*META_WIDTH +: META_WIDTH];
+
+            stage1_valid <= pre_valid;
             stage1_pair01_valid <= pair01_valid;
             stage1_pair23_valid <= pair23_valid;
             stage1_pair01_id <= pair01_id;

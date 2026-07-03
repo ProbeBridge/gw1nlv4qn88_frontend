@@ -2411,3 +2411,77 @@ Conclusion:
 - Same-cycle adaptive statistics are not viable at 125 MHz on GW1N-4. The product path must use staged or previous-window statistics.
 - A staged 16-sample statistics/selector fabric with BPD_FIXED2, VCD/event, Rice/gap, and raw escape can close 125 MHz on GW1N-4 LQ144, but with little margin (+0.040 ns). The next product integration should keep this as a pipeline, not collapse it, and should watch margin after adding real emitters and FIFO interfaces.
 - For 2-4 parallel stats/encoder choices, use the same pattern: each candidate produces registered `{valid, realtime_ok, cost, meta}`, and a pipelined selector reduces costs over registered boundaries. Do not build a single-cycle multi-algorithm cost tree.
+
+## Pattern candidate compression attempt
+
+- Time: 2026-07-03 09:39
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+After reviewing the product direction, added a product-relevant high-compression
+candidate to `la_codec_stats_pipeline16`: `MODE_PATTERN = 0x7`. This candidate
+targets common logic-analyzer waveforms where every changed channel byte is one
+of:
+
+```text
+0x00 static low
+0xff static high
+0x55 sample-rate/2 clock phase
+0xaa inverted sample-rate/2 clock phase
+```
+
+The candidate reuses selector slot0 with `FIXED2`: if fixed2 is valid and
+cheaper it still wins; otherwise pattern can occupy slot0. This avoids widening
+the selector to five inputs. Pattern cost is estimated as:
+
+```text
+1 header word + ceil(changed_channel_count * 2 bits / 16)
+```
+
+For a 16-channel full-clock-like microblock this estimates 3 output words,
+versus 8 words raw and about 9 words for VCD/event. This is exactly the kind of
+compression family needed for a small-FPGA LA product; it compresses static
+levels, clocks, inverted clocks, and regular byte-level square-wave patterns.
+
+Functional verification passes:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_codec_stats_pipeline16_sim.ps1
+  PASS static_rice_zero
+  PASS fixed2_wins
+  PASS vcd_tie_beats_rice
+  PASS rice_dense_beats_raw
+  PASS pattern_clock_beats_raw
+  PASS rice_not_realtime_overflows
+  PASS tb_la_codec_stats_pipeline16
+
+powershell -ExecutionPolicy Bypass -File scripts\run_codec_candidate_selector_sim.ps1
+  PASS tb_la_codec_candidate_selector
+
+powershell -ExecutionPolicy Bypass -File scripts\run_bpd2_candidate_estimator16_sim.ps1
+  PASS tb_la_bpd2_candidate_estimator16
+
+powershell -ExecutionPolicy Bypass -File scripts\run_rice_gap_candidate16_sim.ps1
+  PASS tb_la_rice_gap_candidate16
+```
+
+PnR result on `GW1N-LV4LQ144C6/I5` did not close at 125MHz. First run after
+adding pattern failed at 108.127MHz with 27 setup endpoints. A focused selector
+fix added an input pre-register stage, moving the failure closer to target but
+still not passing:
+
+```text
+par_clk_d constraint:        125.000 MHz / 8.000 ns
+par_clk_d actual Fmax:       119.841 MHz
+setup/hold violated:         5 / 0
+TNS:                         -1.097 ns
+worst setup slack:           -0.344 ns
+resource: Logic 830/4608, Register 1228/3756, I/O 24/120, BSRAM 0
+worst family: selector pre_cost0 -> pair01_take -> stage1_pair01_meta
+```
+
+Per the stop-on-failure instruction, this iteration stops here and preserves the
+failed-but-functional prototype. The next fix should not remove the pattern
+candidate. It should split `la_codec_candidate_selector` one stage further:
+register candidate costs/metas, compute pair winners, then select pair meta/cost
+in the following cycle. That turns the current `cost compare -> meta mux ->
+stage1 register` path into two short registered paths.

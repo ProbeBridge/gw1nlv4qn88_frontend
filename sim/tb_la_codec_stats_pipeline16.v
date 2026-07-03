@@ -5,11 +5,13 @@ module tb_la_codec_stats_pipeline16;
     localparam [3:0] MODE_RAW_ESCAPE = 4'h3;
     localparam [3:0] MODE_EVENT_VCD  = 4'h4;
     localparam [3:0] MODE_RICE_GAP   = 4'h6;
+    localparam [3:0] MODE_PATTERN    = 4'h7;
 
     reg clk = 1'b0;
     reg reset = 1'b1;
     reg in_valid = 1'b0;
     reg fixed2_enable = 1'b1;
+    reg pattern_enable = 1'b1;
     reg event_vcd_enable = 1'b1;
     reg rice_gap_enable = 1'b1;
     reg raw_escape_enable = 1'b1;
@@ -40,6 +42,7 @@ module tb_la_codec_stats_pipeline16;
         .reset(reset),
         .in_valid(in_valid),
         .fixed2_enable(fixed2_enable),
+        .pattern_enable(pattern_enable),
         .event_vcd_enable(event_vcd_enable),
         .rice_gap_enable(rice_gap_enable),
         .raw_escape_enable(raw_escape_enable),
@@ -69,6 +72,7 @@ module tb_la_codec_stats_pipeline16;
         begin
             in_valid = 1'b0;
             fixed2_enable = 1'b1;
+            pattern_enable = 1'b1;
             event_vcd_enable = 1'b1;
             rice_gap_enable = 1'b1;
             raw_escape_enable = 1'b1;
@@ -206,6 +210,29 @@ module tb_la_codec_stats_pipeline16;
         set_ch(7, 8'h17);
         apply_case("rice_dense_beats_raw", 1, 0, 2'd2, MODE_RICE_GAP,
             4'd8, 16'd6, 16'h00ff, 8'd16, 4'b1100, 4'b1100);
+
+        clear_inputs();
+        fixed2_enable = 1'b0;
+        rice_gap_enable = 1'b0;
+        realtime_credit_words = 8'd3;
+        set_ch(0, 8'h55);
+        set_ch(1, 8'haa);
+        set_ch(2, 8'h55);
+        set_ch(3, 8'haa);
+        set_ch(4, 8'h55);
+        set_ch(5, 8'haa);
+        set_ch(6, 8'h55);
+        set_ch(7, 8'haa);
+        set_ch(8, 8'h55);
+        set_ch(9, 8'haa);
+        set_ch(10, 8'h55);
+        set_ch(11, 8'haa);
+        set_ch(12, 8'h55);
+        set_ch(13, 8'haa);
+        set_ch(14, 8'h55);
+        set_ch(15, 8'haa);
+        apply_case("pattern_clock_beats_raw", 1, 0, 2'd0, MODE_PATTERN,
+            4'd0, 16'd3, 16'hffff, 8'd32, 4'b1011, 4'b0001);
 
         clear_inputs();
         fixed2_enable = 1'b0;
