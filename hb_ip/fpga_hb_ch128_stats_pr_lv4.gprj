@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1N-4" pn="GW1N-LV4LQ144C6/I5">gw1n4-011</Device>
+    <FileList>
+        <File path="rtl/sm128_to_cm128_tile8.v" type="file.verilog" enable="1"/>
+        <File path="rtl/hb_ch128_rle_raw_stats.v" type="file.verilog" enable="1"/>
+        <File path="rtl/hb_ch128_stats_pr_top.v" type="file.verilog" enable="1"/>
+        <File path="constraints/hb_ch128_stats_pr_lv4.cst" type="file.cst" enable="1"/>
+        <File path="constraints/hb_ch128_stats_pr_lv4.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

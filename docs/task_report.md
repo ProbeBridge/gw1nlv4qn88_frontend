@@ -2590,3 +2590,238 @@ Implemented and tested hb_ip hb_128bit_sdpb_read. Icarus simulation passes in RE
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Added hb_ip/docs/hb_128bit_sdpb_read.md with module usage, READ_MODE guidance, address map, rd_start/out_valid/out_done timing, ping-pong ownership notes, and the validated 125MHz write / 250MHz read PnR result.
+
+## sm128_to_cm128_tile16 feasibility check
+
+- Time: 2026-07-04 08:44:46
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Evaluated a tile16 converter that maps 16 input sm128 beats into 16 channel-major rows, one channel per 128-bit row with 16 consecutive channel bytes. The timing-clean structure required two 16x128 register banks, one capturing while the other shifts out. It passed standalone GW1N-LV9LQ144C6/I5 PnR at 125MHz with setup/hold violated endpoints 0/0, Actual Fmax 127.188MHz, and worst setup slack +0.138ns, but resource use was too high: Logic 4166/8640 and Register 4507/6843. Since GW1N-4 has only about 3456 FFs and moving to GW1N-9 would materially raise BOM cost, this tile16 approach is abandoned. The uncommitted tile16 RTL/test/PR files were removed; keep tile8 as the baseline and look for a lower-FF encoder-facing layout.
+
+## GW1N-4 hb_ip standalone tests
+
+- Time: 2026-07-04 09:12:42
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+- Device/package used by the standalone PR tests: `GW1N-4` / `GW1N-LV4LQ144C6/I5` (`gw1n4-011`). This validates LV4 resource/timing behavior with the available LQ144 constraints; a final QN88 pinout run is still needed before package signoff.
+
+Created standalone LV4 Gowin projects, timing constraints, pin constraints, and run scripts for the three currently relevant hb_ip blocks:
+
+```text
+hb_ip/fpga_sm128_to_cm128_tile8_pr_lv4.gprj
+hb_ip/fpga_hb_ch128_stats_pr_lv4.gprj
+hb_ip/fpga_hb_128bit_sdpb_read_pr_lv4.gprj
+hb_ip/scripts/run_gowin_sm128_to_cm128_tile8_pr_lv4.ps1
+hb_ip/scripts/run_gowin_hb_ch128_stats_pr_lv4.ps1
+hb_ip/scripts/run_gowin_hb_128bit_sdpb_read_pr_lv4.ps1
+```
+
+Commands run:
+
+```text
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_sm128_to_cm128_tile8_pr_lv4.ps1
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_ch128_stats_pr_lv4.ps1
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_128bit_sdpb_read_pr_lv4.ps1
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_ch128_rle_raw_stats_sim.ps1
+```
+
+Results:
+
+```text
+sm128_to_cm128_tile8 standalone:
+  Constraint: clk_125m 125.000 MHz
+  Actual Fmax: 129.993 MHz
+  Setup/Hold violated endpoints: 0/0
+  Worst setup slack: +0.307 ns
+  Resource: Logic 1058/4608, Register 1835/3756, Logic FF 1833/3456, CLS 1085/2304, BSRAM 0
+
+hb_ch128_stats chain (sm128_to_cm128_tile8 + hb_ch128_rle_raw_stats + PR top):
+  Constraint: clk_125m 125.000 MHz
+  Actual Fmax: 115.163 MHz
+  Setup/Hold violated endpoints: 8/0
+  TNS: -2.253 ns
+  Worst setup slack: -0.683 ns
+  Resource: Logic 1406/4608, Register 2543/3756, Logic FF 2543/3456, CLS 1606/2304, BSRAM 0
+  Functional sim: PASS tb_hb_ch128_rle_raw_stats blocks=4 last_map=fffd
+
+hb_128bit_sdpb_read standalone:
+  Constraint: wr_clk_125m 125.000 MHz, rd_clk_250m 250.000 MHz
+  Actual Fmax: wr_clk 157.811 MHz, rd_clk 275.178 MHz
+  Setup/Hold violated endpoints: 0/0 on both clocks
+  Worst rd_clk setup slack: +0.366 ns
+  Resource: Logic 67/4608, Register 106/3756, Logic FF 105/3456, CLS 68/2304, BSRAM 4/10 SDPX9B
+```
+
+Conclusion: on GW1N-4, `sm128_to_cm128_tile8` and `hb_128bit_sdpb_read` are viable as standalone 125MHz / 250MHz IPs. The current stats chain is functionally correct but not timing-clean at 125MHz on LV4. The failing paths are inside `hb_ch128_rle_raw_stats`, mainly `si_row` selecting per-row `run_*` / `last_*` state into S0 and a secondary `change_mask64` / `popcount7` path. A quick extra register stage before S0 was tested and discarded because it increased FF pressure and moved the critical path into change-mask/popcount with worse overall PnR.
+
+Next work: redesign stats for LV4 instead of adding broad buffering. The likely direction is to exploit fixed row order so the current row state does not need an 8-way mux every cycle, and to keep popcount/change-mask split across short registered stages. Area is already tight: the stats chain alone uses 2543/3456 logic FFs on GW1N-4, so a tile16-style 2048+ FF staging approach is not acceptable.
+
+## hb_ch128_stats LV4 timing fix
+
+- Time: 2026-07-04 10:18:05
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Reworked `hb_ip/rtl/hb_ch128_rle_raw_stats.v` to make the statistics pipeline fit GW1N-4 timing.
+
+Change summary:
+
+```text
+- Replaced per-row flattened state + 8:1 select_run/select_last muxes with an 8-lane fixed-order state ring.
+- S0 now reads lane0 directly; the ring shifts once per consumed row.
+- The computed row state is written back into lane2, so it reaches lane0 before the same row appears again in the continuous 0..7 row stream.
+- Split the popcount path by registering pair sums before the final 7-bit popcount result.
+- Kept the external hb_ch128_rle_raw_stats interface and mode-map semantics unchanged.
+```
+
+Functional simulation still passes:
+
+```text
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_ch128_rle_raw_stats_sim.ps1
+PASS tb_hb_ch128_rle_raw_stats blocks=4 last_map=fffd
+```
+
+GW1N-4 PnR was rerun:
+
+```text
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_ch128_stats_pr_lv4.ps1
+Device/package: GW1N-4 / GW1N-LV4LQ144C6/I5
+Constraint: clk_125m 125.000 MHz
+Actual Fmax: 137.639 MHz
+Setup/Hold violated endpoints: 0/0
+TNS: 0.000 ns
+Worst setup slack from timing_paths: +0.735 ns
+Resource: Logic 1300/4608, Register 2429/3756, Logic FF 2429/3456, CLS 1490/2304, BSRAM 0
+```
+
+Comparison to previous baseline:
+
+```text
+Before: Fmax 115.163 MHz, setup violations 8, TNS -2.253 ns, Logic 1406, Logic FF 2543, CLS 1606
+After:  Fmax 137.639 MHz, setup violations 0, TNS  0.000 ns, Logic 1300, Logic FF 2429, CLS 1490
+```
+
+Conclusion: the stats pipeline is now timing-clean at 125MHz on GW1N-4 in the standalone chain (`sm128_to_cm128_tile8 + hb_ch128_rle_raw_stats + PR top`). The important design constraint is that the input valid row stream must remain continuous in the fixed `0..7` order generated by `sm128_to_cm128_tile8`; the ring state organization intentionally relies on that order to avoid random row muxes.
+
+## Integer-rate arbitrary-channel codec architecture
+
+- Time: 2026-07-04 12:35:50
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+The target codec requirement was narrowed to arbitrary channel selection with sample rates that are integer divisors of the 1GHz input stream. Supported rates are products of the prime factors of 1GHz, such as 500MHz, 250MHz, 200MHz, 125MHz, 100MHz, 50MHz, 20MHz, down to 200kHz and 100kHz. This removes the need for a fractional NCO in the first product architecture.
+
+Important architecture correction:
+
+```text
+sm128_to_cm128_tile8 + 4-BSRAM SDPB stores full oversampled raw data.
+That is useful for raw/debug/bypass, but it is not the right main path for arbitrary-rate per-channel capture.
+```
+
+If the encoder reads the full oversampled raw block and then applies rate selection, filtering, and per-channel framing, the system still pays the full raw-data BSRAM and read-bandwidth cost. For low-rate or sparse-channel configurations this wastes most of the BSRAM traffic and keeps the encoder too large.
+
+Recommended main path:
+
+```text
+1GHz sm128 input
+  -> per-channel integer decimator / optional digital filter
+  -> per-channel bit packer
+  -> compact frame RAM / stage buffer
+  -> descriptor FIFO
+  -> channel frame encoder
+  -> output FIFO / serializer
+```
+
+Rate model:
+
+```text
+sample_rate = 1GHz / D
+D = 2^a * 5^b
+```
+
+Each enabled channel selects a `rate_id` that maps to an integer divisor `D`. Hardware uses counters or small rate tables, not a fractional phase accumulator.
+
+Frontend module direction:
+
+```text
+hb_ch16_intdec_frame_frontend
+  input:  sm128_data, cfg_ch_enable[15:0], cfg_rate_id[ch], cfg_filter_mode[ch]
+  output: compact payload writes, per-channel descriptors
+```
+
+Filtering should be configuration-controlled and cheap in the first version:
+
+```text
+PICK:
+  select one sample from each decimation window; this preserves normal logic-analyzer sampling semantics.
+
+MAJORITY / integrate-and-dump:
+  count ones in the decimation window and output ones >= threshold; useful for low-rate glitch rejection.
+
+UPDOWN_IIR:
+  optional later extension using a small saturating up/down counter per channel.
+```
+
+Compact channel frame descriptor:
+
+```text
+ch_id
+rate_id
+filter_mode
+t0 / base_sample_index
+sample_count
+mode: RAW or RLE
+payload_base
+raw_words
+rle_count
+frame_words
+```
+
+The compact frame buffer stores already-decimated channel payloads, not full oversampled raw blocks. For example, a 256-sample channel frame needs only 16 x 16-bit payload words before compression. This is far more BSRAM-efficient than storing the whole oversampled 16-channel block.
+
+Encoder direction:
+
+```text
+1. Read completed channel-frame descriptors.
+2. Check output FIFO credit >= frame_words.
+3. Emit a small per-channel frame header.
+4. Emit RAW bit-packed payload directly, or emit RLE tokens generated from the compact channel payload.
+```
+
+Proposed per-channel frame format:
+
+```text
+word0  sync/type
+word1  frame_words
+word2  ch_id + rate_id + filter/mode flags
+word3  sample_count
+word4  t0 low
+word5  t0 high
+word6  raw_words or rle_count
+payload...
+```
+
+RAW payload is bit-packed samples. RLE payload uses word-aligned tokens, for example `{run_len[14:0], value}` with long runs split across multiple tokens.
+
+Bandwidth rule:
+
+```text
+sum(enabled channel sample rates) + frame overhead <= output bandwidth
+```
+
+The design must reject, stop, or mark overflow for configurations that exceed the physical output capacity. Arbitrary channels and rates means arbitrary legal integer-rate configurations, not a promise that every combination can stream in real time through a 2Gbps output.
+
+Role of existing hb_ip blocks:
+
+```text
+sm128_to_cm128_tile8 + hb_128bit_sdpb_read:
+  keep as raw/debug/bypass and full-rate block experiments.
+
+hb_ch128_rle_raw_stats:
+  useful proof that channel-major block statistics can close timing, but not the final arbitrary-rate main-path stats block.
+
+New main-path modules:
+  hb_ch16_intdec_frame_frontend
+  hb_ch_frame_compact_buffer
+  hb_ch_frame_encoder
+```
+
+Next implementation step: prototype `hb_ch16_intdec_frame_frontend` for a small integer-rate set (`/1`, `/2`, `/4`, `/5`, `/8`, `/10`, `/20`) with `PICK` mode first, then add `MAJORITY` filtering and descriptor/frame length generation.
