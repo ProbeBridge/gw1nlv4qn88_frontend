@@ -2825,3 +2825,82 @@ New main-path modules:
 ```
 
 Next implementation step: prototype `hb_ch16_intdec_frame_frontend` for a small integer-rate set (`/1`, `/2`, `/4`, `/5`, `/8`, `/10`, `/20`) with `PICK` mode first, then add `MAJORITY` filtering and descriptor/frame length generation.
+
+## Mix32 encoder stage-buffer pressure bench
+
+- Time: 2026-07-04 16:30:00
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Implemented a standalone pressure bench for the proposed encoder-side staging
+path:
+
+```text
+source 32-bit BSRAM read
+  -> hb_mix32_encoder_core
+  -> 1x 512x36 SDPB stage buffer split into 2 or 4 logical pages
+  -> dummy committed-page drain
+```
+
+Added files:
+
+```text
+src/rtl/hb_mix32_encoder_core.v
+src/rtl/hb_mix32_stage_sdpb_pages.v
+src/rtl/hb_mix32_encoder_perf_top_lq144.v
+sim/tb_hb_mix32_encoder_pressure.v
+scripts/run_hb_mix32_encoder_pressure_sim.ps1
+scripts/run_gowin_hb_mix32_encoder_perf_lq144.ps1
+constraints/hb_mix32_encoder_perf_lq144.cst
+constraints/hb_mix32_encoder_perf_lq144.sdc
+fpga_hb_mix32_encoder_perf_lq144.gprj
+```
+
+Functional simulation passes for both 4-page and 2-page stage-buffer splits:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_hb_mix32_encoder_pressure_sim.ps1 -StagePages 4
+  PASS raw_random pages=4 input=512 payload=512 stage=560 frames=6 drained=6 maxq=1 stalls=56 cycles=1154
+  PASS const_zero pages=4 input=512 payload=6 stage=54 frames=6 drained=6 maxq=1 stalls=61 cycles=1103
+  PASS word_runs pages=4 input=512 payload=512 stage=560 frames=6 drained=6 maxq=1 stalls=61 cycles=1159
+  PASS mixed_run_raw pages=4 input=512 payload=128 stage=176 frames=6 drained=6 maxq=2 stalls=61 cycles=1110
+  PASS channel_interleave pages=4 input=512 payload=512 stage=560 frames=6 drained=6 maxq=1 stalls=61 cycles=1159
+
+powershell -ExecutionPolicy Bypass -File scripts\run_hb_mix32_encoder_pressure_sim.ps1 -StagePages 2
+  PASS raw_random pages=2 input=512 payload=512 stage=536 frames=3 drained=3 maxq=1 stalls=23 cycles=1191
+  PASS const_zero pages=2 input=512 payload=3 stage=27 frames=3 drained=3 maxq=1 stalls=25 cycles=1067
+  PASS word_runs pages=2 input=512 payload=512 stage=536 frames=3 drained=3 maxq=1 stalls=25 cycles=1194
+  PASS mixed_run_raw pages=2 input=512 payload=128 stage=152 frames=3 drained=3 maxq=2 stalls=25 cycles=1098
+  PASS channel_interleave pages=2 input=512 payload=512 stage=536 frames=3 drained=3 maxq=1 stalls=25 cycles=1194
+```
+
+The current timing-oriented core uses a registered input word and a two-slot
+token path (`out` plus one pending token), with an added emit register stage
+between token decision and stage-buffer write. This is functionally useful for
+measuring pressure, but it still does not close 125MHz on GW1N-LV4:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts\run_gowin_hb_mix32_encoder_perf_lq144.ps1
+Device: GW1N-4B / GW1N-LV4LQ144C6/I5
+Constraint: par_clk_d 125.000MHz
+Actual Fmax: 72.577MHz
+Setup/Hold violated endpoints: 601/0
+Setup TNS: -1325.240ns
+Resource: Logic 936/4608, Register 618/3756, CLS 632/2304, BSRAM 2/10 SDPX9B, CLKDIV 1/6, rPLL 1/2
+```
+
+Worst paths are still inside the encoder token decision, from `s_data` through
+byte classification/run decision into `emit*_data`. Conclusion: one cycle for
+byte classification plus run decision is still too long on LV4. The next
+encoder pass should split this into at least two registered stages:
+
+```text
+S0 source BSRAM read return register
+S1 byte classifier: same4/value/raw_word/ch/last
+S2 run-state update and token decision
+S3 token-slot/stage-buffer write
+```
+
+This pressure bench supports the higher-level architecture choice of keeping a
+separate encoded-frame stage buffer, but it also shows that the selected
+encoder cannot be a single-cycle word classifier plus RLE/RAW token emitter at
+125MHz on GW1N-LV4.
