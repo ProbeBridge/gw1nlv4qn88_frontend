@@ -2904,3 +2904,905 @@ This pressure bench supports the higher-level architecture choice of keeping a
 separate encoded-frame stage buffer, but it also shows that the selected
 encoder cannot be a single-cycle word classifier plus RLE/RAW token emitter at
 125MHz on GW1N-LV4.
+
+## 4ch RAW/RLE A-stage prototype test
+
+- Time: 2026-07-04 21:40:27
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented hb_ip 4-channel A-architecture prototype `hb_sm4ch_raw_rle_stage_a` with two independent 512x32 SDPX9B stage buffers: one complete RAW fallback buffer and one RLE candidate buffer. The input is sample-major sm128; channels 0..3 are extracted directly, RAW is packed as four consecutive bytes per channel word, and RLE emits 16-bit `{run_len_minus1,value}` tokens packed into 32-bit stage words while the candidate remains alive. Added a PR selftest top, simulation testbench, LV4 constraints/project, and scripts.
+
+Functional simulation command:
+
+```text
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_raw_rle_stage_a_sim.ps1
+```
+
+Simulation result:
+
+```text
+PASS tb_hb_sm4ch_raw_rle_stage_a blocks=3
+```
+
+The test covers three cases: all-constant channels select RLE with one token/channel, run-length-4 channels select RLE with 32 tokens/channel and validate first/last packed token words, and every-byte-toggling channels abandon RLE and select RAW while RAW first/last words are checked.
+
+Gowin PnR command:
+
+```text
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_sm4ch_raw_rle_stage_a_pr_lv4.ps1
+```
+
+Target: GW1N-4 / GW1N-LV4LQ144C6/I5, 125MHz `clk_125m` constraint.
+
+First monolithic token-pack result after functional pass:
+
+```text
+Actual Fmax: 53.875MHz
+Setup/Hold violated endpoints: 888/0
+TNS: -5475.353ns
+Worst path: sm_data_3_s0 -> dut/desc_mode_map_3_s0
+Resource: Logic 2039, Register 1053, CLS 1314, BSRAM 2/10 SDPX9B
+```
+
+A quick S1/S2 split was then tested by staging RLE token events one cycle before token packing and descriptor capture. Simulation still passed, but PnR got worse:
+
+```text
+Actual Fmax: 45.878MHz
+Setup/Hold violated endpoints: 1127/0
+TNS: -8728.121ns
+Worst path: dut/rle_token_count[0]_7_s0 -> dut/rle_q_data1[1]_3_s1/CE
+Resource: Logic 1719, Register 1157, CLS 1182, BSRAM 2/10 SDPX9B
+```
+
+Conclusion: the A architecture concept is functionally valid and uses the expected two BSRAMs for 4 channels, but this RTL shape is not timing-viable on GW1N-4. The blocker is not the RAW/RLE dual-buffer idea; it is the shared variable-index token packer/queue control, which Gowin maps into a large cross-channel control cone. There is no timing margin to test B yet.
+
+Next implementation direction: replace the shared task/indexed RLE writer with four small per-channel RLE lane modules, each with local token pending/count/word queue state and a narrow registered request interface to a separate one-word-per-clock RLE RAM arbiter. Descriptor generation must consume registered per-lane summaries, not same-cycle token-pack state. Keep RAW packer separate because it is regular and not the failing path.
+
+## hb_sm4ch_raw_rle_stage_a small-state rewrite
+
+- Time: 2026-07-04 22:52:04
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Rewrote hb_sm4ch_rle_lane_a from the previous deep event/compare/token pipeline into a compact run-state/token-pending/half-token packer lane. Removed the 128-bit sm_data_s core register and changed the PR top stimulus from 128-bit LFSR plus 128-bit sm_data registers to an 8-bit counter-driven combinational sm_data pattern. Simulation passed: PASS tb_hb_sm4ch_raw_rle_stage_a blocks=3. Gowin PnR on GW1N-4 now reports Logic 722/4608, FF 792/3456, CLS 628/2304, BSRAM 2/10. Fmax is 104.675MHz against 125MHz target, so this is now an area-correct baseline but not a timing-closed implementation. Current worst paths are RAW/block_done control and compact RLE pending-token paths; next step should optimize timing from this smaller baseline instead of reintroducing wide preserved pipelines.
+
+## hb_sm4ch_raw_rle_stage_a 800MSps timing baseline
+
+- Time: 2026-07-04 23:13:57
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Set first-stage product target to 800MS/s per channel. Since each clock processes one byte per channel, the product target is 100MHz. Starting from the compact lane rewrite, added registered raw/lane idle qualification for block_done and a small input register stage inside hb_sm4ch_rle_lane_a. Simulation passed: PASS tb_hb_sm4ch_raw_rle_stage_a blocks=3. Gowin PnR on GW1N-4 reports Fmax 116.968MHz, equivalent to about 935.7MS/s per channel, with Logic 718/4608, FF 802/3456, CLS 633/2304, BSRAM 2/10. This now exceeds the 800MS/s phase-1 target with modest margin. Remaining worst paths are single RLE RAM write mux paths such as rle_grant to rle_ram_wr_data and compact lane pending-token generation. Next decision: either continue targeted timing cleanup toward 125MHz/1GS/s or proceed to frame writer plus dual-BSRAM output FIFO throughput testing.
+
+## hb_sm4ch stage-A frame writer integration
+
+- Time: 2026-07-05 05:33:48
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented `hb_sm4ch_stage_a_frame_writer`, an end-to-end 4-channel wrapper around `hb_sm4ch_raw_rle_stage_a`. The writer accepts `block_done`, reads selected RAW/RLE payloads from the stage RAM read ports, and writes a simple frame into two ping-pong 512x32 output BSRAM banks. Frame format is one block header, one channel header per channel, then RAW fixed 32 words/channel or RLE `ceil(token_count/2)` words/channel. RAW channel header token field is fixed to 0 because raw-mode RLE token counts are diagnostic/fallback state, not protocol payload.
+
+Added `hb_sm4ch_stage_a_frame_writer_pr_top`, LV4 CST/SDC/Gowin project/script, and `tb_hb_sm4ch_stage_a_frame_writer`. Simulation covers constant RLE, run4 RLE, and alternating RAW frames. Verified:
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_raw_rle_stage_a_sim.ps1` -> PASS.
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_stage_a_frame_writer_sim.ps1` -> PASS.
+
+Important implementation fix: stage RAM read data must be sampled three writer cycles after issuing an address because the writer address register and `READ_MODE=1` RAM output register stack together. The payload read valid pipe is therefore 3 stages; once filled it still writes one 32-bit payload word per clock.
+
+Timing/resource result for the final kept version with `hb_sm4ch_stage_a_frame_writer_pr_lv4.sdc` at 10.000ns (`clk_100m`) and Gowin timing-driven options enabled:
+- Actual Fmax: 89.507MHz, so it does not meet the 100MHz / 800MSps-per-channel phase-1 target.
+- Resource: Logic 1231/4608 (27%), FF 1381/3456 (40%), CLS 1086/2304 (48%), BSRAM 4/10 (40%).
+- Worst setup slack around -1.17ns. Worst paths are inside `hb_sm4ch_rle_lane_a`, mainly `in_byte_q/same_byte` through token/flush control into `pend_token` or `flush_pending`. Standalone stage A still reaches 116.968MHz with 2 BSRAM, so the issue is integration/layout pressure from writer + two output BSRAMs exposing the existing lane critical path.
+
+Tried and reverted negative RTL optimizations:
+- Added a token event register between run detection and pending token: simulation passed but Fmax worsened to 82.465MHz.
+- Reduced `run_len` from 8 bits to 7 bits: simulation passed but Fmax worsened to 83.918MHz.
+- Added `syn_keep` to lane input registers: simulation passed but Fmax only 88.784MHz and resource increased.
+
+Conclusion: the current stage-A-plus-writer architecture is functionally correct but not timing-clean for 800MSps/channel on GW1N-4 when the output FIFO BSRAMs are included. Since isolated stage A is fast enough, the next useful step is not more small local tweaks; it should either simplify the RLE lane control more aggressively, floorplan/physically separate stage and output RAMs if Gowin constraints allow it, or change architecture so the 100MHz capture side emits much simpler per-channel records/descriptors and moves frame formatting behind a registered/elastic boundary.
+
+## hb_sm4ch writer 100MHz timing closure
+
+- Time: 2026-07-05 05:42:38
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+本轮针对 `hb_sm4ch_stage_a_frame_writer` 做了两处保留的时序优化：
+
+1. 在 `hb_sm4ch_rle_lane_a` 中增加 `last_input_byte/same_byte_q`，把相邻字节比较从 token/flush 控制组合路径中提前到输入寄存阶段。这样切掉原先 `in_byte_q -> same_byte -> pend_token/flush_pending` 的关键路径。该改动单独测试时把集成 writer Fmax 从 89.507MHz 提高到约 96.849MHz。
+2. 在 `hb_sm4ch_stage_a_frame_writer` 中增加 `mode_shift/token_shift`，writer 消费 block 描述符后按通道顺序移位取 mode/token count，替代 `ch_idx` 动态索引函数计算 payload words。这样移除了 `ch_idx -> ch_payload_words` 的宽 mux 路径。
+
+保留版本已验证：
+
+```text
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_raw_rle_stage_a_sim.ps1
+PASS tb_hb_sm4ch_raw_rle_stage_a blocks=3
+
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_stage_a_frame_writer_sim.ps1
+PASS tb_hb_sm4ch_stage_a_frame_writer frames=3
+
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_sm4ch_stage_a_frame_writer_pr_lv4.ps1
+Actual Fmax: 100.314MHz @ clk_100m 10.000ns
+Worst setup slack: about +0.031ns
+Resource: Logic 1240/4608, Register 1433/3756, Logic FF 1432/3456, CLS 1071/2304, BSRAM 4/10
+```
+
+结论：`hb_sm4ch_raw_rle_stage_a + frame_writer + 2-bank output BSRAM` 现在刚好达到 100MHz，也就是第一阶段每通道 800MS/s 的实时处理目标。余量只有约 0.031ns，不能视为稳健 signoff；后续如果要产品化，需要继续给 writer 描述符/overflow 控制路径留余量，或者放宽布局/约束后复跑多次 seed。
+
+当前新的最差路径已经不在 RLE byte compare 上，而是 writer 顶层状态/overflow 相关路径，例如 `dut/state_1_s1 -> dut/overflow_s0`。这说明前两处优化方向有效，下一步若继续冲频，应优先处理 writer pending descriptor / overflow 组合控制，而不是再扩大 RLE lane 的寄存器数量。
+
+吞吐注意事项：writer 每拍只能写一个 32-bit 输出 word。全 RAW frame 为 1 个 block header + 4 个 channel header + 4*32 个 payload word = 133 word，超过 128-cycle 捕获窗口，因此连续全 RAW 在当前 32-bit/100MHz writer 格式下不能严格实时。当前 100MHz 结论主要证明 RLE/可压缩块路径具备实时编码基础；若必须覆盖连续不可压缩 RAW，需要改变输出格式、输出宽度、writer 时钟，或接受 backpressure/overflow 策略。
+
+## hb_sm4ch writer route-option timing margin
+
+- Time: 2026-07-05 06:00:11
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+本轮继续优化 `hb_sm4ch_raw_rle_stage_a + hb_sm4ch_stage_a_frame_writer` 的 100MHz 时序余量。
+
+保留改动：
+
+- 更新 `hb_ip/scripts/run_gowin_hb_sm4ch_stage_a_frame_writer_pr_lv4.ps1`，在原有 `timing_driven=1`、`clock_route_order=1` 基础上显式加入：
+
+```text
+set_option -place_option 0
+set_option -route_option 1
+set_option -route_maxfan 10
+```
+
+原因：Gowin SUG100/SUG1220 文档说明 `route_option=1` 会牺牲编译速度尝试更好的 route，`route_maxfan` 可限制 route 优化中的最大扇出。实测对当前 GW1N-4 设计有效。`place_option` 必须显式固定为 0，因为 sweep 中测试过 `place_option=1`，Gowin 项目状态会保留该选项；如果脚本不重置，会复现到较差结果。
+
+本轮测试过但不保留的 RTL/实现尝试：
+
+1. 简化 writer pending overrun：删除同拍 `consume_pending` 特例，让 stage block 到来时只看 `pending_valid`。仿真通过，但 PnR 降到 98.519MHz，并暴露 `lane0/block_start_q -> lane3/token_count` 跨 lane route 路径。
+2. 对 `block_start_q` 加 `syn_preserve`，试图阻止跨 lane 合并。仿真通过，但 PnR 明显变差，44 个 setup endpoint 失败，说明该属性会破坏 Gowin 对 lane 内部逻辑的必要优化。
+3. 保留同拍消费语义，但将 overrun 延迟到 `pending_overrun_q` 再置 `overflow`。仿真通过，但 PnR 降到 98.113MHz，仍由 RLE lane block-start/tail/pend 路径失败。
+4. `place_option=1 + route_option=1 + route_maxfan=10` 只得到 100.117MHz，明显差于默认 placement。
+
+最终验证：
+
+```text
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_raw_rle_stage_a_sim.ps1
+PASS tb_hb_sm4ch_raw_rle_stage_a blocks=3
+
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_stage_a_frame_writer_sim.ps1
+PASS tb_hb_sm4ch_stage_a_frame_writer frames=3
+
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_sm4ch_stage_a_frame_writer_pr_lv4.ps1
+Actual Fmax: 109.489MHz @ clk_100m 10.000ns
+Setup/Hold violated endpoints: 0/0
+Worst setup slack: about +0.867ns
+Resource: Logic 1240/4608, Register 1433/3756, Logic FF 1432/3456, CLS 1071/2304, BSRAM 4/10
+```
+
+相对上一轮 100.314MHz / +0.031ns，本轮通过 route 选项把余量提高到约 +0.867ns，等效每通道约 875.9MS/s，已经更适合作为 800MS/s/channel 的阶段性实现基线。当前最差路径不再是 writer `state -> overflow/pending_*`，而是 stage 内 RLE RAM 写数据 mux，例如 `rle_grant -> rle_ram_wr_data`。
+
+重要风险：现有两个 RTL testbench 在每个 128-byte block 后都会拉低 `in_valid` 并等待 `block_done`，而 PR top 使用 `in_valid=1'b1` 连续压力模式。因此当前功能回归还没有覆盖真正连续 block 边界。下一步应补一个 continuous-input simulation，至少覆盖 constant block、run4 block、last-byte-different block 的连续输入边界，再决定是否重构 RLE lane 的 block-end flush / next-block start 交叠逻辑。
+
+## hb_sm4ch continuous input boundary fix
+
+- Time: 2026-07-05 06:31:55
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+本轮按连续输入压力修复 `hb_sm4ch_raw_rle_stage_a`，并同步验证 `hb_sm4ch_stage_a_frame_writer`。
+
+背景修正：writer/output 侧的验收目标不应按 4 通道原始 3.2Gbps 连续 RAW 输出计算。系统物理输出大约为 CSI 2Gbps + OSPI 1.28Gbps + PARLIO TX 0.64Gbps，合计约 3.92Gbps，因此 16 通道可按每 4 通道约 1Gbps 的有效输出预算划分。capture/stage 仍需每拍接收 4 个通道 byte，但 writer/output 只需要保证可压缩数据在 1Gbps/4ch 预算内实时；不可压缩或超预算输入应走 RAW fallback/overflow 策略，而不是要求无限制全 RAW 实时输出。
+
+发现的问题：原有 testbench 在每个 128-byte block 后拉低 `in_valid` 并等待 `block_done`，没有覆盖 PR top 中 `in_valid=1'b1` 的连续 block 边界。新增连续测试后，旧 RTL 会先看到 `seq=1`，说明 `seq=0` descriptor 在连续边界丢失。根因是 RLE lane 在 block_last 后还需要几拍通过 `pend/tail/flush` 生成最终 RLE word 和 summary，但下一拍 block_start 会清掉这些状态。
+
+保留修复：
+
+- `hb_sm4ch_rle_lane_a` 在 block_last 时生成最多一个 final RLE word 到 lane-local `final0_*` pending 寄存器；下一拍起由原有 RLE RAM arbiter 写入旧 page。这样 block_start 可以立即初始化新 block，而旧 block 的 final word 不会丢。
+- 如果 block_last 需要两个 final words 的少见组合，即 `half_valid && last byte different`，当前直接放弃 RLE，选择 RAW fallback。这个取舍避免增加第二个 final word 队列和复杂 word_count 控制；实测复杂版本会把 Fmax 拉低到 78MHz，不适合 GW1N-4。
+- stage 顶层 descriptor 改成 page-indexed two-slot 状态：分别记录 `desc_valid/raw_done/rle_done/mode/counts`，按 `emit_seq[0]` 顺序发 `block_done`。RLE done 使用固定小延迟等待 final word 经 arbiter drain。
+- 删除了会严重拖慢时序的 `emit_seq == desc_seq` 16-bit 比较；page ping-pong 和 `desc_valid` 已足够维持顺序，重复覆盖由 overflow 检测。
+
+新增验证：
+
+```text
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_raw_rle_stage_a_continuous_sim.ps1
+PASS tb_hb_sm4ch_raw_rle_stage_a_continuous scenarios=2
+
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_stage_a_frame_writer_continuous_sim.ps1
+PASS tb_hb_sm4ch_stage_a_frame_writer_continuous scenarios=2
+```
+
+原有回归也通过，其中 stage 回归增加了一个 `half_valid && last byte different` 的 RAW fallback 用例：
+
+```text
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_raw_rle_stage_a_sim.ps1
+PASS tb_hb_sm4ch_raw_rle_stage_a blocks=4
+
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_stage_a_frame_writer_sim.ps1
+PASS tb_hb_sm4ch_stage_a_frame_writer frames=3
+```
+
+Gowin PnR 结果：
+
+```text
+powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_sm4ch_stage_a_frame_writer_pr_lv4.ps1
+Actual Fmax: 102.128MHz @ clk_100m 10.000ns
+Setup/Hold violated endpoints: 0/0
+Worst setup slack: about +0.208ns
+Resource: Logic 1621/4608, Register 1529/3756, Logic FF 1528/3456, CLS 1242/2304, BSRAM 4/10
+```
+
+结论：连续输入边界问题已修复，stage + writer 在 100MHz 目标下仍然闭合，但余量从 route-option 基线的 109.489MHz / +0.867ns 降到 102.128MHz / +0.208ns。这个结果可以作为“每 4 通道 800MS/s capture、约 1Gbps 有效输出预算”的功能基线继续推进，但不是高余量 signoff。下一步更有价值的是加入按 1Gbps/4ch drain 的 output FIFO/credit 仿真，而不是继续追求 writer 连续全 RAW 实时。
+
+## CSI2 4-lane TX Bank0 LP PR probe
+
+- Time: 2026-07-05 06:55:33
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added a focused 4-lane CSI-2 TX PR probe using a locally generated 4-lane TLVDS MIPI_TX_Advance IP, a 4-lane LA packetizer, and a QN88 product-style pinout with all LP pins placed in Bank0. HS pins are HS_CLK 17/18, HS_DATA0 19/20, HS_DATA1 25/26, HS_DATA2 27/28, HS_DATA3 31/32. LP pins are Bank0 68/69 for LP_CLK, 70/71 for LP_DATA0, 72/73 for LP_DATA1, 74/75 for LP_DATA2, and 76/77 for LP_DATA3. Packetizer simulation passed and checker verified 80 CSI-2 bytes for FS + 66-byte custom long packet + CRC + FE. Initial online 32-bit CRC PR failed 125 MHz; byteclk Fmax was about 84.8 MHz with Bank0 LP after pin correction. Added COMPUTE_CRC=0/precomputed CRC mode for the output-link PR and replaced the 32-bit payload increment with an 8-bit replicated counter. Replaced the payload tail equality compare with a shift flag. With route_option=1 and route_maxfan=10, Gowin PnR at 125 MHz byteclk / 1.0 Gbps per lane / 4.0 Gbps raw completed with 0 setup and 0 hold violated endpoints; byteclk Actual Fmax 129.355 MHz, worst setup slack +0.269 ns. Resource usage: 198/4608 logic, 131/3624 registers, 131/2304 CLS, 10/56 IOLOGIC with 5 OSER8, 0 BSRAM. Bank usage: Bank0 10/20, Bank1 2/15, Bank2 11/23, Bank3 3/13. Important caveats: this is an output-link stress probe, not final integration; it still uses three external clock inputs and consumes GCLK_PIN 3/3, so final hardware still needs a single-reference-clock/internal-PLL clocking probe. The 125 MHz result assumes CRC is supplied by an earlier frame writer/stage or otherwise precomputed; online 32-bit CRC in the CSI TX hot path does not meet 125 MHz on this run.
+
+## CSI2 4-lane TX single-ref PR probe
+
+- Time: 2026-07-05 07:07:55
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Goal: verify a 4-lane CSI TX probe that uses only one external reference clock while keeping LP pins on Bank0 for the product pin plan.
+
+Files added/changed:
+- src/rtl/csi2_la_dphy_4lane_single_ref_probe_top.v: single-ref 4-lane top. External inputs are reset_n and osc_ref. MIPI_TX_Advance internal-PLL sclk output drives packetizer and frame trigger logic.
+- scripts/run_gowin_csi2_4lane_single_ref_tx_probe.ps1: generates internal-PLL MIPI_TX_Advance, builds GW1N-LV4QN88C6/I5 project, constrains osc_ref and tx_sclk, and runs Gowin PR. The script now defaults to RefClkMHz=125 and rejects RefClkMHz != ByteClkMHz, because this IP mode expects clk_byte/ref to be the byte clock.
+
+Commands run:
+- powershell -ExecutionPolicy Bypass -File scripts\run_gowin_csi2_4lane_single_ref_tx_probe.ps1 -RefClkMHz 125
+- powershell -ExecutionPolicy Bypass -File scripts\run_csi2_la_packetizer_4lane_sim.ps1
+
+Functional check:
+- Packetizer simulation passed. The checker verified 80 CSI-2 bytes for the 4-lane packet.
+
+PR result:
+- Project: reports/gowin_csi2_4lane_single_ref_tx_probe/ref125mhz_byte125mhz
+- Device: GW1N-LV4QN88C6/I5
+- PR passed and bitstream generated.
+- Timing: 0 setup violations, 0 hold violations; tx_sclk constrained to 125 MHz, actual Fmax 144.418 MHz; worst setup slack +1.076 ns; worst hold slack +0.708 ns.
+- Clock summary: osc_ref 125 MHz, tx_sclk 125 MHz, internal PLL CLKOUT/CLKOUTP 500 MHz with 90-degree phase, CLKOUTD 250 MHz, CLKOUTD3 166.667 MHz.
+- Clock resources: GCLK_PIN 1/3, PRIMARY 3/8, CLKDIV 1/6, rPLL 1/2.
+- Logic resources: Logic 199/4608, FF 131/3456, CLS 130/2304, IOLOGIC 10/56 with OSER8 5, BSRAM 0.
+- Bank usage: Bank0 10/20 for LP, Bank2 10/23 for HS pairs, Bank3 3/13 for osc_ref and debug, Bank1 1/15 for reset_n.
+- Product-style LP placement retained: LP_CLK pins 68/69, LP_DATA0 70/71, LP_DATA1 72/73, LP_DATA2 74/75, LP_DATA3 76/77, all Bank0 LVCMOS18.
+- HS placement retained on Bank2: HS_CLK 17/18, DATA0 19/20, DATA1 25/26, DATA2 27/28, DATA3 31/32.
+
+Important correction:
+- A preliminary run with RefClkMHz=25 also passed PR, but the generated IP clock summary showed internal CLKOUT/CLKOUTP at only 100 MHz. That means it was not a valid 1 Gb/s-lane CSI TX clock chain; it was only an SDC-stressed packetizer timing run. For MIPI_TX_Advance internal PLL mode on this IP, the external clk_byte/ref must be the desired byte clock. For 1 Gb/s per lane in 8:1 mode, use a single 125 MHz external reference/byte clock.
+
+Next step:
+- Treat this as the output-side PR baseline. The next useful integration step is to connect the encoder/frame-writer output stream to this 4-lane packetizer interface, initially with fixed-length payload packets and COMPUTE_CRC=0/external CRC to preserve timing margin.
+
+## LQ144 2-lane CSI integration correction
+
+- Time: 2026-07-05 07:47:40
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Correction: product direction changed from QN88/4-lane CSI probe to GW1N-LV4LQ144C6/I5 with ESP32-P4 style 2-lane CSI. The old QN88 reports are now historical experiments only.
+
+Implemented/updated:
+- hb_ip/rtl/hb_stage_frame_to_csi2_payload.v: bridge from completed 32-bit frame-writer bank to fixed 16-bit CSI payload stream. It now registers payload_word/payload_valid at the bridge output, which removes the direct bridge-counter-to-packetizer CE timing path. Payload format is frame words low half first, zero pad to FRAME_WORD_LIMIT, then final halfword frame_words.
+- hb_ip/rtl/hb_sm4ch_stage_a_csi2_packetizer.v: combines stage A frame writer, bridge, and 2-lane csi2_la_packetizer.
+- hb_ip/rtl/hb_sm4ch_stage_a_csi2_lq144_top.v: LQ144 PR top using 2-lane MIPI_TX_Advance internal PLL. This is a PR/link smoke baseline with synthetic low-duty input, not final continuous-throughput packaging.
+- hb_ip/scripts/run_gowin_hb_sm4ch_stage_a_csi2_lq144_pr.ps1: generates 2-lane internal-PLL MIPI TX IP for GW1N-LV4LQ144C6/I5, constrains LQ144 pins, cleans generated IP dir before regeneration, tolerates Gowin IP generator returning an error after the Verilog wrapper is produced, and forces Qt software rendering env vars.
+- src/rtl/csi2_la_packetizer.v: added COMPUTE_CRC parameter and payload_crc input. Existing default remains internal CRC computation.
+
+LQ144 pin/electrical result:
+- HS 2-lane CSI on Bank2 LVDS25: HS_CLK 48/49, HS_DATA0 50/51, HS_DATA1 52/54.
+- LP on Bank0 LVCMOS18: LP_CLK[0:1] 133/134, LP_DATA0[0:1] 131/132, LP_DATA1[0:1] 129/130. IP convention is [0]=N, [1]=P.
+- reset_n pin 121 Bank0 LVCMOS18.
+- osc_ref pin 56 Bank2 GCLKT_5 must be LVCMOS25 because Bank2 is forced to 2.5V by the LVDS25 HS lanes; the earlier LVCMOS18 constraint conflicts with Bank2 VCCIO.
+
+Verification run:
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_raw_rle_stage_a_sim.ps1: PASS tb_hb_sm4ch_raw_rle_stage_a blocks=4
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_raw_rle_stage_a_continuous_sim.ps1: PASS tb_hb_sm4ch_raw_rle_stage_a_continuous scenarios=2
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_stage_a_frame_writer_sim.ps1: PASS tb_hb_sm4ch_stage_a_frame_writer frames=3
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_stage_a_frame_writer_continuous_sim.ps1: PASS tb_hb_sm4ch_stage_a_frame_writer_continuous scenarios=2
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_stage_a_csi2_packetizer_sim.ps1: PASS tb_hb_sm4ch_stage_a_csi2_packetizer bytes=548
+- powershell -ExecutionPolicy Bypass -File scripts\run_csi2_la_packetizer_sim.ps1: PASS tb_csi2_la_packetizer and checker verified 78 CSI-2 bytes.
+
+Gowin PR:
+- 100MHz LQ144 PR: bitstream generated but timing is not closed. tx_sclk constraint 100MHz, actual Fmax 94.928MHz, setup violated endpoints 30, hold violations 0, TNS -4.172. Worst paths are bridge rd_pipe_valid/fifo waterline and remaining RLE lane grant/final summary paths.
+- 90MHz LQ144 PR: timing closed. tx_sclk constraint 90.001MHz, actual Fmax 93.551MHz, setup/hold violated endpoints 0/0, TNS 0.
+- Resource at 100MHz run: Logic 1734/4608 (38%), Register 1411/3756 (38%), Logic FF 1411/3456 (41%), CLS 1273/2304 (56%), I/O 18/120, IOLOGIC 6/100 with OSER8 3, BSRAM 4/10, PRIMARY 3/8, CLKDIV 1/6, rPLL 1/2.
+
+Conclusion:
+- LQ144/2-lane direction is now implemented and PR-tested. 90MHz closes, 100MHz is close but not timing clean.
+- Fixed 534-byte CSI packets for each 4-channel block are only a link-integration smoke format. They waste too much bandwidth on 2-lane CSI and should not be treated as final product framing.
+- Next product step should be variable-length/near-full CSI containers with payload length known before packet_start, and likely external/precomputed CRC from the frame writer rather than keeping CRC in the hot CSI path if the target byteclk increases.
+
+## LQ144 2-lane CSI TX 125MHz link-only PR pass
+
+- Time: 2026-07-05 08:28:53
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Goal: prove that the GW1N-LV4LQ144C6/I5 2-lane CSI TX output side can meet the required 125 MHz byte clock for 2.0 Gbps aggregate raw lane bandwidth.
+
+Added files:
+- hb_ip/rtl/hb_csi2_2lane_lq144_link_pr_top.v: link-only LQ144 top. It drives csi2_la_packetizer with a synthetic always-available 16-bit payload stream, COMPUTE_CRC=0, payload_crc=16'h0000, and a generated 2-lane MIPI_TX_Advance internal-PLL PHY.
+- hb_ip/scripts/run_gowin_csi2_2lane_lq144_link_pr.ps1: focused Gowin PR script for GW1N-LV4LQ144C6/I5, default RefClkMHz=125.0, internal-PLL 2-lane MIPI TX generation, and the LQ144 CSI pin plan.
+
+Commands run:
+- powershell -ExecutionPolicy Bypass -File scripts\run_csi2_la_packetizer_sim.ps1
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_csi2_2lane_lq144_link_pr.ps1 -RefClkMHz 125
+
+Functional check:
+- Packetizer regression passed. The checker verified 78 CSI-2 bytes for the 2-lane packetizer baseline.
+
+PR result:
+- Report directory: hb_ip/reports/gowin_csi2_2lane_lq144_link/ref125mhz
+- Device/package: GW1N-LV4LQ144C6/I5.
+- Bitstream generated.
+- Timing is clean at 125 MHz byteclk: setup violations 0, hold violations 0, TNS 0.000.
+- tx_sclk constraint 125.000 MHz, actual Fmax 129.893 MHz, worst setup slack +0.301 ns.
+- Clock summary: osc_ref 125 MHz, tx_sclk 125 MHz, MIPI internal PLL CLKOUT/CLKOUTP 500 MHz, CLKOUTD 250 MHz, CLKOUTD3 166.667 MHz. In 8:1 serialization this corresponds to 1.0 Gbps per lane, 2.0 Gbps aggregate raw for 2 lanes.
+- Resource usage: Logic 185/4608 (5%), Logic FF 130/3456 (4%), CLS 136/2304 (6%), I/O 18/120, IOLOGIC 6/100 with OSER8 3, BSRAM 0, PRIMARY 3/8, CLKDIV 1/6, rPLL 1/2.
+- Pin plan confirmed: HS_CLK 48/49, HS_DATA0 50/51, HS_DATA1 52/54 on Bank2 LVDS25; LP_CLK 133/134, LP_DATA0 131/132, LP_DATA1 129/130 on Bank0 LVCMOS18; osc_ref pin 56 on Bank2 GCLKT_5 as LVCMOS25; reset_n pin 121 on Bank0 LVCMOS18.
+
+Conclusion:
+- The LQ144 2-lane CSI TX physical/link side can meet the required 125 MHz byte clock and therefore can support 2.0 Gbps aggregate raw lane bandwidth.
+- This does not yet prove the full encoder/backend can feed the link continuously. The prior integrated LQ144 backend closes at 90 MHz, while the 100 MHz full backend run still has setup violations. The critical product boundary should therefore be a timing-clean 125 MHz stream/containerizer interface into the CSI packetizer, with the encoder/frame writer isolated behind FIFO or staged buffering.
+- Fixed 534-byte packets used in the integration smoke test are not a final product framing choice because they waste 2-lane bandwidth. The next architecture step should use variable-length or near-full CSI containers with payload length known before packet_start, and keep CRC out of the 125 MHz hot path by supplying precomputed/external CRC.
+
+## LQ144 2-lane CSI 125MHz dynamic container boundary
+
+- Time: 2026-07-05 08:38:51
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Goal: start the 125 MHz CSI output boundary implementation after deciding that the full encoder/backend should not sit directly in the CSI TX hot path.
+
+Implemented files:
+- hb_ip/rtl/hb_csi2_packetizer_dyn.v: 2-lane CSI-2 long-packet packetizer with payload_bytes sampled at packet_start. It keeps COMPUTE_CRC as a parameter but is intended to run with COMPUTE_CRC=0 on the 125 MHz hot path and take a precomputed/external CRC.
+- hb_ip/rtl/hb_csi2_tx_containerizer.v: thin prepared-container boundary. Upstream supplies descriptor + first 16-bit payload word together, then must provide one word whenever stream_ready is high. Underflow and length_error latch for integration debug.
+- hb_ip/rtl/hb_csi2_2lane_lq144_container_pr_top.v: LQ144 2-lane PR top with synthetic always-ready variable/near-full containers: 2048, 2016, 1984, and 1536 byte payloads.
+- hb_ip/sim/tb_hb_csi2_tx_containerizer.v and hb_ip/scripts/run_hb_csi2_tx_containerizer_sim.ps1: regression for two variable-length packets, checking CSI word-count bytes, payload order, CRC placement, and no underflow/length error.
+- hb_ip/scripts/run_gowin_csi2_2lane_lq144_container_pr.ps1: focused GW1N-LV4LQ144C6/I5 PR script for the dynamic container boundary at 125 MHz byteclk.
+
+Commands run:
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_csi2_tx_containerizer_sim.ps1
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_csi2_2lane_lq144_container_pr.ps1 -RefClkMHz 125
+
+Simulation result:
+- PASS tb_hb_csi2_tx_containerizer frames=2 bytes=68.
+- The test covers two packets with 16-byte and 24-byte payloads. It verifies the CSI long packet WC fields, first payload words, external CRC bytes, and total packet byte counts.
+
+Timing optimization note:
+- The first dynamic-length implementation generated a bitstream but did not close 125 MHz: tx_sclk actual Fmax 119.152 MHz, TNS -4.195, 16 setup violated endpoints. The slow paths were dynamic payload length compare/count control and a 16-bit containerizer remaining-word counter.
+- The fix changed the packetizer payload loop from variable terminal compares to a down-counter of words remaining after the buffered payload word. The containerizer remaining-word counter was also narrowed from 16 bits to a width derived from MAX_PAYLOAD_BYTES. The simulation still passed after this change.
+
+Final PR result:
+- Report directory: hb_ip/reports/gowin_csi2_2lane_lq144_container/ref125mhz
+- Device/package: GW1N-LV4LQ144C6/I5.
+- Bitstream generated.
+- Timing is clean at 125 MHz byteclk: setup violations 0, hold violations 0, TNS 0.000.
+- tx_sclk constraint 125.000 MHz, actual Fmax 137.482 MHz, worst setup slack +0.726 ns.
+- Clock summary remains the desired 2-lane CSI mode: osc_ref 125 MHz, tx_sclk 125 MHz, internal PLL CLKOUT/CLKOUTP 500 MHz, CLKOUTD 250 MHz, CLKOUTD3 166.667 MHz. This is 1.0 Gbps/lane in 8:1 mode, 2.0 Gbps aggregate raw.
+- Resource usage: Logic 256/4608 (6%), Logic FF 174/3456 (6%), CLS 189/2304 (9%), I/O 18/120, IOLOGIC 6/100 with OSER8 3, BSRAM 0, PRIMARY 3/8, GCLK_PIN 1/6, CLKDIV 1/6, rPLL 1/2.
+
+Conclusion:
+- The LQ144 2-lane CSI TX side now has a timing-clean 125 MHz prepared-container boundary with runtime payload length and external CRC. This is a better product boundary than the previous fixed 534-byte frame smoke bridge.
+- This still does not prove the encoder/frame writer can generate containers in real time. The next integration must build a stage/FIFO producer that can present descriptor + first word before packet_start and then sustain one 16-bit word on every stream_ready until the container ends. Any underflow would break the CSI long packet, so the producer must be prefetched and sized accordingly.
+
+## LV9 LQ144 CSI dynamic container baseline
+
+- Time: 2026-07-05 09:07:00
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Goal: migrate the already timing-clean LQ144 2-lane CSI dynamic prepared-container baseline from GW1N-LV4LQ144C6/I5 to GW1N-LV9LQ144C6/I5 before adding the multi-encoder/multi-egress architecture.
+
+Implemented:
+- Added hb_ip/scripts/run_gowin_csi2_2lane_lq144_container_pr_lv9.ps1.
+- The script targets GW1N-9 / GW1N-LV9LQ144C6/I5 / gw1n9-008, regenerates the 2-lane internal-PLL MIPI_TX_Advance IP, and reuses the existing LQ144 CSI pin plan.
+- It includes narrow setup/recovery false paths for MIPI_TX_Advance internal startup reset controls from u_mipi_tx/DPHY_TX_INST/oser_rst/reset_stop_s*/Q and reset_calib_s*/Q. These paths are inside the generated PHY reset/calibration control and are not the packetizer/container data path.
+
+Commands run:
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_csi2_tx_containerizer_sim.ps1
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_csi2_2lane_lq144_container_pr_lv9.ps1 -RefClkMHz 125
+
+Simulation:
+- PASS tb_hb_csi2_tx_containerizer frames=2 bytes=68.
+
+Initial LV9 PR without the MIPI reset false paths:
+- Bitstream generated but timing was not clean.
+- Setup violated endpoints 4, hold violated endpoints 0.
+- Worst path was inside MIPI_TX_Advance startup reset/control logic, from oser_rst/reset_stop_s2 to DHCEN_bit_clk/CE across tx_sclk and the 500MHz bit clock. User packetizer/container logic was positive.
+
+Final LV9 PR with narrow MIPI reset false paths:
+- Report directory: hb_ip/reports/gowin_csi2_2lane_lq144_container_lv9/ref125mhz
+- Device/package: GW1N-9 / GW1N-LV9LQ144C6/I5.
+- Bitstream generated.
+- Timing is clean at 125MHz byteclk: setup violations 0, hold violations 0, TNS 0.000.
+- tx_sclk constraint 125.000MHz, actual Fmax 133.428MHz, worst setup slack +0.505ns.
+- Clock summary: osc_ref 125MHz, tx_sclk 125MHz, MIPI PLL CLKOUT/CLKOUTP 500MHz, CLKOUTD 250MHz, CLKOUTD3 166.667MHz. LV9 MIPI IP also reports BITCLKDIV/CLKOUT at 125MHz and emits warning TA1132 that it was determined to be a clock but was not created; final analyzed timing is clean after the reset/control exception.
+- Resource usage: Logic 295/8640 (4%), Logic FF 198/6480 (4%), Register 199/6843 (3%), CLS 217/4320 (6%), I/O 18/121, IOLOGIC 6/121 with OSER8 3, BSRAM 0, PRIMARY 2/8, CLKDIV 2/8, DHCEN 1/16, rPLL 1/2.
+- Pin plan accepted on LV9 LQ144: HS_CLK 48/49, HS_DATA0 50/51, HS_DATA1 52/54 on Bank2 LVDS25; LP_CLK 133/134, LP_DATA0 131/132, LP_DATA1 129/130 on Bank0 LVCMOS18; osc_ref 56 Bank2 GCLKT_5 LVCMOS25; reset_n 121 Bank0 LVCMOS18.
+
+Conclusion:
+- The first LV9 migration step passes: the 2-lane CSI prepared-container boundary remains clean at 125MHz on GW1N-LV9LQ144C6/I5.
+- The next verification step should add a 4-encoder mock that writes HB wire segments/descriptors into four ping-pong stage buffers, plus a central segment scheduler feeding the existing dynamic CSI container path. Do not add OSPI/PARLIO egress yet; keep each stage independently measurable.
+
+## LV9 LQ144 4-encoder stage buffer to CSI2 path validation
+
+- Time: 2026-07-05 10:04:16
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented and verified a GW1N-LV9LQ144 PR mock path for the proposed architecture: four encoder-side ping-pong stage buffers are arbitrated by one scheduler and emitted as CSI-2 dynamic long packets through the 2-lane TX top. New RTL/script pieces include hb_4enc_stage_csi2_path.v, hb_4enc_stage_csi2_lq144_top.v, tb_hb_4enc_stage_csi2_path.v, run_hb_4enc_stage_csi2_path_sim.ps1, and run_gowin_hb_4enc_stage_csi2_lq144_pr_lv9.ps1. The Gowin script now uses route_maxfan 5 because it was the best verified PnR option for this design.
+
+Functional simulation passed: PASS tb_hb_4enc_stage_csi2_path frames=8 starts=9 bytes=624. The 125 MHz LV9 LQ144 implementation completed successfully with 2-lane MIPI TX pins on LQ144 and LP pins kept in bank0. Resource use: Logic 768/8640 (9%), Register 757/6843 (12%), BSRAM 4/26 (16%), IOLOGIC 6/121, CLKDIV 2/8, rPLL 1/2. Timing: tx_sclk target 125.000 MHz, actual Fmax 123.650 MHz, setup violated endpoints 10, setup TNS -0.592 ns, worst slack -0.087 ns, hold violated endpoints 0.
+
+Conclusion: the architecture is close but not yet closed at the required 125 MHz byte clock. The remaining critical paths are concentrated at the scheduler/containerizer stream boundary, especially container_started/fifo_rd_ptr into hb_halfword_stream_slice and containerizer word-count control. This suggests the next useful optimization is not adding larger buffers, but reducing the generic ready/valid boundary between scheduler and containerizer: either fuse scheduler and containerizer for a deterministic 32-bit stage read to 16-bit CSI payload emit path, or replace the generic two-entry slice with a purpose-built gearbox whose consumption cadence is fixed by the packetizer. Current result is strong enough to keep validating on GW1N-LV9LQ144, but the present mock path should be treated as near-miss timing, not final 2 Gbps closure.
+
+## LV9 4-encoder CSI2 path timing optimization attempts
+
+- Time: 2026-07-05 13:15:55
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Continued timing work on the GW1N-LV9LQ144 4-encoder stage-buffer to CSI2 mock path after the near-miss 125 MHz result. The kept source state is still the original scheduler + 2-entry hb_halfword_stream_slice + hb_csi2_tx_containerizer structure, with the Gowin script using route_maxfan 5. Functional simulation still passes: PASS tb_hb_4enc_stage_csi2_path frames=8 starts=9 bytes=624. The restored best PR result remains tx_sclk Fmax 123.650 MHz, setup endpoints 10, TNS -0.592 ns, worst slack -0.087 ns, hold endpoints 0.
+
+Tried and reverted RTL changes: (1) changed hb_csi2_tx_containerizer to accept descriptor first and request the first payload word one cycle later; simulation passed, but PR degraded to about 102 MHz or routing failures because the descriptor wait state formed a worse cross-module control cone. (2) changed hb_halfword_stream_slice from a shift queue to a two-entry circular queue; simulation passed, but PR degraded to 109.910 MHz with 70 setup endpoints. (3) bypassed the stream slice and connected scheduler directly to containerizer; simulation passed, but PR degraded to 92.070 MHz with 108 setup endpoints. (4) changed scheduler container_valid generation to an explicit register; simulation passed, but route_maxfan 5 hit unrouted nets and route_maxfan 10 only reached 101.024 MHz. All four were reverted.
+
+Tried PnR options on the restored RTL: route_maxfan sweep showed 3/5/6 all at the same best 123.650 MHz, while 7/8/9/12/16 were worse. route_option 2 was worse at 115.643 MHz. place_option 3/4 are documented in SUG1220 but this Gowin build rejects them as unknown values, so they are not usable here. serdesRetiming 1 produced no change. Synthesis maxfan 1000 and 100 also produced no change.
+
+Conclusion: the remaining -0.087 ns is not closing through small local tweaks. The current generic scheduler/stream-slice/containerizer boundary is already near its best for this RTL shape. The next meaningful step should be architectural: either fuse scheduler and containerizer into one deterministic stage-read-to-packet-payload feeder, or reduce the problem for product validation by splitting the central writer/egress arbitration so the 125 MHz CSI hot path sees only a pre-registered payload feeder. Do not spend more time on the rejected local variants above.
+
+## LV9 fused feeder validation and rollback
+
+- Time: 2026-07-05 14:00:56
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Context:
+- Validated an architectural fused feeder experiment that merged the 4-stage scheduler/containerizer feed into the dynamic CSI2 packetizer.
+- The experiment kept simulation behavior correct but worsened place-and-route timing, so the RTL was reverted to the previous best path: hb_4stage_csi2_scheduler -> hb_halfword_stream_slice -> hb_csi2_tx_containerizer -> hb_csi2_packetizer_dyn.
+
+Commands and results:
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_csi2_tx_containerizer_sim.ps1
+  Result: PASS tb_hb_csi2_tx_containerizer frames=2 bytes=68.
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_4enc_stage_csi2_path_sim.ps1
+  Result: PASS tb_hb_4enc_stage_csi2_path frames=8 starts=9 bytes=624.
+- The normal LV9 PR script could not regenerate MIPI TX IP because the Gowin license server did not respond. Reused the existing matching LV9/LQ144 2-lane internal-PLL generated IP from gowin_csi2_2lane_lq144_container_lv9/ref125mhz and ran gw_sh directly on the generated run.tcl.
+- Restored RTL PR result at 125 MHz constraint: Actual Fmax 123.650 MHz, 10 setup-violated endpoints, TNS -0.592 ns, worst setup slack -0.087 ns, hold violations 0.
+- Resource result: Logic 768/8640, Register 757/6843, BSRAM 4/26, IOLOGIC 6/121, CLKDIV 2/8, rPLL 1/2.
+
+Failed timing experiments in this stage:
+- Fused feeder directly to packetizer: sim passed, PR Fmax 107.739 MHz, clearly worse.
+- Fused feeder plus packetizer payload flag optimization: sim passed, PR Fmax 108.964 MHz, still worse.
+- Packetizer payload flag optimization applied to the original baseline path: sim passed, PR Fmax 107.219 MHz, also worse than baseline.
+
+Conclusion:
+- The bottleneck is not removed by simply merging scheduler/containerizer logic; that increases routing/control pressure around the packetizer and MIPI-side placement.
+- The current best known structure remains the reverted baseline with route_maxfan 5. It is very close to 125 MHz but not closed.
+- Next useful step should target a more localized pre-registered CSI-side feed or FIFO/BSRAM reader boundary that isolates the packetizer from central scheduling fanout, instead of further flattening modules.
+
+## LV9 preregistered CSI feed experiments
+
+- Time: 2026-07-05 14:22:34
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Context:
+- Tested narrower CSI-side preregistration options after the fused feeder rollback.
+- Goal was to isolate the packetizer/containerizer start and payload-ready control from the central 4-stage scheduler without changing packet contents.
+- All tested RTL variants passed functional simulation, but all degraded LV9/LQ144 125 MHz place-and-route timing and were reverted.
+
+Commands and verification:
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_4enc_stage_csi2_path_sim.ps1
+  Baseline restore result: PASS tb_hb_4enc_stage_csi2_path frames=8 starts=9 bytes=624.
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_csi2_tx_containerizer_sim.ps1
+  Result: PASS tb_hb_csi2_tx_containerizer frames=2 bytes=68.
+- Reused the existing matching LV9/LQ144 generated MIPI TX IP and ran gw_sh directly on hb_ip/reports/gowin_hb_4enc_stage_csi2_lq144_lv9/ref125mhz/run.tcl.
+
+Timing experiments:
+- 16-entry preregistered CSI feed FIFO between stream slice and containerizer: sim passed, PR Fmax 91.926 MHz, 164 setup endpoints, TNS -147.198 ns. This added a new fifo_count/backpressure control cone and worsened the original scheduler-to-slice path.
+- Narrow descriptor + first-word start buffer: sim passed, PR Fmax 109.669 MHz, 77 setup endpoints, TNS -33.202 ns. This cut the startup handshake conceptually, but placement/control fanout still became much worse than baseline.
+- Scheduler internal registered payload output with external slice removed: sim passed, PR Fmax 85.805 MHz, 157 setup endpoints, TNS -260.797 ns. The direct ready/control feedback into scheduler counters became much worse than the original 2-entry external slice.
+
+Restored source state:
+- Reverted to the known-best scheduler -> hb_halfword_stream_slice -> hb_csi2_tx_containerizer -> hb_csi2_packetizer_dyn path.
+- Confirmed no experimental module/flags remained in hb_ip/rtl.
+- Restored PR result at 125 MHz constraint: Actual Fmax 123.650 MHz, 10 setup endpoints, TNS -0.592 ns, worst setup slack -0.087 ns, hold violations 0.
+- Restored resources: Logic 768/8640, Register 757/6843, BSRAM 4/26, IOLOGIC 6/121, CLKDIV 2/8, rPLL 1/2.
+
+Conclusion:
+- The current near-miss baseline is better than the tested preregistration/fifo variants. Gowin placement appears highly sensitive to this small ready/valid structure; adding conceptually cleaner isolation makes control placement worse.
+- Stop trying to fix this 4-encoder mock by adding small wrappers around the scheduler/containerizer boundary.
+- Next useful direction is to reduce the benchmark scope to the product-real writer boundary: generate CSI-ready packet words directly from a single encoder/stage-buffer lane first, then scale to 4 encoders only after one lane closes comfortably. This avoids optimizing a central mock scheduler shape that may not match the final writer.
+
+## LV9 single-lane stage buffer to CSI2 validation
+
+- Time: 2026-07-05 14:49:00
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Context:
+- Implemented a reduced single-encoder/stage-buffer to CSI2 validation path to remove the 4-way central scheduler from the timing question.
+- New files: hb_1enc_stage_csi2_path.v, hb_1enc_stage_csi2_lq144_top.v, tb_hb_1enc_stage_csi2_path.v, run_hb_1enc_stage_csi2_path_sim.ps1, run_gowin_hb_1enc_stage_csi2_lq144_pr_lv9.ps1.
+- The kept RTL uses one mock encoder stage buffer, a local hb_1stage_csi2_stream_reader, the existing hb_halfword_stream_slice, hb_csi2_tx_containerizer, and hb_csi2_packetizer_dyn. An attempted direct-writer-to-packetizer variant was tested and removed because it was slower.
+
+Functional verification:
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_1enc_stage_csi2_path_sim.ps1
+- Result: PASS tb_hb_1enc_stage_csi2_path frames=8 starts=8 bytes=624.
+
+Implementation:
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_1enc_stage_csi2_lq144_pr_lv9.ps1 -RefClkMHz 125
+- The script targets GW1N-LV9LQ144C6/I5 and reuses the same LQ144 2-lane CSI pin plan. It now uses route_option 1 and route_maxfan 9.
+- The MIPI TX IP generator succeeded in the final run. Earlier license-server failures were retried as requested; the script also has a matching generated-IP fallback for this flow.
+
+Timing results:
+- Final single-lane stream-reader + slice + containerizer result at 125 MHz constraint: Actual Fmax 121.872 MHz, 17 setup endpoints, TNS -1.864 ns, worst setup slack -0.205 ns, hold violations 0.
+- Resource usage: Logic 588/8640, Register 619/6843, BSRAM 1/26, IOLOGIC 6/121, CLKDIV 2/8, rPLL 1/2.
+- Main remaining paths: packetizer wait_count self/update paths, writer state into containerizer word-count controls, containerizer packet_payload_valid into packetizer payload_ready, and writer fifo_rd_ptr into the stream slice.
+
+Rejected variant:
+- Direct writer driving hb_csi2_packetizer_dyn without hb_csi2_tx_containerizer simulated correctly but was slower: first direct version reached about 110.019 MHz; a registered-payload direct version dropped to about 103.828 MHz. This confirms that coupling writer state directly into the packetizer hot path is worse than keeping the existing containerizer boundary.
+
+PnR sweep:
+- route_maxfan 5: about 110.237 MHz.
+- route_maxfan 6: about 120.899 MHz.
+- route_maxfan 8: 121.872 MHz, TNS -2.210 ns.
+- route_maxfan 9 / route_option 1: 121.872 MHz, TNS -1.864 ns, kept as script default.
+- route_option 0/2 and larger/smaller maxfan cases were worse.
+
+Conclusion:
+- Removing the 4-way scheduler did not make the path close comfortably; the single-lane writer is still below 125 MHz. The earlier 4-encoder result at 123.650 MHz was not simply a central-scheduler problem.
+- The packetizer/containerizer/control timing is now the dominant issue. Do not scale this to 4 encoders yet.
+- Next useful work should focus on the CSI hot path itself: simplify or pipeline hb_csi2_packetizer_dyn wait/payload_ready generation and reduce containerizer word-count control fanout, then rerun the single-lane benchmark before returning to multi-encoder arbitration.
+
+## LV9 fixed-rate writer to CSI2 and ZipCPU RLE comparison
+
+- Time: 2026-07-05 15:11:39
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Context:
+- User requirement: writer->CSI TX 2-lane line speed at 2Gbps is a product requirement. Input rate may be reduced, but the output line-rate boundary must not be relaxed.
+- Reused hb_csi2_2lane_lq144_container_pr_top.v as the minimal fixed-rate single-writer/container test. This top removes encoder and stage-buffer reads, drives hb_csi2_tx_containerizer with container_valid=1 and stream_valid=1, then drives hb_csi2_packetizer_dyn and the 2-lane MIPI_TX_Advance IP.
+
+Command run:
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_csi2_2lane_lq144_container_pr_lv9.ps1 -RefClkMHz 125
+
+Result:
+- Device/package: GW1N-LV9LQ144C6/I5.
+- Bitstream generated.
+- tx_sclk constraint: 125.000MHz byteclk, equivalent to 1.0Gbps/lane raw HS rate and 2.0Gbps over two lanes.
+- Actual Fmax: 139.308MHz on this run.
+- Setup violated endpoints: 0. Hold violated endpoints: 0. TNS: 0.000ns.
+- Worst setup slack: +0.822ns on the reported tx_sclk data path table.
+- Resource usage: Logic 300/8640, Register 200/6843, IOLOGIC 6/121, CLKDIV 2/8, rPLL 1/2, BSRAM 0.
+
+Interpretation:
+- The fixed single-writer/container -> CSI2 boundary can meet the required 2-lane 2Gbps line rate on LV9 LQ144.
+- This is not the same as the single stage-buffer writer result. The stage-buffer version still failed 125MHz with Actual Fmax 121.872MHz, 17 setup endpoints, TNS -1.864ns, and worst slack -0.205ns.
+- Therefore the immediate timing problem is not the CSI TX packetizer/container boundary. It is the extra stage-buffer read/control/slice logic coupled into that boundary.
+- Next architecture work should preserve the clean fixed-rate CSI boundary and insert only registered, CSI-ready words into it, instead of letting stage-buffer read pointers and frame-writer state reach packetizer/container hot paths.
+
+ZipCPU RLE comparison:
+- Reference reviewed: https://zipcpu.com/blog/2020/08/31/run-length-encoding.html .
+- ZipCPU's design is a streaming AXI-style RLE encoder for a logic-analyzer stream. It treats one 32-bit output word as either a data word or a run-count word by reserving the top bit; the example input payload is 31-bit data plus trigger metadata. It uses valid/ready flow control, a skid buffer, trigger handling, overflow handling, and formal checks.
+- Our current A-stage design is deliberately different: it is multi-channel and block/stage-buffer based. Each channel lane emits fixed 16-bit {run_len,value} tokens into a bounded RLE candidate RAM while RAW is written in parallel as the non-expanding fallback. The frame writer later chooses RAW or RLE per channel/block.
+- The largest architectural difference is backpressure. ZipCPU can use AXI handshaking and report overflow if the stream cannot be accepted. Our capture-side encoder must continue accepting one byte/channel/clk, so it cannot depend on output readiness. That is why RAW+RLE parallel staging is heavier but safer for realtime capture.
+- ZipCPU's data/run word split avoids expanding ordinary non-run samples into count/value pairs. Our current A-stage RLE candidate can expand in the RLE RAM, but expansion is capped by the per-channel 128-byte budget and abandoned because RAW is already stored.
+- Useful lesson from ZipCPU: keep the realtime encoder as a small streaming state machine with an elastic/skid boundary and make overflow explicit. Risky part for us: adopting a direct AXI-stream RLE output at the capture point would reintroduce backpressure or dropped data unless it is paired with a guaranteed fallback path or a fast enough downstream credit system.
+
+Recommended next step:
+- Do not spend effort optimizing the CSI packetizer itself for this question; it has margin in the fixed-writer test.
+- Redesign the stage-buffer-to-CSI connection so the stage side produces pre-registered, CSI-ready 16-bit payload words or container descriptors across an elastic boundary. Then rerun the single-stage-buffer PR and compare against the 139.308MHz fixed boundary.
+
+## FIFO32 to CSI2 2Gbps boundary validation
+
+- Time: 2026-07-05 15:41:37
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Context:
+- Implemented the first staged boundary requested by the user: a minimal 32-bit payload FIFO source feeding the existing 2-lane CSI2 packetizer at 125MHz byteclk.
+- Goal is to prove the 2Gbps line-rate output path before adding RLE/RAW mix frame-buffer writer and then encoder output.
+- Kept hb_csi2_packetizer_dyn's existing interface: payload_word stream plus separate payload_crc. The FIFO stores payload only; payload_bytes and payload_crc are descriptor fields.
+
+Implemented files:
+- hb_ip/rtl/hb_fifo32_to_csi2_path.v
+- hb_ip/rtl/hb_fifo32_to_csi2_lq144_top.v
+- hb_ip/sim/tb_hb_fifo32_to_csi2_path.v
+- hb_ip/scripts/run_hb_fifo32_to_csi2_path_sim.ps1
+- hb_ip/scripts/run_gowin_hb_fifo32_to_csi2_lq144_pr.ps1
+
+Architecture:
+- Mock 512x32 BSRAM payload FIFO source initializes one near-full 2048-byte payload frame and replays it for PR stress.
+- hb_fifo32_to_csi2_reader reads 32-bit FIFO words, buffers them in a 4-entry 32-bit queue, and presents registered 16-bit payload_word/payload_valid to hb_csi2_packetizer_dyn.
+- The first direct version with combinational fifo_rd_en and combinational payload_word/valid only reached 107.120MHz on LV9. Registering fifo_rd_en and the payload output boundary fixed the timing issue.
+- The path intentionally bypasses hb_csi2_tx_containerizer for this focused FIFO-to-packetizer boundary, while still keeping one registered payload stage so packetizer hot paths are not driven directly by FIFO queue state.
+
+Functional verification:
+- Command: powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_fifo32_to_csi2_path_sim.ps1
+- Result: PASS tb_hb_fifo32_to_csi2_path frames=4 bytes=312.
+- The test uses 64-byte payload frames, checks total CSI bytes, long-packet header, first payload bytes, and the externally supplied CRC bytes.
+
+LV9 LQ144 PR:
+- Command: powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_fifo32_to_csi2_lq144_pr.ps1 -Target lv9 -RefClkMHz 125
+- Device/package: GW1N-LV9LQ144C6/I5.
+- Bitstream generated.
+- Timing clean at 125MHz tx_sclk: setup endpoints 0, hold endpoints 0, TNS 0.000ns.
+- Actual Fmax: 131.211MHz. Worst setup slack: +0.379ns.
+- Resource usage: Logic 444/8640, Register 394/6843, BSRAM 1/26, IOLOGIC 6/121, CLKDIV 2/8, rPLL 1/2.
+
+LV4 LQ144 PR:
+- Initial LV4 script run failed because LV9-specific MIPI reset false-path constraints do not match the LV4 generated IP hierarchy. The script now only applies those reset false paths for LV9.
+- With route_maxfan 10, LV4 generated a bitstream but narrowly missed 125MHz: Actual Fmax 124.776MHz, setup endpoints 2, TNS -0.029ns, worst slack -0.014ns.
+- Command for the kept passing run: powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_fifo32_to_csi2_lq144_pr.ps1 -Target lv4 -RefClkMHz 125 -RouteMaxfan 9
+- Device/package: GW1N-LV4LQ144C6/I5.
+- Bitstream generated.
+- Timing clean at 125MHz tx_sclk: setup endpoints 0, hold endpoints 0, TNS 0.000ns.
+- Actual Fmax: 128.128MHz. Worst setup slack: +0.195ns.
+- Resource usage: Logic 398/4608, Register 369/3756, BSRAM 1/10, IOLOGIC 6/100, CLKDIV 1/6, rPLL 1/2.
+
+Conclusion:
+- A simple 32-bit FIFO payload source can feed 2-lane CSI2 at the required 125MHz byteclk / 2Gbps line rate.
+- The result is strong enough to keep GW1N-LV4LQ144 as a candidate for the output boundary, provided the upstream frame writer also presents a registered FIFO-style boundary and does not couple stage-buffer control directly into packetizer logic.
+- Next step should be RLE/RAW mix stage frame buffer -> 32-bit FIFO at 125MHz. The FIFO-to-CSI boundary should be treated as closed and kept simple.
+
+## Stage frame to FIFO32 LV4 boundary validation
+
+- Time: 2026-07-05 17:41:59
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Context:
+- Implemented the second staged boundary after FIFO32->CSI2: completed 4-channel RAW/RLE mix stage frame buffer -> 32-bit FIFO writer.
+- This intentionally excludes the encoder/RLE-capture hot path. It validates only the formatter that reads already-completed RAW/RLE stage RAM plus descriptor metadata and writes compact frame words to a FIFO at 125MHz.
+
+Implemented files:
+- hb_ip/rtl/hb_sm4ch_stage_frame_to_fifo.v
+- hb_ip/sim/tb_hb_sm4ch_stage_frame_to_fifo.v
+- hb_ip/scripts/run_hb_sm4ch_stage_frame_to_fifo_sim.ps1
+- hb_ip/scripts/run_gowin_hb_sm4ch_stage_frame_to_fifo_pr_lv4.ps1
+
+Architecture:
+- Mock stage source owns two 512x32 BSRAMs: one RAW stage RAM and one RLE stage RAM.
+- Source emits four descriptor patterns repeatedly: all-RLE single-token channels, all-RLE 32-token channels, all-RAW channels, and a RAW/RLE mixed frame.
+- Writer emits the same compact frame format used by the earlier stage-A frame writer:
+  - block header: {8'ha5, mode_map[3:0], page, 3'b000, seq[15:0]}
+  - channel header: {6'b110000, ch[1:0], mode, 7'd0, payload_words[7:0], tokens}
+  - payload: RAW fixed 32 words/channel, RLE ceil(tokens/2) words/channel.
+- Output side writes to a 512x32 BSRAM FIFO sink. A small read tap is mixed into status so the output BSRAM is not optimized away; final PR confirms 3 BSRAM total.
+
+Functional verification:
+- Command: powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_stage_frame_to_fifo_sim.ps1
+- Result: PASS tb_hb_sm4ch_stage_frame_to_fifo frames=4 fifo_words=299.
+- The first four completed frames account for 297 frame words: 9, 69, 133, and 86 words. The displayed 299 current FIFO words is expected because the continuous descriptor source had already started the fifth frame by the end of the test.
+- The test checks the first frame header, channel headers, RLE payload words, mode maps, and per-frame word counts.
+
+LV4 LQ144 PR:
+- Command: powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_sm4ch_stage_frame_to_fifo_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 9
+- Device/package: GW1N-LV4LQ144C6/I5.
+- Bitstream generated.
+- Timing clean at 125MHz clk: setup endpoints 0, hold endpoints 0, TNS 0.000ns.
+- Actual Fmax: 134.632MHz. Worst setup slack: +0.572ns.
+- Resource usage: Logic 288/4608, Register 243/3756, BSRAM 3/10.
+- BSRAM allocation in this benchmark: RAW stage RAM, RLE stage RAM, output FIFO sink RAM.
+
+Conclusion:
+- The completed-stage-frame -> 32-bit FIFO boundary is timing-clean on GW1N-LV4LQ144 at 125MHz with low LUT/FF usage.
+- Combined with the previous FIFO32->CSI2 result, the output side now has two validated boundaries on LV4: frame FIFO write at 32-bit/125MHz and CSI drain at 2-lane/125MHz byteclk.
+- Next step should be reconnecting the real hb_sm4ch_raw_rle_stage_a encoder output to this simpler FIFO writer boundary, while preserving the registered FIFO-style interface and avoiding direct coupling from RLE lane state into the CSI packetizer path.
+
+## Real stage-A to FIFO32 LV4 validation
+
+- Time: 2026-07-05 18:21:21
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added and validated the real `hb_sm4ch_raw_rle_stage_a -> hb_sm4ch_stage_frame_to_fifo -> FIFO32 BSRAM sink` path for the 4-channel stage-A encoder experiment.
+
+Files added/updated:
+- `hb_ip/rtl/hb_sm4ch_stage_frame_to_fifo.v`: added `hb_sm4ch_stage_a_to_fifo_path`, `hb_sm4ch_stage_a_pattern_source`, and `hb_sm4ch_stage_a_to_fifo_pr_top`; split writer channel load from channel header emission so the header/length path is registered.
+- `hb_ip/rtl/hb_sm4ch_raw_rle_stage_a.v`: simplified `hb_sm4ch_rle_lane_a` into direct run detect + half-token pack + one output word register; RLE now abandons the candidate when the shared RLE write port cannot keep up, leaving RAW as the fallback. Added per-lane `syn_keep=1` on input pipeline controls to prevent Gowin from merging the four lane controls into a high-fanout cross-lane net. Moved final-token/summary generation one cycle after `block_last`.
+- `hb_ip/sim/tb_hb_sm4ch_stage_a_to_fifo.v`
+- `hb_ip/scripts/run_hb_sm4ch_stage_a_to_fifo_sim.ps1`
+- `hb_ip/scripts/run_gowin_hb_sm4ch_stage_a_to_fifo_pr_lv4.ps1`
+
+Functional result:
+- `./hb_ip/scripts/run_hb_sm4ch_stage_a_to_fifo_sim.ps1`
+- PASS: `tb_hb_sm4ch_stage_a_to_fifo frames=3 fifo_words=211`
+- The checked frames remain: all-RLE 9 words, run4-RLE 69 words, RAW-fallback 133 words.
+
+LV4/LQ144 implementation result:
+- `./hb_ip/scripts/run_gowin_hb_sm4ch_stage_a_to_fifo_pr_lv4.ps1 -ClkMHz 100 -RouteMaxfan 9`
+- PASS for 100 MHz input clock. Actual Fmax: 115.331 MHz. Worst setup slack at 100 MHz: +1.329 ns.
+- Resource at 100 MHz: Logic 1383/4608 (31%), FF 1503/3456 (44%), CLS 1152/2304 (50%), BSRAM 3/10.
+
+125 MHz limit check:
+- `./hb_ip/scripts/run_gowin_hb_sm4ch_stage_a_to_fifo_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 9`
+- Does not close 125 MHz. Actual Fmax: 119.156 MHz. Worst setup slack: -0.392 ns.
+- Remaining worst setup paths are no longer the old RLE finish/summary logic. They are mainly `u_writer/ch_idx -> ch_payload_words` and `u_stage/rle_grant -> rle_ram_wr_data`.
+
+Conclusion:
+- The real encoder-to-FIFO path now meets the first-stage product target of 100 MHz, which corresponds to 800 MS/s per channel for this 4-channel stage-A encoder slice.
+- It is not yet a 125 MHz / 1 GS/s per channel signed path on GW1N-LV4LQ144.
+- The previously validated FIFO32 -> CSI2 2-lane path can run at 125 MHz, so the current bottleneck is inside the real stage-A encoder/writer boundary, not the CSI2 output shifter.
+- If we continue chasing 125 MHz, the next focused work should be to pipeline or restructure the writer channel-length load and the shared RLE RAM write mux. A quick descriptor precompute experiment was tried and reverted because it worsened 125 MHz PnR, so the next attempt should target the actual mux/write-stage boundary rather than adding broad descriptor registers.
+
+## Product-target 4ch stage writer 125MHz attempt
+
+- Time: 2026-07-05 20:15:02
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+背景：按产品目标继续验证 16ch@1GS/s 架构，而不是降低到 500MS/s。目标约束为 125MHz byte clock，每 4ch 一个 stage-A/raw-rle encoder，16ch 共 4 个 encoder；BSRAM 预算为每 4ch encoder 2 块，16ch 合计 8 块，剩余 2 块给 SPI/FIFO 类缓冲。
+
+本阶段修改：
+- hb_sm4ch_stage_frame_to_fifo.v 增加 USE_SINK 参数，并新增 hb_sm4ch_stage_a_writer_pr_top。NoSink 形态移除输出 BSRAM sink，仅保留轻量 checksum sink，用于模拟产品中 writer 直接推 CSI/后级 FIFO 的路径。
+- writer 通道处理状态拆分出 S_CH_LEN，将 ch_mode/ch_tokens 装载和 payload_words 计算分拍，降低 writer 控制路径组合深度。
+- run_gowin_hb_sm4ch_stage_a_to_fifo_pr_lv4.ps1 增加 -NoSink，便于分别验证带输出 BSRAM sink 和产品形态 writer。
+
+已验证命令：
+- ./hb_ip/scripts/run_hb_sm4ch_raw_rle_stage_a_sim.ps1：PASS，tb_hb_sm4ch_raw_rle_stage_a blocks=4。
+- ./hb_ip/scripts/run_hb_sm4ch_stage_a_to_fifo_sim.ps1：PASS，tb_hb_sm4ch_stage_a_to_fifo frames=3 fifo_words=211。
+- ./hb_ip/scripts/run_hb_sm4ch_raw_rle_stage_a_continuous_sim.ps1：PASS，tb_hb_sm4ch_raw_rle_stage_a_continuous scenarios=2。
+- ./hb_ip/scripts/run_gowin_hb_sm4ch_stage_a_to_fifo_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 9 -NoSink：第一次遇到 Gowin license server 无响应，重试后完成。
+
+Gowin 结果：
+- 产品形态 NoSink top：目录 hb_ip/reports/gowin_hb_sm4ch_stage_a_writer_pr_lv4/clk125mhz；目标 125MHz，Actual Fmax 110.015MHz，setup violated endpoints 98，hold violated endpoints 0，TNS -30.837ns。
+- NoSink 资源：Logic 1319/4608 (29%)，Logic FF 1471/3456 (43%)，CLS 1150/2304 (50%)，BSRAM 2/10 (20%)。按 4 个 encoder 估算刚好 8 块 BSRAM，满足“16ch encoder 总 BSRAM 不超过 8 块”的预算。
+- stage-A 单独 PR：目标 125MHz，Actual Fmax 104.763MHz，setup violated endpoints 287，worst slack -1.545ns，BSRAM 2/10。典型关键路径为 lane 内部 block_last/in_valid/finish_token 到 wr_data/wr_valid/summary，以及 rle_grant 到 rle_ram_wr_data。
+
+失败实验：
+- 尝试给 RLE 写仲裁增加 rle_sel 选择寄存器，结果 Fmax 降至约 101.7MHz 或 99.6MHz，已撤回。
+- 尝试在 RLE lane finish/summary 处增加 finish2 分拍，stage-A 单独 timing 变差且 FF 增加，已撤回。
+
+当前判断：
+- 去掉输出 BSRAM sink 后，资源预算方向正确，但 125MHz 仍未达成。
+- 瓶颈不是 writer 读写 BSRAM，而是 hb_sm4ch_raw_rle_stage_a 的 RLE lane 当前写法：一个 lane 内同时承担 run 检测、token 判断、RAW/RLE 写、summary/overflow 统计，综合后形成较长组合路径和较多 CE 控制。
+- “RLE pool 满或 RLE 写仲裁来不及时，该通道直接 RAW fallback”应定义为压缩候选失败，不是采样端丢数；若 RAW fallback 后整体 frame 超出 CSI/后级 credit，才由 writer 报 overflow/stop。
+
+下一步建议：
+- 不继续做零散小补丁。下一步应结构性重写 stage-A 的 RLE lane，保留 RAW 路径和 2 BSRAM/4ch 预算。
+- 推荐流水线切分：第 1 拍只做 byte/run/change/last 事件检测；第 2 拍做 token pack/word count/RAW-vs-RLE 统计；第 3 拍输出已寄存的 rle_ram_wr_* 和 summary。目标是把当前 lane 内的长组合路径拆开，而不是继续在外层 writer 加寄存器。
+- 重写后先跑 stage-A standalone 125MHz，再接 NoSink writer top；只有 stage-A standalone 超过 125MHz 后，writer->CSI2 2Gbps 路径验证才有意义。
+
+## 4x4ch replay encoder execution plan
+
+- Time: 2026-07-05 21:41:50
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+已将 4x4ch replay encoder 架构拆解为执行计划，文档位置：hb_ip/docs/2026-07-05_4x4ch_replay_encoder_execution_plan.md。
+
+核心架构：
+- 16ch 拆为 4 个 4ch encoder。
+- 每个 4ch encoder 拥有 1 块 512x32 RAW ring BSRAM。
+- BSRAM 地址为 {ch[1:0], block_id[1:0], word_idx[4:0]}，每通道 512B，分成 4 个 128B block ring。
+- 采样侧只做 run_count 统计和 RAW 写入，不在热路径写 RLE token RAM。
+- 判定规则为 run_count*2 < 128 选择 RLE，否则 RAW。
+- replay 阶段从 RAW ring 重新生成真正 RLE token 或直接输出 RAW payload。
+- 四个 encoder 后接统一 scheduler/mux，最终只放 1 个全局 CSI payload CRC 模块。
+
+执行顺序：先完成 SM->4ch byte 抽取、RAW ring、4ch capture/stat/replay 仿真，再集成四个 encoder、全局 CRC 和 CSI 边界。Gowin license server 超时重试，不作为设计失败。
+
+## Detailed 4x4ch replay encoder design contract
+
+- Time: 2026-07-05 21:45:00
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+按用户提醒补充 4x4ch replay encoder 的设计细节，避免后续迭代时丢失关键约定。更新文档：hb_ip/docs/2026-07-05_4x4ch_replay_encoder_execution_plan.md。
+
+新增/固化内容：
+- RAW ring BSRAM 地址契约：addr[8:0] = {ch[1:0], block_id[1:0], word_idx[4:0]}。
+- 写入调度：每 4 个 cap_clk 累积 4 个通道各 4B，再在后续 4 个 cap_clk 逐通道写入；pending write 自带 ch/block/word_idx，允许块尾写入与下一块采样重叠。
+- 时钟域：cap_clk=62.5MHz 负责 SM 抽取、RAW 写入和 run_count；enc_clk=125MHz 负责 descriptor 消费、RAW 读取、replay、scheduler、CRC 和 CSI feed。
+- run_count 规则：按 byte 变化计数，capture 侧可饱和到 64；run_count*2<128 选择 RLE，否则 RAW。
+- descriptor 64-bit 位定义、group_payload_bytes 计算规则、descriptor FIFO/overflow 语义。
+- replay 内部 32-bit payload stream 增加 keep16[1:0]，避免 RLE 奇数 token 被强制填充为有效 payload 字节。
+- CSI payload V1 格式：全局 frame header、group header、channel header、RAW/RLE payload 顺序。
+- scheduler 规则：四个 encoder descriptor 按 seq 对齐，V1 顺序 replay enc0..enc3，不做多 replay interleave。
+- CRC 规则：V1 只保留一个全局 CSI payload CRC，更新条件为 payload_valid && payload_ready。
+
+后续 RTL 和仿真应以该文档作为设计契约；若协议或格式变化，必须同步更新文档与测试解码逻辑。
+
+## 4x4ch shared replay const-RLE backend validation
+
+- Time: 2026-07-05 23:26:24
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Stage: 4x4ch shared replay backend, const-RLE V1.
+
+Implemented direction:
+- One shared replay engine for four 4ch encoder slices, matching the single CSI payload output stream.
+- Four RAW-ring BSRAMs plus one BSRAM-backed grouped descriptor queue.
+- V1 compression is deliberately const-RLE only: run_count == 1 emits one {127, value} token; all non-constant 128B channel blocks fall back to RAW.
+- Scheduler hot path no longer performs wide seq comparison; grouped descriptor queue is the V1 ordering contract.
+- Replay output staging was simplified to direct payload32 generation, and active_enc/BSRAM timing exceptions were added where the data is stable across the required cycles.
+
+Verification:
+- hb_ip\scripts\run_hb_sm4ch_capture_replay_sim.ps1 passed: tb_hb_sm4ch_capture_replay cases=4.
+- hb_ip\scripts\run_hb_4enc_replay_backend_sim.ps1 passed: tb_hb_4enc_replay_backend words=62 crc=b37c.
+- LV4 LQ144 PR command: powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_4enc_replay_backend_pr_lv4.ps1 -CapClkMHz 62.5 -EncClkMHz 125 -RouteMaxfan 9.
+
+PR result:
+- cap_clk 62.5MHz constraint met, actual Fmax 75.651MHz.
+- enc_clk 125MHz constraint not met, actual Fmax 111.778MHz.
+- setup violated endpoints 26, hold violated endpoints 0, enc_clk TNS -10.408ns.
+- resources: Logic 2450/4608, Register 3018/3756, Logic FF 3018/3456, CLS 1977/2304, BSRAM 5/10, PRIMARY 3/8, LW 8/8.
+
+Conclusion:
+- Shared replay remains the right product architecture because additional replay engines do not increase the final single CSI output bandwidth.
+- The current backend cannot yet prove 2-lane CSI 2Gbps line-rate feed at 125MHz.
+- General RLE replay by rescanning RAW is rejected for V1; it would consume too many replay cycles on the shared CSI-drain path.
+- Next work should pipeline/split the replay backend control/output path or insert a CSI-ready writer boundary, not add four independent replay engines.
+
+## 4x4ch shared replay backend 125MHz closure
+
+- Time: 2026-07-05 23:59:26
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Stage: shared 4x4ch replay backend timing closure for const-RLE V1.
+
+Kept RTL changes:
+- RAW replay is pipelined to issue the next RAW-ring read while emitting the current 32-bit word. This gives one 32-bit RAW word every two enc_clk cycles after read latency, matching the 16-bit CSI payload drain cadence at 125MHz.
+- hb_4enc_desc_bram_queue read side now registers descriptor availability and adds a 32-bit BSRAM read-data pipeline before unpacking four 64-bit descriptors. This removed the previous BSRAM-DO-to-wide-descriptor-register timing path without adding a wide FF descriptor FIFO.
+- V1 remains const-RLE only: run_count == 1 emits one {127,value} token; all non-constant 128B channel blocks fall back to RAW. General RLE replay by rescanning RAW is still rejected for the shared CSI-drain path.
+
+Verification:
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_capture_replay_sim.ps1 -> PASS tb_hb_sm4ch_capture_replay cases=4, finish 15468000 ps.
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_4enc_replay_backend_sim.ps1 -> PASS tb_hb_4enc_replay_backend words=62 crc=b37c, finish 3604000 ps.
+- powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_4enc_replay_backend_pr_lv4.ps1 -CapClkMHz 62.5 -EncClkMHz 125 -RouteMaxfan 9.
+
+Final LV4 LQ144 PR result:
+- cap_clk 62.5MHz constraint met, actual Fmax 72.105MHz.
+- enc_clk 125MHz constraint met, actual Fmax 129.160MHz.
+- setup/hold violated endpoints: 0/0, TNS 0.000ns.
+- resources: Logic 2426/4608, Register 3054/3756, Logic FF 3054/3456, CLS 1969/2304, BSRAM 5/10, PRIMARY 3/8, LW 8/8.
+
+Conclusion:
+- The single shared replay engine is now timing-clean for the 125MHz 16-bit CSI payload boundary and can saturate the 2-lane CSI payload cadence when the selected frame fits the output budget.
+- Continuous full RAW 16ch output is still impossible over 2-lane CSI because the payload size exceeds the 512B per 128-sample block interval budget; overflow/trigger-window/compression policy remains required.
+- FF/CLS usage is tight on GW1N-4, so the next integration should preserve the registered CSI/FIFO-style boundary and avoid broad descriptor/register replication.
+
+## 4ch SM filter/stat FIFO CM ring validation
+
+- Time: 2026-07-06 06:19:47
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Stage: validate SM -> per-channel integer filter/decimator -> stat FIFO -> CM4 pack -> 512x36 RAW block-ring BSRAM on GW1N-LV9LQ144.
+
+Implemented files:
+- hb_ip/rtl/hb_sm4ch_filter_stat_cm_ring.v: 4ch validation slice plus PR top. RAW ring layout is addr[8:0] = {ch[1:0], slot[1:0], word_idx[4:0]}, data[31:0] = chronological CM4 bytes, data[35:32] = channel tag. Stat FIFO is 16-deep x 36b and inferred into SSRAM/RAM16. RAW ring is inferred as one SDPB BSRAM.
+- hb_ip/sim/tb_hb_sm4ch_filter_stat_cm_ring.v: mixed-rate test with decim factors 1G/500M/250M/125M.
+- hb_ip/scripts/run_hb_sm4ch_filter_stat_cm_ring_sim.ps1.
+- hb_ip/scripts/run_gowin_hb_sm4ch_filter_stat_cm_ring_pr_lv9.ps1.
+
+Filter note: the first attempt used an 8-step per-byte saturating IIR chain and failed timing. The kept version uses a lightweight integer batch filter for this validation: 1G bypass, 500M/250M/125M use 2/4/8-point boxcar with hold-on-tie hysteresis before byte statistics and CM4 packing. This proves the capture-side filtered/decimated architecture at 125MHz, but the final arbitrary-rate filter still needs a separate multi-stage/general-factor implementation.
+
+Verification:
+- Simulation command: powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_filter_stat_cm_ring_sim.ps1. Result: PASS tb_hb_sm4ch_filter_stat_cm_ring blocks=8/4/2/1 raw_words=521 fifo_level=1. No FIFO/raw overflow.
+- PR command: powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_sm4ch_filter_stat_cm_ring_pr_lv9.ps1 -ClkMHz 125 -RouteMaxfan 9. License passed on attempt 1.
+
+Final LV9 LQ144 PR result:
+- Part: GW1N-LV9LQ144C6/I5, device GW1N-9.
+- Constraint: clk 125.000MHz. Actual Fmax: 136.961MHz. Setup/hold violated endpoints: 0/0. TNS: 0.000ns.
+- Resources: Logic 209/8640 (3%), 150 LUT + 29 ALU + 5 SSRAM(RAM16), Register 174/6843 (3%), Logic FF 170/6480 (3%), CLS 161/4320 (4%), BSRAM 1/26 (one SDPB).
+
+Conclusion:
+- The requested filter-inclusive SM-statFIFO-CM-ring validation is timing-clean on GW1N-LV9LQ144 at 125MHz for the 4ch slice.
+- BSRAM/SSRAM inference is aligned with the resource strategy: one raw block-ring BSRAM per 4ch slice and small stat FIFO in SSRAM, not FF.
+- Next validation should scale this to 16ch as four slices plus one shared descriptor/stat aggregation path, then connect the replay/CSI boundary without changing the RAW ring address contract.
+
+## 4ch arbitrary 2/5 product-rate SM filter/stat CM ring validation
+
+- Time: 2026-07-06 08:40:07
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Stage: supersedes the previous 4ch SM filter/stat FIFO CM ring validation. This pass validates arbitrary product-rate integer decimation in the 125MHz PCLK domain for rates derived from 1GHz by 2^p * 5^q. To reach 1kHz from 1GHz the implemented maximum divider is 1,000,000 = 2^6 * 5^6; the earlier shorthand 2^5 * 5^6 is only 500,000.
+
+Implemented direction:
+- `hb_sm4ch_filter_stat_cm_ring.v` now uses per-channel cascaded /5 then /2 stages, with runtime config decoded from `decim_n` into pow5/pow2.
+- Supported product-rate divider set covers p=0..6 and q=0..6, including 1, 2, 4, 5, 10, 20, ... up to 1,000,000.
+- The first /5 stage is specialized for fixed 8-bit input and split into pre-pop and emit stages. Later /5 stages are specialized for at-most-2-bit input. The /2 stages and final byte packer are case-based, not loop/dynamic-index based.
+- Lane output is byte-valid/byte, so the outer stat FIFO and CM4 ring do not contain a variable bit packer hot path.
+- Config paths from the PR selftest state machine and lane cfg registers are false-pathed in the PR script because product firmware must configure rates before capture and issue runtime clear; they are not per-sample hot paths.
+
+Filter behavior:
+- This validation uses a small cascaded local filter per /5 and /2 stage: PICK_LAST, strict local THRESHOLD/MAJORITY, ANY_HIGH, or ALL_HIGH.
+- It does not implement exact full-window 20-bit threshold/majority over a 1,000,000-sample window. That direct design was tested and rejected because it creates wide hot paths and could not close timing.
+- The cascaded filter changes phase/equivalent response versus a monolithic window filter, but matches the product constraint of 2/5 integer product rates at 125MHz.
+
+Verification:
+- Simulation command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_filter_stat_cm_ring_sim.ps1`.
+- Simulation result: `PASS tb_hb_sm4ch_filter_stat_cm_ring blocks=48/9/4/2 raw_words=2092 fifo_level=0`.
+- Testbench covers mixed dividers 1/5/10/20 during capture and verifies config readback for divider 1,000,000 plus threshold 500,000.
+- PR command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_sm4ch_filter_stat_cm_ring_pr_lv9.ps1 -ClkMHz 125 -RouteMaxfan 9 -MaxLicenseRetries 12`.
+
+Final LV9 LQ144 PR result:
+- Part: GW1N-LV9LQ144C6/I5, device GW1N-9.
+- Constraint: clk 125.000MHz. Actual Fmax: 127.622MHz.
+- Setup/hold violated endpoints: 0/0. TNS: 0.000ns.
+- Resources: Logic 1375/8640 (16%), Register 837/6843 (13%), Logic FF 833/6480 (13%), CLS 979/4320 (23%), BSRAM 1/26 (one SDPB), SSRAM 5 RAM16.
+
+Conclusion:
+- The 4ch front-end slice now proves SM -> arbitrary 2/5 product-rate filter/decimator -> stat FIFO -> CM4 RAW block ring at 125MHz on GW1N-LV9LQ144.
+- Resource budget is compatible with four slices for 16ch on LV9: the slice uses one RAW ring BSRAM plus small SSRAM stat FIFO, not a large FF descriptor FIFO.
+- Next integration should scale this exact slice to 16 channels and then attach the existing descriptor/replay/CSI boundary, preserving the RAW ring address contract and the pre-capture config/clear requirement.
