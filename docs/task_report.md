@@ -3806,3 +3806,1339 @@ Conclusion:
 - The 4ch front-end slice now proves SM -> arbitrary 2/5 product-rate filter/decimator -> stat FIFO -> CM4 RAW block ring at 125MHz on GW1N-LV9LQ144.
 - Resource budget is compatible with four slices for 16ch on LV9: the slice uses one RAW ring BSRAM plus small SSRAM stat FIFO, not a large FF descriptor FIFO.
 - Next integration should scale this exact slice to 16 channels and then attach the existing descriptor/replay/CSI boundary, preserving the RAW ring address contract and the pre-capture config/clear requirement.
+
+## Integrate-and-dump arbitrary-divider lane feasibility check
+
+- Time: 2026-07-06 10:43:00
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Checked the proposed replacement for the resource-heavy cascaded /5+/2 front-end lane: a per-channel integrate-and-dump lane with runtime `decim_n`, accumulated full-window majority/threshold, and byte output into the existing stat FIFO / CM RAW ring path.
+
+Implementation status:
+- Added experimental `hb_sm4ch_decim_lane_iad` in `hb_ip/rtl/hb_sm4ch_filter_stat_cm_ring.v`.
+- The production/validation top remains connected to the previous `hb_sm4ch_decim_lane` cascade because the IAD candidate does not close timing.
+- Added a lane-level simulation check in `tb_hb_sm4ch_filter_stat_cm_ring`: decim=5, threshold=3, eight 5-bit windows produce expected byte `0xa6`.
+
+Verification:
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sm4ch_filter_stat_cm_ring_sim.ps1`
+- PASS: `tb_hb_sm4ch_filter_stat_cm_ring blocks=48/9/4/2 raw_words=2092 fifo_level=0`.
+
+IAD PnR attempts when temporarily selected by the 4ch top:
+- Direct per-byte loop: Actual Fmax 44.606MHz, Logic 2099, CLS 1270.
+- Fixed small-divider case path: Actual Fmax 57.286MHz, Logic 1220, CLS 802.
+- Emit/pack split: Actual Fmax 53.630MHz, Logic 1216, CLS 795.
+- Countdown/precomputed remainder/compare-input pipeline variants remained far from 125MHz; best observed Fmax was about 63MHz and resource climbed back above 1000 CLS.
+
+Restored selected LV9 validation result after reconnecting the original cascaded lane:
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_sm4ch_filter_stat_cm_ring_pr_lv9.ps1 -ClkMHz 125 -RouteMaxfan 9 -MaxLicenseRetries 12`
+- Timing clean at 125MHz: setup/hold endpoints 0/0, Actual Fmax 127.622MHz, worst setup slack +0.164ns.
+- Resources: Logic 1375/8640, Register 837/6843, CLS 979/4320, BSRAM 1/26.
+
+Conclusion:
+- A runtime-configurable per-channel arbitrary-divider full-window majority lane is not a viable drop-in replacement in this shape. It is functionally simple but creates state-dependent hot paths from divider phase/count, prefix popcount, window accumulation, threshold/mode decision, and byte packing.
+- The original cascaded lane remains the only timing-clean 125MHz validation path, but its 4ch resource use is still too large for practical 16ch scaling.
+- Next architecture should not keep all arbitrary-rate majority logic in four replicated hot 4ch capture slices. The viable direction is to split rate support into a very small high-rate capture path plus a slower/shared low-rate integrate engine or precomputed fixed-rate profiles, while keeping collector output as ready channel records in the RAW block ring.
+
+## One-channel sum-carry decimator prototype check
+
+- Time: 2026-07-06 11:28:00
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Purpose:
+- Test an exact full-window sum-carry decimator lane before touching the validated 4ch capture path.
+- Keep the external lane shape compatible with the current collector: one channel, `in_valid + in_byte[7:0]` in, `byte_valid + byte_out[7:0]` out, LSB-first sample order.
+- Support product-rate dividers that divide 1GHz and are `<= 1,000,000`: `decim = 2^p * 5^q`, `p <= 9`, `q <= 8`.
+
+Implementation:
+- Added `hb_ip/rtl/hb_sum_decim1ch_lane.v`.
+- Added `hb_sum_decim_stage`: each enabled stage groups 2 or 5 input tokens and forwards accumulated one-counts, not thresholded bits.
+- Added final compare stage for `PICK_LAST`, exact `THRESHOLD`/majority, `ANY_HIGH`, and `ALL_HIGH`.
+- Added `hb_sum_decim1ch_pr_top` as a synthetic PR probe that cycles several divider configs so high-order stages are not optimized away.
+- Added `hb_ip/sim/tb_hb_sum_decim1ch_lane.v` and `hb_ip/scripts/run_hb_sum_decim1ch_lane_sim.ps1`.
+- Added `hb_ip/scripts/run_gowin_hb_sum_decim1ch_pr_lv9.ps1`.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_sum_decim1ch_lane_sim.ps1`
+- Result: PASS.
+- Covered cases:
+  - `decim=1` pick-last byte passthrough.
+  - `decim=4` exact majority with 3-of-4 high windows. This proves it does not collapse into the old cascade's all-high behavior.
+  - `decim=5`, custom threshold 2/5, `decim=10`, `decim=25`, `decim=128`, `decim=625`.
+  - `ANY_HIGH` and `ALL_HIGH`.
+  - Config readback for `78125`, `390625`, and `1000000`.
+
+LV9 synthesis/PR attempt:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_sum_decim1ch_pr_lv9.ps1 -ClkMHz 125 -RouteMaxfan 9 -MaxLicenseRetries 12`
+- Result: failed in synthesis before placement.
+- Gowin error: `ERROR (RP0006): The number(12818(10508 LUTs, 2310 ALUs, 0 ROM16s, 0 SSRAMs)) of logic in the design exceeds the resource limit(8640) of current device`.
+
+Conclusion:
+- The sum-carry semantics are correct in simulation and fix the main correctness problem of local threshold cascades.
+- The first runtime-dynamic implementation is not resource-viable: one channel already exceeds LV9 logic capacity, so LV4 and 16ch are out of reach in this form.
+- The problem is the fully generic byte-parallel pass-through topology: every stage carries up to eight 20-bit tokens plus dynamic output positioning so that any divider can bypass any stage at runtime.
+- A viable follow-up must not be this fully dynamic pass-through lane. The next test should either:
+  - split fixed factor profiles/taps so disabled stages are not wide pass-through muxes, or
+  - use a smaller high-rate exact set plus a low-rate/shared integrate engine, or
+  - return to a byte-level IAD design with boundary work isolated from the normal per-byte hot path.
+
+## One-channel hybrid exact decimator check
+
+- Time: 2026-07-06 12:18:00
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Purpose:
+- Test the proposed hybrid exact filter lane:
+  - `DIV=1/2/4/5/8` fixed byte-local paths.
+  - `DIV>8` one integrate-and-dump accumulator plus delayed compare.
+- Avoid the failed full sum-carry design's runtime stage bypass and 8x20-bit token network.
+- Keep lane I/O compatible with the current collector shape: `in_valid + in_byte[7:0]` to `byte_valid + byte_out[7:0]`.
+
+Implemented files:
+- `hb_ip/rtl/hb_hybrid_decim1ch_lane.v`
+- `hb_ip/sim/tb_hb_hybrid_decim1ch_lane.v`
+- `hb_ip/scripts/run_hb_hybrid_decim1ch_lane_sim.ps1`
+- `hb_ip/scripts/run_gowin_hb_hybrid_decim1ch_pr_lv9.ps1`
+
+Board/IO constraint correction:
+- Updated the hybrid PR probe CST generation to match the board rule:
+  - bank0 uses `LVCMOS18` for MIPI LP related pins.
+  - other banks use `LVCMOS33` so the bank plan is compatible with TLVDS usage.
+- Latest LV9 probe pinout confirms `reset_n` on bank0 at 1.8V, and `clk/status` probe pins on bank2/bank3 at 3.3V.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_hybrid_decim1ch_lane_sim.ps1`
+- Result: PASS.
+- Covered:
+  - `DIV=1` pick-last passthrough.
+  - `DIV=2/4/5/8` exact fixed small-divider paths.
+  - `DIV=10/20/25/50/128/625` IAD path.
+  - custom threshold, `ANY_HIGH`, and `ALL_HIGH`.
+  - config readback for `78125`, `390625`, `1000000`.
+
+LV9 PnR result after the byte-count/IAD compare-delay rewrite:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_hybrid_decim1ch_pr_lv9.ps1 -ClkMHz 125 -RouteMaxfan 9 -MaxLicenseRetries 12`
+- Device: GW1N-LV9LQ144C6/I5.
+- Constraint: 125.000MHz.
+- Actual Fmax: 70.218MHz.
+- Setup/hold violated endpoints: 94/0.
+- TNS: -293.917ns.
+- Resources: Logic 930/8640, 720 LUT + 210 ALU, Register 369/6843, CLS 605/4320, BSRAM 0, SSRAM 0.
+
+Intermediate PnR observations:
+- First hybrid version: resource was much smaller than full sum-carry, but Fmax was only 39.105MHz because byte precompute, state update, compare, and bit pack were in one cycle.
+- Prefix precompute plus separate emit/pack improved Fmax to 52.772MHz.
+- Replacing 20-bit dynamic `rem > 8` with precomputed byte-count/need and delaying the IAD compare improved Fmax to 70.218MHz, but still missed 125MHz.
+
+Conclusion:
+- The hybrid architecture fixes the resource explosion: one channel is now 930 logic instead of the full sum-carry lane's synthesis failure at 12818 logic.
+- It is still not timing-clean at 125MHz. The remaining hot paths are fixed `/5` compare/emit and IAD boundary prefix/select/add paths.
+- This result says the exact-filter hybrid is promising for area, but must be pipelined one stage deeper before it can be considered for 4ch/16ch scaling. The next concrete test should split count generation from threshold/mode compare for all fixed paths and split IAD prefix select from the 20-bit accumulated-window addition.
+
+## One-channel fixed-profile exact decimator check
+
+- Time: 2026-07-06 12:28:00
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Purpose:
+- Test the further simplified fixed profile set requested for the product:
+  - `DIV=1` for 1G.
+  - `DIV=2/5/10/20/50/100` for 500M/200M/100M/50M/20M/10M.
+  - `DIV=2000/5000/10000/20000/50000/100000` for 500K/200K/100K/50K/20K/10K.
+- Keep exact full-window filtering semantics.
+- Keep the same byte-lane shape: `in_valid + in_byte[7:0]` to `byte_valid + byte_out[7:0]`.
+
+Implemented files:
+- `hb_ip/rtl/hb_profile_decim1ch_lane.v`
+- `hb_ip/sim/tb_hb_profile_decim1ch_lane.v`
+- `hb_ip/scripts/run_hb_profile_decim1ch_lane_sim.ps1`
+- `hb_ip/scripts/run_gowin_hb_profile_decim1ch_pr_lv9.ps1`
+
+Implementation notes:
+- `DIV=1` is direct byte passthrough because all filter modes collapse to the sample bit for a 1-sample window.
+- `DIV=2` and `DIV=5` use fixed small-divider paths.
+- `DIV=10/20/50/100` initially used a small sample-remainder IAD, then was rewritten to fixed phase sequences:
+  - `DIV10`: 5 byte phases.
+  - `DIV20`: 5 byte phases.
+  - `DIV50`: 25 byte phases.
+  - `DIV100`: 25 byte phases.
+- `DIV>=2000` uses byte-window accumulation only, because all low-rate dividers are multiples of 8:
+  - 2000 -> 250 bytes
+  - 5000 -> 625 bytes
+  - 10000 -> 1250 bytes
+  - 20000 -> 2500 bytes
+  - 50000 -> 6250 bytes
+  - 100000 -> 12500 bytes
+- The module still supports runtime `PICK_LAST`, `THRESHOLD`/majority, `ANY_HIGH`, `ALL_HIGH`, and a runtime threshold register.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_profile_decim1ch_lane_sim.ps1`
+- Result: PASS.
+- Covered every supported divider, including a real `DIV=100000` output-byte check rather than config readback only.
+- Covered custom threshold on `DIV=5` and `DIV=50`, plus `ANY_HIGH` and `ALL_HIGH`.
+
+LV9 PnR result:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_profile_decim1ch_pr_lv9.ps1 -ClkMHz 125 -RouteMaxfan 9 -MaxLicenseRetries 12`
+- Device: GW1N-LV9LQ144C6/I5.
+- Constraint: 125.000MHz.
+- Latest actual Fmax after fixed high-rate phase rewrite: 85.358MHz.
+- Setup/hold violated endpoints: 47/0.
+- TNS: -76.541ns.
+- Resources: Logic 689/8640, 491 LUT + 198 ALU, Register 287/6843, CLS 445/4320, BSRAM 0, SSRAM 0.
+- IO constraints follow the board rule: bank0 `LVCMOS18`; other probe banks `LVCMOS33`.
+
+Comparison:
+- Full dynamic sum-carry lane: functionally correct, but failed synthesis at 12818 logic on LV9.
+- Hybrid arbitrary/product lane: 930 logic, 70.218MHz after byte-count rewrite.
+- Fixed profile lane: 689 logic, 85.358MHz.
+
+Conclusion:
+- Fixed profiles substantially reduce area and improve timing, but this exact-filter lane is still not 125MHz clean on LV9 in its current runtime-mode/runtime-threshold form.
+- The remaining hot paths are now small fixed-profile token generation and runtime threshold/mode compare/packing, not arbitrary divider math.
+- A next test should decide whether product firmware really needs runtime filter modes and custom threshold. A majority-only fixed-profile lane can remove the 17-bit runtime threshold/mode muxes and should be the next timing check before scaling to 4ch/16ch or LV4.
+
+## One-channel majority-only and fixed-DIV decimator checks
+
+- Time: 2026-07-06 12:43:00
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Purpose:
+- Remove `PICK_LAST`, `ANY_HIGH`, `ALL_HIGH`, and custom threshold from the fixed-profile lane.
+- Keep only exact full-window majority with tie-low behavior.
+- Verify whether the remaining product rate set can close at the required 125MHz byte clock on the actual GW1N-LV4 target.
+
+Implemented files:
+- Runtime-profile majority-only lane:
+  - `hb_ip/rtl/hb_profile_majority1ch_lane.v`
+  - `hb_ip/sim/tb_hb_profile_majority1ch_lane.v`
+  - `hb_ip/scripts/run_hb_profile_majority1ch_lane_sim.ps1`
+  - `hb_ip/scripts/run_gowin_hb_profile_majority1ch_pr_lv9.ps1`
+- Build-time fixed single-DIV timing probe:
+  - `hb_ip/rtl/hb_fixed_div_majority1ch_lane.v`
+  - `hb_ip/sim/tb_hb_fixed_div_majority1ch_lane.v`
+  - `hb_ip/scripts/run_hb_fixed_div_majority1ch_lane_sim.ps1`
+  - `hb_ip/scripts/run_gowin_hb_fixed_div_majority1ch_pr_lv9.ps1`
+  - `hb_ip/scripts/run_gowin_hb_fixed_div_majority1ch_pr_lv4.ps1`
+
+Supported divider set:
+- `1, 2, 5, 10, 20, 50, 100, 2000, 5000, 10000, 20000, 50000, 100000`
+- Rate mapping from 1GHz input:
+  - `DIV1`: 1G
+  - `DIV2/5/10/20/50/100`: 500M/200M/100M/50M/20M/10M
+  - `DIV2000/5000/10000/20000/50000/100000`: 500K/200K/100K/50K/20K/10K
+
+Functional simulation:
+- Runtime-profile majority-only:
+  - Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_profile_majority1ch_lane_sim.ps1`
+  - Result: PASS for all supported dividers, including `DIV100000`.
+- Fixed single-DIV probe:
+  - Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_fixed_div_majority1ch_lane_sim.ps1`
+  - Result: PASS for all supported dividers.
+
+Runtime-profile majority-only LV9 PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_profile_majority1ch_pr_lv9.ps1 -ClkMHz 125 -RouteMaxfan 9 -MaxLicenseRetries 12`
+- Device: GW1N-LV9LQ144C6/I5.
+- Result: bitstream completed, but timing failed.
+- Constraint: 125.000MHz.
+- Actual Fmax: 92.044MHz.
+- Setup/hold violated endpoints: 41/0.
+- TNS: -55.712ns.
+- Resources: Logic 580/8640, 428 LUT + 152 ALU, Register 263/6843, CLS 387/4320, BSRAM 0.
+- Main hot paths: registered byte prefix popcount/state into `cmp_ones` and fixed-profile phase output selection. Removing runtime mode/threshold reduced area but did not remove the runtime profile/state mux from the hot path.
+
+Fixed single-DIV implementation detail:
+- Each PnR build instantiates only one divider value, so Gowin can constant-propagate the profile.
+- `DIV1/2/5` use dedicated fixed paths.
+- `DIV10/20/50/100` use fixed byte-phase state machines, not a generic runtime phase engine.
+- `DIV>=2000` uses byte-window accumulation because all low-rate dividers are multiples of 8.
+- A byte popcount/prefix pre-stage is used before the high/low accumulator state update.
+- This is a timing ceiling probe and a candidate per-channel specialized implementation, not a runtime-select-all-profiles lane.
+
+Fixed single-DIV LV9 PnR summary at 125MHz:
+
+| DIV | Actual Fmax | Logic | Reg | CLS | Setup viol |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 234.338MHz | 94 | 123 | 79 | 0 |
+| 2 | 234.338MHz | 104 | 124 | 79 | 0 |
+| 5 | 149.269MHz | 168 | 136 | 117 | 0 |
+| 10 | 128.728MHz | 209 | 151 | 143 | 0 |
+| 20 | 149.425MHz | 177 | 152 | 121 | 0 |
+| 50 | 130.594MHz | 243 | 158 | 168 | 0 |
+| 100 | 149.024MHz | 191 | 154 | 134 | 0 |
+| 2000 | 146.872MHz | 196 | 180 | 142 | 0 |
+| 5000 | 161.699MHz | 195 | 180 | 140 | 0 |
+| 10000 | 146.721MHz | 196 | 180 | 144 | 0 |
+| 20000 | 158.571MHz | 196 | 180 | 144 | 0 |
+| 50000 | 155.553MHz | 196 | 180 | 142 | 0 |
+| 100000 | 148.530MHz | 199 | 180 | 145 | 0 |
+
+Fixed single-DIV LV4 PnR summary at 125MHz:
+
+| DIV | Actual Fmax | Logic | Reg | CLS | Setup viol |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 233.028MHz | 94 | 123 | 80 | 0 |
+| 2 | 233.028MHz | 104 | 124 | 77 | 0 |
+| 5 | 143.919MHz | 168 | 136 | 113 | 0 |
+| 10 | 130.713MHz | 209 | 151 | 145 | 0 |
+| 20 | 143.014MHz | 177 | 152 | 125 | 0 |
+| 50 | 126.369MHz | 243 | 158 | 162 | 0 |
+| 100 | 141.938MHz | 191 | 154 | 137 | 0 |
+| 2000 | 148.625MHz | 196 | 180 | 142 | 0 |
+| 5000 | 151.599MHz | 195 | 180 | 140 | 0 |
+| 10000 | 154.935MHz | 196 | 180 | 140 | 0 |
+| 20000 | 160.867MHz | 196 | 180 | 146 | 0 |
+| 50000 | 130.810MHz | 196 | 180 | 145 | 0 |
+| 100000 | 154.528MHz | 199 | 180 | 144 | 0 |
+
+Board/IO constraints:
+- The LV9 and LV4 probe scripts follow the current bank rule:
+  - bank0 probe reset pin uses `LVCMOS18`.
+  - `clk` and `status` probe pins use `LVCMOS33`.
+- This keeps the test compatible with the MIPI-LP-on-bank0 and TLVDS-compatible-other-banks plan.
+
+Conclusion:
+- The runtime-selectable majority-only profile lane is still not suitable for 125MHz: 92.044MHz on LV9 leaves a large timing gap, so running that version on LV4 is not useful.
+- Exact majority filtering itself is viable. Once the divider is build-time fixed and the high-rate dividers use fixed byte-phase state machines, every supported divider closes 125MHz on GW1N-LV4LQ144C6/I5.
+- The weakest LV4 fixed-DIV result is `DIV50` at 126.369MHz, so the margin is real but small.
+- Resource distance to 16ch is now plausible for the filter alone but still tight for the whole product:
+  - worst observed LV4 fixed lane: 243 logic and 180 registers.
+  - 16 worst-case lanes would be about 3888/4608 logic and 2880/3756 registers before encoder, FIFOs, control, and output.
+  - Therefore a 16ch LV4 product cannot afford a runtime-select-all-rates decimator per channel, and even fixed per-channel decimators must be integrated carefully with the encoder/resource budget.
+- Practical direction:
+  - Use generated/specialized fixed-DIV lanes per configured channel or per build profile.
+  - Do not instantiate all 13 rate profiles per channel.
+  - If runtime rate switching is required, implement it above this boundary as a configuration/build-profile choice or accept reduced channel count for runtime-flexible mode.
+
+Correction after clarifying the rate-switching requirement:
+- The required behavior is not "switch while capturing". Rate changes are made only while capture is stopped; after changing rate, capture is armed again with cleared filter/packer state.
+- This removes the need for glitchless runtime state migration, but it does not by itself let Gowin optimize unused profiles away. If a single bitstream still contains all profile logic and a profile selector, the mux/select/schedule logic remains part of the implemented circuit.
+
+Additional stopped-switching armed-profile test:
+- Added `hb_ip/rtl/hb_armed_profile_majority1ch_lane.v`.
+- Added `hb_ip/sim/tb_hb_armed_profile_majority1ch_lane.v`.
+- Added `hb_ip/scripts/run_hb_armed_profile_majority1ch_lane_sim.ps1`.
+- Added `hb_ip/scripts/run_gowin_hb_armed_profile_majority1ch_pr_lv9.ps1`.
+- Added `hb_ip/scripts/run_gowin_hb_armed_profile_majority1ch_pr_lv4.ps1`.
+
+Armed-profile semantics:
+- `cfg_rate_we` is expected only while stopped.
+- A config write clears all live filter and packer state.
+- Capture then starts with the selected profile stable.
+- The lane still supports all product dividers in one bitstream.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_armed_profile_majority1ch_lane_sim.ps1`
+- Result: PASS for all supported dividers.
+
+LV9 PnR result:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_armed_profile_majority1ch_pr_lv9.ps1 -ClkMHz 125 -RouteMaxfan 9 -MaxLicenseRetries 12`
+- Device: GW1N-LV9LQ144C6/I5.
+- Result: bitstream completed, but timing failed.
+- Constraint: 125.000MHz.
+- Actual Fmax after schedule-mask rewrite: 96.077MHz.
+- Setup/hold violated endpoints: 31/0.
+- TNS: -23.551ns.
+- Resources: Logic 592/8640, 496 LUT + 96 ALU, Register 339/6843, CLS 380/4320, BSRAM 0.
+- A previous armed-profile attempt using phase-hit comparisons reached only 85.982MHz; changing high-rate scheduling to arm-time-loaded shift masks improved the high-rate selector, but did not close timing.
+
+Updated conclusion:
+- Stopped-only switching is the correct product semantic, and it should be documented as such.
+- However, a single-lane, single-bitstream "all product profiles selectable at arm time" implementation is still not 125MHz-clean in the tested RTL shape.
+- The timing-clean result remains the fixed single-DIV lane: every supported divider closes 125MHz on LV4 when the divider is build-time specialized.
+- The next viable product-level test should not be "one lane contains all rates". It should test either:
+  - a capture configuration that synthesizes/elaborates only the selected DIV per channel, or
+  - a small number of instantiated profile classes with selection behind a registered/elastic stopped boundary, then measure 4ch/16ch resource cost.
+
+## Four-channel shared-DIV majority group check
+
+Built and tested the next proposed compromise: every 4 channels in one group share the same stopped-time divider configuration, while each channel still performs exact full-window majority filtering and byte packing independently.
+
+Files added:
+- `hb_ip/rtl/hb_group4_shared_div_majority_filter.v`
+- `hb_ip/sim/tb_hb_group4_shared_div_majority_filter.v`
+- `hb_ip/scripts/run_hb_group4_shared_div_majority_filter_sim.ps1`
+- `hb_ip/scripts/run_gowin_hb_group4_shared_div_majority_pr_lv4.ps1`
+
+Supported divider set:
+- `DIV1/2/5/10/20/50/100/2000/5000/10000/20000/50000/100000`.
+- Configuration is expected only while stopped; `cfg_rate_we` clears group phase and channel-local filter/packer state.
+- Shared per 4ch group: divider kind, threshold, high-rate schedule masks, low-rate byte counter, DIV5 tail phase.
+- Per channel: byte/tail filter state, majority accumulators, compare/output pipeline, and byte packer.
+
+Implementation iterations:
+- The first 4ch shared-DIV version functionally passed but reached only 66.554MHz on LV4 because byte popcount/prefix/remainder and packer control sat in long same-cycle paths.
+- Splitting byte-prefix/remainder and registering packer input improved timing to 112.494MHz, but Gowin merged identical cross-channel control registers.
+- Adding local `syn_keep` only on lane control/valid copies, using a mode-specialized packer, splitting input popcount into 4-bit halves, and replacing generic `p8-prefix` remainder subtraction with direct remaining-bit popcount produced a timing-clean implementation.
+- A deeper `calc` stage was tried and rejected because it created one unrouted net on LV4 despite modest resource usage.
+- Final PnR required Gowin `route_option=0`; route option 1 narrowly missed timing.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_group4_shared_div_majority_filter_sim.ps1`
+- Result: PASS for all supported dividers.
+
+Final LV4 PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_group4_shared_div_majority_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 4 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12`
+- Device/package: `GW1N-4 / GW1N-LV4LQ144C6/I5`.
+- Constraint: 125.000MHz.
+- Actual Fmax: 126.673MHz.
+- Setup/hold violated endpoints: 0/0.
+- TNS setup/hold: 0.000ns / 0.000ns.
+- Worst setup slack: +0.106ns.
+- Resource: Logic 1340/4608, LUT/ALU 1080/260, Register 893/3756, CLS 916/2304, BSRAM 0.
+
+Conclusion:
+- The 4ch-same-DIV rule is enough to close 125MHz for an all-supported-rate, exact-majority group on LV4.
+- It is not enough to make the full 16ch product front-end area-clean by simple replication. Four such groups would extrapolate to about 5360 logic and 3664 CLS before encoder, stage buffer, frame FIFO, CSI/output, trigger/control, and CDC.
+- This result is therefore useful as a timing proof and as a reduced-channel/runtime-flexible mode candidate, not as the final 16ch architecture by itself.
+- For the 16ch product path, the stronger direction remains: specialize/elaborate only the selected DIV per 4ch group when possible, or remove the per-channel byte packer from the hot collector path and hand a simpler registered bit/byte stream into the downstream block-ring/encoder boundary.
+
+## Pre-divided fixed majority-8 low-rate filter check
+
+Tested the proposed low-rate alternative: use clocking/IDES to sample at 8x the desired output sample rate, then run only a fixed majority-8 filter. This is intentionally not equivalent to 1GS/s capture followed by a long decimation window. It is a true lower-sample-rate mode that discards sub-sample detail before the FPGA filter.
+
+Important clocking interpretation:
+- With the existing Gowin `IDES8` style, `FCLK=500MHz` and `PCLK=125MHz` produce 8 DDR samples per `PCLK`, i.e. 1GS/s.
+- Therefore for target output sample rate `T`, the IDES side needs sample rate `8*T`, typically `FCLK=4*T` and `PCLK=T` in the same DDR/IDES8 scheme.
+- The RTL tested here starts after that boundary: it assumes each channel already provides one 8-bit sample byte per `PCLK`.
+
+Files added:
+- `hb_ip/rtl/hb_group4_prediv8_majority_filter.v`
+- `hb_ip/sim/tb_hb_group4_prediv8_majority_filter.v`
+- `hb_ip/scripts/run_hb_group4_prediv8_majority_filter_sim.ps1`
+- `hb_ip/scripts/run_gowin_hb_group4_prediv8_majority_pr_lv4.ps1`
+- `hb_ip/scripts/run_gowin_hb_16ch_prediv8_majority_pr_lv4.ps1`
+
+RTL shape:
+- Per lane, register the incoming 8-bit sample byte locally.
+- Compute 5-of-8 majority, tie-low.
+- Register the majority result.
+- Pack 8 output majority bits into one output byte.
+- No runtime divider, no threshold register, no long counter, no high-rate schedule masks.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_group4_prediv8_majority_filter_sim.ps1`
+- Result: PASS, 512 output bytes checked against a software majority-8 reference model for all 4 channels.
+
+4ch LV4 PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_group4_prediv8_majority_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12`
+- Device/package: `GW1N-4 / GW1N-LV4LQ144C6/I5`.
+- Constraint: 125.000MHz.
+- Actual Fmax: 130.953MHz.
+- Setup/hold violated endpoints: 0/0.
+- Worst setup slack: +0.364ns.
+- Resource: Logic 166/4608, LUT/ALU 130/36, Register 277/3756, CLS 195/2304, BSRAM 0.
+
+16ch LV4 PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_16ch_prediv8_majority_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12`
+- Device/package: `GW1N-4 / GW1N-LV4LQ144C6/I5`.
+- Constraint: 125.000MHz.
+- Actual Fmax: 129.511MHz.
+- Setup/hold violated endpoints: 0/0.
+- Worst setup slack: +0.279ns.
+- Resource: Logic 448/4608, LUT/ALU 352/96, Register 694/3756, CLS 554/2304, BSRAM 0.
+
+Conclusion:
+- The fixed majority-8 low-rate filter is area-viable and timing-clean for 16 channels at 125MHz on LV4.
+- Compared with the 4ch shared-DIV all-rate filter, this is much smaller because it removes all long-window and runtime-profile logic.
+- This makes the pre-divided mode a strong candidate for `100M/50M/20M/10M` and kHz-class modes if the product specification accepts true lower-rate sampling semantics.
+- It does not solve clock generation by itself. A real integration still needs to validate the number of simultaneous `FCLK/PCLK` domains, `CLKDIV` usage, PLL availability, and CDC into the encoder/block-ring domain.
+- If all 16 channels use the same low-rate setting, the clocking problem is straightforward. If every 4ch group can use a different low-rate setting at the same time, the next test must instantiate the real Gowin clocking/IDES boundary for multiple groups and add registered CDC or async block-ring boundaries before the encoder.
+
+## Real PLL/CLKDIV/IDES prediv8 frontend probe
+
+- Time: 2026-07-06 14:51:21
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Purpose:
+- Add the real Gowin front-end boundary to the passing fixed majority-8 low-rate filter.
+- Validate the highest-rate common-domain case: `50MHz osc -> rPLL 500MHz -> CLKDIV/4 125MHz pclk -> 16x IDES8 -> 16ch majority-8 filter`.
+- Stop before the encoder/FIFO so this test isolates the clocking/IDES/filter cost.
+
+Files added:
+- `hb_ip/rtl/hb_prediv8_ides16_frontend_probe.v`
+- `hb_ip/scripts/run_gowin_hb_prediv8_ides16_frontend_pr_lv4.ps1`
+
+RTL shape:
+- Top module: `hb_prediv8_ides16_frontend_pr_top`.
+- Inputs: `osc_50m`, `reset_n`, `la_din_p[15:0]`, `la_ref_n[15:0]`.
+- Clocking:
+  - `gowin_rpll_50m_to_500m` generates `ides_fclk`.
+  - `gowin_clkdiv4_local` generates `ides_pclk`.
+- Capture:
+  - Instantiates the existing one-bit `Gowin_DDR` IDES8 wrapper 16 times.
+  - Packs each channel's IDES8 output byte into `hb_16ch_prediv8_majority_filter`.
+- Output:
+  - A small pclk-domain digest/status path keeps the IDES/filter datapath live for PnR.
+
+PnR command:
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_prediv8_ides16_frontend_pr_lv4.ps1 -PclkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12`
+
+Final Gowin PnR result:
+- Device/package: `GW1N-4B / GW1N-LV4LQ144C6/I5`; report shows `GW1N-4`, device version `B`.
+- Bitstream generated.
+- I/O bank rule checked in PnR:
+  - `reset_n` and `status[7:0]` are in bank0 with `LVCMOS18`.
+  - `osc_50m` and all LA P/N placeholder pins are in bank1/2/3 with `LVCMOS33`.
+- Timing constraints:
+  - `osc_50m`: 50.000MHz.
+  - `ides_fclk`: 500.000MHz.
+  - `ides_pclk`: 125.000MHz.
+- Setup/hold violated endpoints: 0/0.
+- `ides_pclk` Actual Fmax: 135.459MHz.
+- Worst setup slack: +0.618ns.
+- Worst hold slack: +0.708ns.
+- Worst setup path remains the majority filter path from `sample_byte` to registered `maj_bit`.
+
+Resource:
+- Logic: 320/4608, 7%.
+- LUT/ALU: 224 LUT + 96 ALU.
+- Register: 453/3756, 13%.
+- CLS: 417/2304, 19%.
+- BSRAM: 0/10.
+- I/O Port: 42/120, 35%.
+- IOLOGIC: 32/100, with 16 IDES8.
+- Clock resources: 1/6 CLKDIV, 1/2 rPLL, 1 PRIMARY clock.
+
+Important caveats:
+- This validates one shared `FCLK/PCLK` domain for all 16 channels. It does not yet validate multiple simultaneous 4ch rate groups with separate clock domains.
+- The CST now follows the board-level bank voltage rule, but the LA pins are still modeled as single-ended `LVCMOS33` placeholders. This is not yet a true TLVDS input electrical validation.
+- The fabric-only 16ch prediv8 result is not directly comparable because that synthetic PR top used a 128-bit LFSR input generator; this real probe replaces that stimulus with actual IDES/PLL/CLKDIV and a smaller digest path.
+
+Conclusion:
+- The real 16ch front-end boundary plus fixed majority-8 filter is timing-clean and resource-small enough on LV4 for the common-rate mode.
+- For the reduced-rate product modes, this supports the architecture where the FPGA samples at `8x` the desired logical output rate and filters each IDES byte with a fixed 5-of-8 majority.
+- The remaining product risk is no longer this filter block; it is the system integration choice:
+  - whether all 16 channels share one low-rate clock domain,
+  - whether 4ch groups need independent simultaneous clock domains,
+  - how the pclk-domain filtered output crosses into the block-ring/encoder/stage-buffer path,
+  - and the final IO bank/TLVDS electrical constraints.
+
+## Real PLL/4xCLKDIV/4x4ch IDES prediv8 frontend probe
+
+- Time: 2026-07-06 14:57:14
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Reason for this follow-up:
+- The previous real-front-end probe used all 16 IDES lanes, but it used one shared `CLKDIV/PCLK` domain.
+- This test explicitly fills four 4-channel groups at once:
+  - one shared 500MHz `ides_fclk`,
+  - four separate `CLKDIV/4` pclk domains,
+  - four 4ch IDES/filter groups,
+  - all 16 LA inputs present.
+
+Files updated/added:
+- Added `hb_prediv8_ides4_frontend_group` and `hb_prediv8_ides4x4_frontend_pr_top` in `hb_ip/rtl/hb_prediv8_ides16_frontend_probe.v`.
+- Added `hb_ip/scripts/run_gowin_hb_prediv8_ides4x4_frontend_pr_lv4.ps1`.
+
+RTL shape:
+- `50MHz osc -> rPLL 500MHz`.
+- `ides_fclk` feeds four `gowin_clkdiv4_local` instances:
+  - `ides_pclk0`
+  - `ides_pclk1`
+  - `ides_pclk2`
+  - `ides_pclk3`
+- Each group contains:
+  - 4 one-bit `Gowin_DDR` IDES8 instances,
+  - one `hb_group4_prediv8_majority_filter`,
+  - a small local pclk-domain digest/status register.
+- The four groups do not combine data into one fabric clock domain in this probe, so this validates front-end fit/timing, not encoder CDC.
+
+PnR command:
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_prediv8_ides4x4_frontend_pr_lv4.ps1 -PclkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12`
+
+Final Gowin PnR result:
+- Device/package: `GW1N-4B / GW1N-LV4LQ144C6/I5`; report shows `GW1N-4`, device version `B`.
+- Bitstream generated.
+- Setup/hold violated endpoints: 0/0.
+- PCLK Fmax results:
+  - `ides_pclk0`: 147.965MHz.
+  - `ides_pclk1`: 148.957MHz.
+  - `ides_pclk2`: 147.529MHz.
+  - `ides_pclk3`: 145.152MHz.
+- Worst setup slack: +1.111ns.
+- Worst hold slack: +0.545ns.
+
+Resource:
+- Logic: 506/4608, 11%.
+- LUT/ALU: 362 LUT + 144 ALU.
+- Register: 636/3756, 17%.
+- CLS: 528/2304, 23%.
+- BSRAM: 0/10.
+- I/O Port: 42/120, 35%.
+- IOLOGIC: 32/100, with 16 IDES8.
+- Clock resources:
+  - PRIMARY: 4/8.
+  - CLKDIV: 4/6.
+  - rPLL: 1/2.
+
+I/O bank rule:
+- `reset_n` and `status[7:0]` are in bank0 with `LVCMOS18`.
+- `osc_50m` and all LA P/N placeholder pins are in bank1/2/3 with `LVCMOS33`.
+- This is still a single-ended `LVCMOS33` placeholder for LA pins, not true TLVDS electrical validation.
+
+Conclusion:
+- Four filled 4ch prediv8 front-end groups fit and close timing on LV4 with clear margin.
+- Clock resource pressure is now visible: this consumes 4 of 6 CLKDIV and 4 of 8 PRIMARY clock resources. That is acceptable for this front-end shape, but leaves limited clock-resource headroom for other high-speed domains.
+- Compared with the one-CLKDIV 16ch probe, logic/register usage increases from 320/453 to 506/636 because control/digest and pclk domains are replicated per group. The important resources, 16 IDES8 and 1 rPLL, stay the same; CLKDIV increases from 1 to 4.
+- The next unresolved item is the boundary after these four pclk domains: either keep one common rate/domain when feeding the encoder, or add explicit per-group CDC/block-ring ingress before the shared encoder/stage-buffer path.
+
+## 4x4ch prediv8 CDC block-ring to shared encoder probe
+
+- Time: 2026-07-06 15:19:20
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Purpose:
+- Verify the architecture proposed for four independent 4ch low-rate front-end groups:
+  - each group has its own `PCLK` domain,
+  - each group writes filtered CM4 words into an independent 32-bit SDPB BSRAM block ring,
+  - a shared encoder clock domain reads committed blocks through explicit descriptor/release CDC.
+- This answers the boundary question after the previous 4xCLKDIV frontend test: the per-group block ring can be the CDC/elastic buffer before the shared encoder.
+- This is still a maximum-throughput CDC/readout probe, not the final RLE/RAW mixed encoder and not the final stage-buffer/frame-FIFO path.
+
+Files added/updated:
+- Added `hb_ip/rtl/hb_prediv8_4x4_cdc_ring_probe.v`.
+- Added `hb_ip/sim/tb_hb_prediv8_4x4_cdc_ring_probe.v`.
+- Added `hb_ip/scripts/run_hb_prediv8_4x4_cdc_ring_probe_sim.ps1`.
+- Added `hb_ip/scripts/run_gowin_hb_prediv8_4x4_cdc_ring_pr_lv4.ps1`.
+- Updated `hb_ip/rtl/hb_group4_prediv8_majority_filter.v` to add one popcount pipeline stage in each majority-8 lane. This adds one fixed latency cycle but removes the remaining `sample_byte -> popcount -> compare` timing bottleneck.
+
+RTL shape:
+- Clocking:
+  - `50MHz osc -> rPLL 500MHz ides_fclk`.
+  - Five `CLKDIV/4` instances:
+    - `ides_pclk0..3` for four 4ch capture groups.
+    - `enc_clk` for the shared read/encoder domain.
+- Per 4ch group:
+  - 4 one-bit `Gowin_DDR` IDES8 lanes.
+  - One pipelined `hb_group4_prediv8_majority_filter`.
+  - One `la_board_sdp36_dc` SDPB BSRAM used as a 512x36 block ring.
+  - Logical ring layout in this probe: 4 slots x 32 words, 32-bit payload plus 4 metadata bits.
+  - One async commit/descriptor FIFO from `ides_pclkN` to `enc_clk`.
+  - One async release FIFO from `enc_clk` back to `ides_pclkN`.
+- Shared encoder-domain probe:
+  - Round-robin checks registered per-group ready flags.
+  - Reads one committed 32-word block from one group at a time.
+  - Computes a digest and returns the slot through the release FIFO.
+  - Uses a fixed 32-word block read path; the descriptor length field is not on the hot read-address path.
+- Timing-oriented details:
+  - BSRAM writes are scheduled one cycle before `wr_en/addr/data` are driven.
+  - Release tokens update the free-slot bitmap before a later allocation; a just-released slot is not reused combinationally in the same cycle.
+  - Encoder ready/full checks are registered as bitmaps before the round-robin FSM consumes them.
+  - `la_ref_n` placeholder inputs are sampled into metadata so the P/N placeholder pins are preserved in PnR.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_prediv8_4x4_cdc_ring_probe_sim.ps1`
+- Result: `PASS tb_hb_prediv8_4x4_cdc_ring_probe completed=464 blocks=117/117/117/117 status=14`.
+- No writer overflow was observed in any of the four groups.
+
+LV4 LQ144 PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_prediv8_4x4_cdc_ring_pr_lv4.ps1 -PclkMHz 125 -EncMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12`
+- Device/package: `GW1N-4B / GW1N-LV4LQ144C6/I5`; report shows `GW1N-4`, device version `B`.
+- Bitstream generated.
+- Setup/hold violated endpoints: 0/0.
+- Actual Fmax:
+  - `enc_clk`: 131.996MHz.
+  - `ides_pclk0`: 154.783MHz.
+  - `ides_pclk1`: 151.592MHz.
+  - `ides_pclk2`: 138.536MHz.
+  - `ides_pclk3`: 142.362MHz.
+- Worst setup slack: +0.424ns.
+- Worst hold slack: +0.533ns.
+
+Resource:
+- Logic: 1102/4608, 24%.
+- LUT/ALU: 974 LUT + 128 ALU.
+- Register: 1720/3756, 46%.
+- Logic FF: 1712/3456, 50%.
+- CLS: 1300/2304, 57%.
+- SSRAM/RAM16: 0.
+- BSRAM: 4/10, all `SDPX9B`; one block-ring BSRAM per 4ch group.
+- I/O Port: 42/120.
+- I/O Buf: 42, including all 16 `la_din_p` and all 16 `la_ref_n` placeholders.
+- IOLOGIC: 32/100 with 16 IDES8.
+- Clock resources: PRIMARY 5/8, CLKDIV 5/6, rPLL 1/2.
+- Bank rule in this probe:
+  - bank0 uses `LVCMOS18` for reset/status.
+  - LA placeholder pins remain `LVCMOS33` in banks 1/2/3.
+
+Conclusion:
+- The per-group block-ring architecture is valid as the CDC boundary for four simultaneous 4ch prediv8 groups on GW1N-LV4LQ144 at 125MHz.
+- The collector output should be cached into the group-local block ring before the shared encoder when the four groups may have independent `PCLK` domains. This avoids per-sample CDC and keeps the shared encoder from needing large live statistics/state registers for waiting channels.
+- The small commit/release FIFOs are sufficient for this probe and did not infer SSRAM; if the final design needs deeper descriptor queues, they should be deliberately implemented as RAM16 or BSRAM-backed queues instead of accidental FF queues.
+- The BSRAM budget is compatible with the current direction: four group RAW block rings consume 4/10 BSRAM. A separate RLE/RAW stage buffer and a frame/output FIFO still need their own budget and timing validation.
+- The main remaining product risks are no longer the frontend CDC boundary, but:
+  - the real per-group RLE/RAW mixed encoder datapath,
+  - ping-pong or multi-block stage-buffer commit semantics because frame length is known only at encode completion,
+  - the downstream frame FIFO/CSI output boundary,
+  - and clock-resource pressure, because this probe already consumes 5/6 CLKDIV resources.
+
+## 16ch stats-driven RAW/RLE block encoder to stage-buffer probe
+
+- Time: 2026-07-06 16:11:22
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Purpose:
+- Test the next shared-encoder stage after the four per-group RAW block rings.
+- Use SM-stage statistics only to decide the whole block mode:
+  - RAW: copy raw block bytes from the group block rings.
+  - RLE: emit one full-block token per channel.
+- Do not implement block-internal RAW/RLE mixing in this probe.
+
+Important size clarification:
+- The raw block-ring contract is unchanged:
+  - one BSRAM per 4ch group,
+  - 2048B per group,
+  - 512B per channel,
+  - 4 slots per channel,
+  - 128B per channel per slot.
+- Encoder `RAW_WORDS_PER_CH=32` means `32 x 32-bit words = 128B` for one channel.
+- Therefore a full 16ch RAW payload is `16 x 32 = 512` 32-bit words, or `2048B`. This is not 512 bytes.
+- Fixed RAW order is `ch0 word0..31`, then `ch1 word0..31`, through `ch15 word0..31`.
+- RLE mode emits 16 tokens, one token per channel, where each token describes that channel's 128B slot.
+- Stage-buffer page/frame is a commit unit and is not the same as the raw-ring block slot. A 16ch RAW payload is 2048B before headers, so it necessarily spans several logical stage pages when the 2048B stage BSRAM is split into 4 pages.
+
+Files added/updated:
+- Added `hb_ip/rtl/hb_stat16_stage_encoder.v`.
+- Added `hb_ip/sim/tb_hb_stat16_stage_encoder.v`.
+- Added `hb_ip/scripts/run_hb_stat16_stage_encoder_sim.ps1`.
+- Added `hb_ip/scripts/run_gowin_hb_stat16_stage_encoder_pr_lv4.ps1`.
+- Updated `src/rtl/hb_mix32_stage_sdpb_pages.v` so drain tag/data are registered and aligned with the synchronous stage BSRAM read.
+
+RTL shape:
+- `hb_sm16_block_stats_decider` consumes SM16 bits and decides `block_rle`.
+- `hb_stat16_stage_encoder` time-multiplexes 16 channels:
+  - RLE mode writes 16 payload tokens.
+  - RAW mode reads 32 32-bit words per channel from the selected raw-ring slot.
+  - Channel headers were removed because the whole block mode and fixed channel order make per-channel framing redundant for this probe.
+- `hb_stat16_stage_encoder_pr_top` instantiates:
+  - rPLL 50MHz -> 500MHz and CLKDIV/4 -> 125MHz encoder clock,
+  - four 512x36 raw-ring BSRAMs,
+  - one 512x36 stage-buffer BSRAM split into logical pages,
+  - the stats decider and shared encoder.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_stat16_stage_encoder_sim.ps1`
+- Result: PASS.
+- RLE case: `frames=1 raw=0 rle=16 drained=20 writes=20`.
+- RAW case: `frames=6 raw=512 rle=0 drained=536 writes=536`.
+- The RAW case now checks payload content, not only tag counts.
+
+LV4 PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_stat16_stage_encoder_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12`
+- Device/package: `GW1N-4B / GW1N-LV4LQ144C6/I5`.
+- Bitstream generated, but timing did not close at 125MHz.
+- Latest run: Actual Fmax 106.697MHz, setup/hold violated endpoints 147/0, TNS -75.203ns.
+- Best observed during the cleanup iterations was about 112MHz, still below 125MHz.
+
+Resource in latest run:
+- Logic: 870/4608, 19%.
+- Register: 755/3756, 21%.
+- CLS: 638/2304, 28%.
+- BSRAM: 5/10, all `SDPX9B`.
+- Clock resources: PRIMARY 1/8, CLKDIV 1/6, rPLL 1/2.
+
+Timing observations:
+- Registering raw-ring BSRAM read data removed the original direct `raw_ring DO -> stage_buffer DI` critical path.
+- Registering the stage write interface removed the direct `encoder state/data mux -> stage BSRAM DI` path.
+- The remaining worst paths are now ordinary encoder/stage control paths, including page/frame counters, stage drain page state, and write-pipe data/control generation.
+
+Conclusion:
+- The 5-BSRAM shape is area-compatible with LV4: four raw rings plus one stage buffer use half the BSRAM budget.
+- Functionally, the simplified block-level encoder matches the clarified contract: one 128B slot per channel, fixed 16ch RAW order, or one RLE token per channel.
+- This exact debug/probe top is not 125MHz timing-clean on LV4. The next timing-clean direction should reduce or decouple stage drain/status/control logic from the encoder hot clock, or validate the encoder without the synthetic selftest/drain digest path before deciding the final frame-FIFO boundary.
+
+## Minimal BSRAM-to-BSRAM copy probe
+
+- Time: 2026-07-06 16:27:10
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Purpose:
+- Answer whether the encoder timing miss is caused by the basic operation "read one BSRAM word and write another BSRAM word".
+- Build a minimal copy datapath:
+  - source 512x36 SDPX9B,
+  - registered returned data,
+  - destination 512x36 SDPX9B,
+  - 512 continuous 32/36-bit word transfers.
+- Strip away stats decision, 16ch mux, stage page commit, stage drain, digest, and frame-FIFO logic.
+
+Files added/updated:
+- Added `hb_ip/rtl/hb_bsram_copy_probe.v`.
+- Added `hb_ip/sim/tb_hb_bsram_copy_probe.v`.
+- Added `hb_ip/scripts/run_hb_bsram_copy_probe_sim.ps1`.
+- Added `hb_ip/scripts/run_gowin_hb_bsram_copy_probe_pr_lv4.ps1`.
+
+Important implementation detail:
+- The timing-clean version uses SDPX9B `READ_MODE=1`, so the BSRAM read output is registered inside/at the RAM boundary.
+- The copy engine accounts for the 2-cycle read latency with a small valid pipeline.
+- Steady-state throughput remains one word per clock after pipeline fill.
+- `READ_MODE=0` variants repeatedly triggered Gowin `PR0004: There are total 0 unrouted nets` before timing report generation, even at 100MHz. That failure is treated as a tool/netlist-shape issue, not a datapath timing result.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_bsram_copy_probe_sim.ps1`
+- Result: `PASS tb_hb_bsram_copy_probe words=512 issued=512 captured=512 written=512`.
+- The test fills source RAM, runs the copy, then reads back and checks all 512 destination words.
+
+LV4 direct-clock PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_bsram_copy_probe_pr_lv4.ps1 -ClkMHz 125 -DirectClock -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12`
+- Device/package: `GW1N-4B / GW1N-LV4LQ144C6/I5`; report shows `GW1N-4`, device version `B`.
+- SDC constraint: one 8.000ns `clk_125m` base clock on the direct clock input. This run intentionally bypasses PLL/CLKDIV to isolate the copy datapath.
+- Bitstream generated.
+- Setup/hold violated endpoints: 0/0.
+- Actual Fmax: 165.526MHz.
+- TNS setup/hold: 0.000ns / 0.000ns.
+- Worst setup path in this minimized run is control/address logic, e.g. `copy_engine/busy` to `copy_engine/issued` or source RAM address, not raw BSRAM DO directly feeding another BSRAM DI.
+
+Resource:
+- Logic: 125/4608, 3%.
+- LUT/ALU: 107 LUT + 18 ALU.
+- Register: 189/3756, 6%.
+- Logic FF: 181/3456, 6%.
+- CLS: 128/2304, 6%.
+- BSRAM: 2/10, both `SDPX9B`.
+- I/O Port: 11/120.
+
+PLL/CLKDIV note:
+- The equivalent small top using `50MHz osc -> rPLL 500MHz -> CLKDIV/4 -> 125MHz` still exits after routing with `PR0004: There are total 0 unrouted nets`, both with and without SDC.
+- Since the direct-clock copy probe completes timing and an existing SDPX9B read probe also completes PnR in this environment, the remaining PLL/CLKDIV small-top issue should be treated as a Gowin flow/netlist-shape problem for this synthetic probe, not evidence that the copy datapath cannot meet 125MHz.
+
+Conclusion:
+- A pure BSRAM-to-BSRAM registered copy is not the reason the 16ch stats-driven stage encoder missed 125MHz.
+- The exact encoder probe fails because the surrounding control is still too heavy in one clock domain: stats/mode decision fanout, 16ch/channel-word scheduling, page allocation/commit, stage drain/status, and synthetic digest/readback logic.
+- The next encoder timing probe should keep SDPX9B `READ_MODE=1` on raw-ring and stage-buffer reads, keep a one-word-per-clock registered write pipe, and remove or decouple debug drain/status from the hot encoder clock before judging the final frame-FIFO boundary.
+
+## Lean and fast 16ch stage encoder follow-up
+
+- Time: 2026-07-06 16:38:43
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Purpose:
+- Continue after the pure BSRAM copy probe passed 125MHz.
+- Determine whether the miss comes from:
+  - stage drain/status/debug logic,
+  - raw-ring group muxing,
+  - or the central 16ch encoder/page-control FSM itself.
+
+Files added/updated:
+- Updated `hb_ip/rtl/hb_stat16_stage_encoder.v`:
+  - added `hb_stat_sdp36_rm` with configurable SDPX9B `READ_MODE`,
+  - added `hb_stat16_lean_stage_buffer`,
+  - added `hb_stat16_stage_encoder_lean_pr_top`,
+  - added `SRC_READ_DELAY` parameter to the original encoder,
+  - added experimental `hb_stat16_stage_encoder_fast` and `hb_stat16_stage_encoder_fast_pr_top`.
+- Added `hb_ip/scripts/run_gowin_hb_stat16_stage_encoder_lean_pr_lv4.ps1`.
+- Added `hb_ip/scripts/run_gowin_hb_stat16_stage_encoder_fast_pr_lv4.ps1`.
+
+Baseline check:
+- Existing functional simulation still passes after these additions:
+  - `PASS block_rle block_rle=1 frames=1 raw=0 rle=16 drained=20 writes=20 wait=0`
+  - `PASS block_raw block_rle=0 frames=6 raw=512 rle=0 drained=536 writes=536 wait=0`
+  - `PASS tb_hb_stat16_stage_encoder`
+
+Lean write-side probe:
+- Shape:
+  - four raw-ring SDPX9B blocks with `READ_MODE=1`,
+  - one stage SDPX9B block with `READ_MODE=1`,
+  - no stats decider,
+  - no real stage drain/page busy feedback,
+  - original 16ch encoder core retained.
+- First lean result before adding the extra raw-ring mux pipeline:
+  - Bitstream generated.
+  - Actual Fmax: 109.345MHz.
+  - Setup/hold violated endpoints: 28/0.
+  - TNS: -10.421ns.
+  - Resource: Logic 572, Register 456, CLS 420, BSRAM 5.
+  - Worst paths were raw-ring group selection into `src_rd_data_q`; this is the 4-to-1, 32-bit mux from four group BSRAM outputs into the shared encoder.
+- Adding a two-stage raw-ring mux and extending `SRC_READ_DELAY` to 3 did not help the old core:
+  - Actual Fmax fell to 97.701MHz.
+  - Setup/hold violated endpoints: 120/0.
+  - The bottleneck shifted into the original encoder's debug/page/count control cones.
+
+Fast payload-only probe:
+- Shape:
+  - same 5-BSRAM physical shape,
+  - no header patching,
+  - no wide debug counters,
+  - page commit delayed into a separate state,
+  - RAW/RLE payload writes only.
+- Dynamic RAW/RLE fast-core result observed before forcing RAW-only:
+  - Actual Fmax about 107.790MHz after delayed commit.
+  - Setup/hold violated endpoints: 34/0.
+  - Resource: Logic 521, Register 478, CLS 329, BSRAM 5.
+  - Worst paths remained central FSM/page-index control, not BSRAM data copy.
+- Current RAW-only fast report:
+  - Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_stat16_stage_encoder_fast_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12`
+  - Bitstream generated.
+  - Actual Fmax: 101.447MHz.
+  - Setup/hold violated endpoints: 35/0.
+  - TNS: -32.842ns.
+  - Resource: Logic 517/4608, Register 478/3756, CLS 324/2304, BSRAM 5/10.
+  - Worst paths are still state/page-index/stage-write-index control, for example `encoder/state_2` to `page_index` or `stage_wr_index`.
+
+Interpretation:
+- The pure copy datapath can run well above 125MHz when it is actually just BSRAM read-register-write.
+- Removing drain/debug/status from the stage buffer is not enough.
+- The central 16ch time-multiplexed encoder is now the problem: even after reducing the core, the shared FSM has to drive:
+  - 4-group raw-ring selection,
+  - channel/word counters,
+  - page index and page commit,
+  - stage write address/tag/data,
+  - and final frame/page decisions.
+- On GW1N-LV4, this central 16ch/page-control cone is not close enough to 125MHz. It also burns half the BSRAM budget before adding the final frame FIFO.
+
+Design direction:
+- Do not treat the final encoder as one central 16ch FSM that owns raw-ring selection and stage page control.
+- The next viable architecture should push encoding down to the existing 4ch group boundary:
+  - each 4ch group reads only its own raw-ring BSRAM,
+  - each group emits a small encoded group chunk descriptor,
+  - the shared stage/frame writer arbitrates already-registered group outputs rather than muxing raw BSRAM outputs directly,
+  - final 16ch frame assembly happens from 4 group chunks.
+- This matches the proven frontend partitioning and removes the worst 4-way raw-ring data mux plus much of the 16ch page FSM fanout.
+
+## Two 8ch encoder probe
+
+- Time: 2026-07-06 16:56:44
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Purpose:
+- Test the proposal "use two encoders, each handling two 4ch raw rings / 8 channels".
+- Keep the hot write side realistic enough to include:
+  - four raw-ring SDPX9B blocks,
+  - two parallel encoder FSMs,
+  - two independent stage-buffer SDPX9B blocks.
+- Avoid a shared stage write port in this probe. If two encoders share one SDP stage-buffer write port, they cannot both write in the same cycle; arbitration would largely give back the throughput gain and add a new timing cone.
+
+Files added/updated:
+- Updated `hb_ip/rtl/hb_stat16_stage_encoder.v`:
+  - parameterized `hb_stat16_stage_encoder_fast` with `CHANNELS`,
+  - added `hb_stat8x2_stage_encoder_fast_pr_top`.
+- Added `hb_ip/scripts/run_gowin_hb_stat8x2_stage_encoder_fast_pr_lv4.ps1`.
+
+Functional regression:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_stat16_stage_encoder_sim.ps1`
+- Result:
+  - `PASS block_rle block_rle=1 frames=1 raw=0 rle=16 drained=20 writes=20 wait=0`
+  - `PASS block_raw block_rle=0 frames=6 raw=512 rle=0 drained=536 writes=536 wait=0`
+  - `PASS tb_hb_stat16_stage_encoder`
+
+2x8ch PnR shape:
+- `50MHz osc -> rPLL 500MHz -> CLKDIV/4 -> clk_125m`.
+- Encoder 0 reads raw rings 0/1 and writes stage buffer 0.
+- Encoder 1 reads raw rings 2/3 and writes stage buffer 1.
+- Each encoder is instantiated as `CHANNELS=8`, `RAW_WORDS_PER_CH=32`, `SRC_READ_DELAY=3`.
+- This probe is RAW-only (`block_rle=0`) to stress maximum payload copy/write bandwidth.
+- Physical memory use is 6 BSRAM total:
+  - 4 raw rings,
+  - 2 stage buffers.
+
+Initial 125MHz PnR result:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_stat8x2_stage_encoder_fast_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12`
+- Bitstream generated.
+- Actual Fmax: 105.895MHz.
+- Setup/hold violated endpoints: 70/0.
+- TNS setup/hold: -42.110ns / 0.000ns.
+- Resource:
+  - Logic: 838/4608, 19%.
+  - LUT/ALU: 804 LUT + 34 ALU.
+  - Register: 749/3756, 20%.
+  - CLS: 511/2304, 23%.
+  - BSRAM: 6/10, all `SDPX9B`.
+  - CLKDIV: 1/6.
+  - rPLL: 1/2.
+
+PnR option sweep:
+- Best observed option set: `PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=6`.
+- Best observed Fmax: 113.774MHz.
+- Best observed TNS: -13.046ns, 43 setup endpoints.
+- Best observed resource:
+  - Logic: 838/4608, 19%.
+  - Register: 749/3756, 20%.
+  - CLS: 517/2304, 23%.
+  - BSRAM: 6/10, 60%.
+- Other observed Fmax values:
+  - `Place=0 Route=1 Maxfan=9`: 106.572MHz.
+  - `Place=1 Route=0 Maxfan=9`: 108.428MHz.
+  - `Place=1 Route=1 Maxfan=9`: 112.723MHz.
+  - `Place=2 Route=0 Maxfan=9`: 108.428MHz.
+  - `Place=0 Route=0 Maxfan=6`: 108.515MHz.
+
+Worst-path observations from the best run:
+- The 4-to-1 raw-ring mux is no longer the dominant issue.
+- Top setup paths are local to each encoder, for example:
+  - `encoder/state_2` to `stat_values_shift`,
+  - `encoder/state_2` to `page_index`,
+  - `encoder/raw_write_idx` or `ch_idx` to page/commit control.
+- Even in RAW-only synthesis, the generic fast encoder still carries enough RAW/RLE state and page-control machinery that `state[2]` remains a high-fanout control source.
+
+Interpretation:
+- Two 8ch encoders improve timing compared with the current single 16ch RAW-only fast result (about 101.447MHz -> 113.774MHz best observed), but the improvement is not enough for a 125MHz target.
+- The resource cost is material:
+  - BSRAM rises from 5 to 6 before adding the final frame FIFO,
+  - logic/register usage rises to about 19%/20% of LV4.
+- The design is now about 0.8ns short on the best run. This is close enough that a dedicated fixed-length engine may close, but the current generic RAW/RLE FSM should not be used as the final hot path.
+- Important correction after design review:
+  - This 2x8ch probe uses one `block_rle` mode bit for all channels in the encoder instance.
+  - The intended model is different: each channel has its own 128-byte block decision.
+  - For one channel block, RAW means 32 payload words and RLE means one token.
+  - Therefore an 8ch encoder frame is not globally RAW or globally RLE. It is a channel-by-channel sequence whose payload length is the sum of eight independent channel block decisions.
+  - The all-RAW and all-RLE lengths are only extremes: 8ch all-RAW is 256 words; 8ch all-RLE is 8 tokens.
+
+Recommended next step:
+- Keep the two-encoder or group-local idea only if each encoder/group has an independent stage buffer or a fully registered downstream arbitration boundary.
+- Replace the generic fast encoder hot path with a per-channel segment engine:
+  - latch the 8 channel decisions at encoder start, for example `rle_mask[7:0]` plus per-channel RLE values,
+  - process channels in fixed order,
+  - at each channel boundary select a fixed segment type,
+  - RAW segment emits exactly 32 words from that channel's raw-ring slot,
+  - RLE segment emits exactly one token,
+  - stage-buffer writes are continuous and page commit is handled by a simple write pointer/page-space counter.
+- This should remove the current global-mode assumption and reduce the state/page/stat-shift critical paths while preserving the intended per-channel block RAW-vs-RLE decision model.
+
+## Per-channel rle_mask 8ch encoder probe
+
+- Time: 2026-07-06 17:19:33
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Purpose:
+- Implement the corrected model:
+  - one channel owns one 128-byte block,
+  - each channel block independently selects RAW or RLE,
+  - the encoder processes channels in fixed order,
+  - the 8ch payload length is variable: `raw_count * 32 + rle_count * 1` words.
+- Isolate one 8ch encoder before duplicating it into a 2x8ch design.
+
+Files added/updated:
+- Updated `hb_ip/rtl/hb_stat16_stage_encoder.v`:
+  - added `hb_stat8_mask_stage_encoder`,
+  - added `hb_stat8_mask_stage_encoder_pr_top`.
+- Added `hb_ip/sim/tb_hb_stat8_mask_stage_encoder.v`.
+- Added `hb_ip/scripts/run_hb_stat8_mask_stage_encoder_sim.ps1`.
+- Added `hb_ip/scripts/run_gowin_hb_stat8_mask_stage_encoder_pr_lv4.ps1`.
+
+Architecture:
+- One 8ch encoder reads two raw-ring SDPX9B blocks:
+  - raw ring 0: channels 0..3,
+  - raw ring 1: channels 4..7.
+- One stage-buffer SDPX9B receives encoded payload words.
+- At encoder start, `rle_mask[7:0]` and `rle_values[63:0]` are latched through the control path.
+- At each channel boundary:
+  - `rle_mask[ch] = 1`: emit exactly one RLE token.
+  - `rle_mask[ch] = 0`: emit exactly 32 RAW words from that channel.
+- RAW/RLE selection is not made per word; it is made only at channel block boundary.
+- Stage commit uses a page write pointer. The optimized version lets `page_index` increment to the actual commit size, then the commit state outputs `stage_commit_words = page_index`; this removes the prior hot-path `page_index + 1 -> commit_words_q` adder.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_stat8_mask_stage_encoder_sim.ps1`
+- Test mask: `8'b1010_0101`.
+- This gives 4 RLE channels and 4 RAW channels:
+  - expected payload words: `4 * 1 + 4 * 32 = 132`.
+  - expected commits: first page 128 words, final page 4 words.
+- The test also covers RAW crossing a stage page boundary and continuing the same channel after commit.
+- Result: `PASS tb_hb_stat8_mask_stage_encoder writes=132 commits=2 payload=132`.
+
+Regression:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_stat16_stage_encoder_sim.ps1`
+- Result:
+  - `PASS block_rle block_rle=1 frames=1 raw=0 rle=16 drained=20 writes=20 wait=0`
+  - `PASS block_raw block_rle=0 frames=6 raw=512 rle=0 drained=536 writes=536 wait=0`
+  - `PASS tb_hb_stat16_stage_encoder`
+
+LV4 PnR:
+- Initial pre-config-latch command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_stat8_mask_stage_encoder_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 9 -PlaceOption 1 -RouteOption 0 -MaxLicenseRetries 12`
+- Clocking: `50MHz osc -> rPLL 500MHz -> CLKDIV/4 -> clk_125m`.
+- Initial pre-config-latch result:
+  - Bitstream generated.
+  - Actual Fmax: 128.557MHz.
+  - Setup/hold violated endpoints: 0/0.
+  - TNS setup/hold: 0.000ns / 0.000ns.
+  - Resource: Logic 362, Register 288, CLS 221, BSRAM 3.
+- Follow-up implementation correction:
+  - Added true start-time latching of `rle_mask` and `rle_values`.
+  - Added `CHANNEL_BASE` so the second 8ch encoder can emit global RLE channel numbers 8..15 while still using local raw-ring addresses.
+- Current start-latched single-8ch top option sweep no longer closes by itself:
+  - best observed Fmax: 120.550MHz with `PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=6`.
+  - best observed TNS: -1.078ns, 8 setup endpoints.
+  - current resource: Logic 362/4608, Register 291/3756, CLS 225/2304, BSRAM 3/10.
+
+Timing notes:
+- Before the commit-size optimization, the same probe reached 124.466MHz with only three setup endpoints failing by about 0.034ns.
+- After removing the hot-path `page_index + 1 -> commit_words_q` adder, the pre-config-latch top had positive slack.
+- After adding true config latching, the single top becomes placement-sensitive again; the top path is FSM/counter/channel-boundary control, not BSRAM data movement.
+
+Interpretation:
+- The corrected per-channel segment model is still the right functional model, but the current start-latched single-top result shows there is not much natural slack.
+- This is materially better than the prior generic/global-mode encoders:
+  - single 16ch RAW-only fast probe: about 101.447MHz, 5 BSRAM,
+  - two global-mode 8ch encoders: best observed 113.774MHz, 6 BSRAM,
+  - corrected pre-config-latch single per-channel 8ch encoder: 128.557MHz, 3 BSRAM,
+  - current start-latched single per-channel 8ch top: best observed 120.550MHz, 3 BSRAM.
+- The next relevant test is to instantiate two of these corrected 8ch encoders with independent stage buffers:
+  - expected memory shape: 4 raw-ring BSRAM + 2 stage-buffer BSRAM = 6 BSRAM,
+  - expected logic/register roughly near double this single 8ch probe plus shared top glue,
+  - actual timing must be measured because placement pressure will increase.
+
+## 2x8ch per-channel rle_mask encoder probe
+
+- Time: 2026-07-06 17:23:26
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Purpose:
+- Test the intended 16ch encoder partition:
+  - encoder 0 handles channels 0..7 from raw rings 0/1,
+  - encoder 1 handles channels 8..15 from raw rings 2/3,
+  - each encoder uses per-channel `rle_mask`,
+  - each encoder has its own stage-buffer BSRAM.
+- Avoid shared stage-write arbitration in this probe; sharing one SDP write port would serialize the two encoders.
+
+Files added/updated:
+- Updated `hb_ip/rtl/hb_stat16_stage_encoder.v`:
+  - added `CHANNEL_BASE` to `hb_stat8_mask_stage_encoder`,
+  - added true start-time config latching for `rle_mask` and `rle_values`,
+  - added `hb_stat8x2_mask_stage_encoder_pr_top`.
+- Added `hb_ip/scripts/run_gowin_hb_stat8x2_mask_stage_encoder_pr_lv4.ps1`.
+
+Functional checks:
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_stat8_mask_stage_encoder_sim.ps1`
+  - `PASS tb_hb_stat8_mask_stage_encoder writes=132 commits=2 payload=132`
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_stat16_stage_encoder_sim.ps1`
+  - `PASS tb_hb_stat16_stage_encoder`
+
+2x8ch PnR shape:
+- `50MHz osc -> rPLL 500MHz -> CLKDIV/4 -> clk_125m`.
+- Four raw-ring SDPX9B blocks.
+- Two independent per-channel segment encoders.
+- Two independent stage-buffer SDPX9B blocks.
+- Physical memory use: 6 BSRAM total.
+
+Initial 2x8ch run:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_stat8x2_mask_stage_encoder_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 9 -PlaceOption 1 -RouteOption 0 -MaxLicenseRetries 12`
+- Bitstream generated.
+- Actual Fmax: 120.125MHz.
+- Setup/hold violated endpoints: 11/0.
+- TNS setup/hold: -2.318ns / 0.000ns.
+- Resource: Logic 696, Register 545, CLS 419, BSRAM 6.
+
+PnR option sweep:
+- Passing options observed:
+  - `PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=6`: Actual Fmax 125.068MHz, setup/hold endpoints 0/0.
+  - `PlaceOption=2`, `RouteOption=1`, `RouteMaxfan=6`: Actual Fmax 125.068MHz, setup/hold endpoints 0/0.
+- Near-pass:
+  - `PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=9`: Actual Fmax 124.917MHz, TNS -0.005ns, 1 setup endpoint.
+- Other observed values:
+  - `Place=0 Route=0 Maxfan=9`: 116.941MHz, TNS -5.263ns.
+  - `Place=0 Route=1 Maxfan=9`: 115.385MHz, TNS -6.084ns.
+  - `Place=2 Route=0 Maxfan=9`: 120.125MHz, TNS -2.318ns.
+  - `Place=0 Route=0 Maxfan=6`: 110.762MHz, TNS -10.673ns.
+
+Best passing resource:
+- Logic: 696/4608, 16%.
+- LUT/ALU: 678 LUT + 18 ALU.
+- Register: 545/3756, 15%.
+- Logic FF: 537/3456, 16%.
+- CLS: 419/2304, 19%.
+- BSRAM: 6/10, all `SDPX9B`.
+- CLKDIV: 1/6.
+- rPLL: 1/2.
+
+Timing interpretation:
+- The corrected 2x8ch per-channel architecture can close at 125MHz on GW1N-LV4, but margin is very thin: worst setup slack in the passing report is only about 0.004ns.
+- Worst paths remain local to an encoder, mainly channel-boundary and raw-segment counter enables such as `ch_idx -> raw_word_idx/chunk_issue_left`.
+- BSRAM data movement is not the bottleneck.
+- This validates the encoder partition direction, but the final design must keep the next boundary registered. Adding a shared writer, frame FIFO arbitration, or debug drain directly onto the hot encoder controls is likely to break the small timing margin.
+
+Next target:
+- Attach the stage-to-frame FIFO boundary as a registered, decoupled consumer of committed stage pages.
+- Keep each 8ch encoder's stage buffer independent unless a later arbiter is proven timing-clean.
+- Treat 6 BSRAM as already committed for raw rings plus encoder stage buffers; the remaining 4 BSRAM are the budget for final FIFO and any unavoidable CDC/packet buffering.
+
+## 2x8ch encoder margin follow-up
+
+- Time: 2026-07-06 17:55:21
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Reason:
+- The previous passing result had only about 0.004ns worst setup slack, which is not enough for a product implementation.
+- Tested two quick margin-improvement ideas:
+  - add a segment-setup/page-space variant in the encoder core,
+  - replace the synthetic stage readback/digest with a write-only stage stub.
+
+Result 1: segment-setup/page-space variant:
+- Functional simulation still passed:
+  - `PASS tb_hb_stat8_mask_stage_encoder writes=132 commits=2 payload=132`
+  - `PASS tb_hb_stat16_stage_encoder`
+- PnR with the previously passing option set (`PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=6`) got worse:
+  - Actual Fmax: 117.546MHz.
+  - Setup/hold violated endpoints: 11/0.
+  - TNS setup/hold: -2.956ns / 0.000ns.
+  - Resource: Logic 736, Register 583, CLS 450, BSRAM 6.
+- Interpretation:
+  - The added `page_space`/setup registers did not break the `page_index -> chunk counter` path as intended.
+  - Gowin still optimized the control into a deeper page/chunk cone, increasing logic level to 6.
+  - This variant was reverted from the source.
+
+Result 2: write-only stage stub:
+- Invalid as a timing/resource probe.
+- Synthesis swept the stage BSRAMs and then the raw-ring BSRAMs because no output depended on stored RAM contents.
+- Observed warnings included `stage_ram` and `raw_ring0..3` being swept.
+- The resulting report had no BSRAM usage and must not be used.
+- This variant was reverted from the 2x top. The unused experimental module was removed.
+
+Current valid state after cleanup:
+- Functional simulation:
+  - `PASS tb_hb_stat8_mask_stage_encoder writes=132 commits=2 payload=132`
+  - `PASS tb_hb_stat16_stage_encoder`
+- Valid 2x8ch PnR baseline remains:
+  - Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_stat8x2_mask_stage_encoder_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 6 -PlaceOption 1 -RouteOption 1 -MaxLicenseRetries 12`
+  - Actual Fmax: 125.068MHz.
+  - Setup/hold endpoints: 0/0.
+  - Resource: Logic 696, Register 545, CLS 419, BSRAM 6.
+
+Updated conclusion:
+- The product problem is not solved by removing the synthetic stage consumer; the stage must have a real registered read/consume path so the BSRAMs remain part of the design.
+- The next useful optimization should be stage-focused but valid:
+  - replace the digest stage with a committed-page reader that reads only after `stage_commit_en`,
+  - register the committed page/word count into a small descriptor,
+  - stream one page word per clock to a dummy frame-FIFO input register,
+  - avoid any backpressure into the encoder hot path for this timing probe.
+- This should test the real stage-to-frame boundary without creating a false write-only design.
+
+## 2x8ch direct independent frame-FIFO probe
+
+- Time: 2026-07-06 18:20:01
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Reason:
+- User allowed each encoder to own an independent frame FIFO.
+- This removes the stage-buffer-to-frame-FIFO copy from the hot path and avoids a shared FIFO write arbiter.
+- FIFO full handling must not leave a partial frame in the FIFO.
+
+Corrected frame granularity:
+- Terminology: `u32 word` means one 32-bit word. Avoid bare `word` in new notes because Windows Calculator uses `word` for 16-bit values.
+- The raw block size was not changed: one channel raw block remains 128B = 32 u32 words.
+- The first direct-FIFO threshold idea of reserving 257 u32 words was an 8ch combined-frame assumption: 1 header + 8 x 32 raw u32 words.
+- That is not the intended minimum encoding unit.
+- The corrected probe emits one frame per channel block:
+  - RAW channel frame: 1 header + 32 raw u32 words = 33 u32 words.
+  - RLE channel frame: 1 header + 1 RLE token = 2 u32 words.
+  - An 8ch encoder start can therefore commit up to 8 independent frames.
+- The frame FIFO `almost_full` reserve is now 33 u32 words, matching the largest single channel-block frame.
+
+Overflow behavior:
+- The encoder checks `fifo_almost_full` only before starting each channel frame.
+- If the flag is clear, the whole channel frame is written without checking `full` in the hot data path.
+- If the flag is set:
+  - no raw-ring read is issued,
+  - no partial normal frame is written,
+  - `capture_stop_req` and `overflow_error` are latched,
+  - the encoder waits for `fifo_empty`,
+  - it then writes a normal-header-format error frame.
+- Error frame format reuses the normal header with `frame_type = FRAME_ERROR`; the one payload u32 word records the needed frame u32 count and flags.
+
+Files added/updated:
+- Updated `hb_ip/rtl/hb_stat16_stage_encoder.v`:
+  - added `hb_stat8_mask_frame_encoder`,
+  - added `hb_frame_fifo_probe`,
+  - added `hb_stat8x2_mask_frame_fifo_pr_top`.
+- Added `hb_ip/sim/tb_hb_stat8_mask_frame_encoder.v`.
+- Added `hb_ip/scripts/run_hb_stat8_mask_frame_encoder_sim.ps1`.
+- Added `hb_ip/scripts/run_gowin_hb_stat8x2_mask_frame_fifo_pr_lv4.ps1`.
+
+Functional checks:
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_stat8_mask_frame_encoder_sim.ps1`
+  - `PASS tb_hb_stat8_mask_frame_encoder normal_writes=140 error_writes=2`
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_stat8_mask_stage_encoder_sim.ps1`
+  - `PASS tb_hb_stat8_mask_stage_encoder writes=132 commits=2 payload=132`
+
+2x8ch PnR shape:
+- `50MHz osc -> rPLL 500MHz -> CLKDIV/4 -> clk_125m`.
+- Four raw-ring SDPX9B blocks.
+- Two independent 8ch per-channel frame encoders.
+- Two independent frame-FIFO SDPX9B blocks.
+- Physical memory use: 6 BSRAM total.
+
+Important implementation note:
+- The FIFO probe initially generated `empty/full/almost_full` from same-cycle occupancy, which created an artificial path from `fifo_wr_en` into FIFO flag registers and dropped Fmax to about 106MHz.
+- The probe now models registered FIFO flags. This matches the intended product boundary better and removes the fake same-cycle flag path.
+
+PnR option sweep after the per-channel correction:
+- `PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=4`: 115.522MHz, TNS -1.328ns, 12 setup endpoints.
+- `PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=8`: 120.574MHz, TNS -2.860ns, 13 setup endpoints.
+- `PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=9`: 123.998MHz, TNS -0.711ns, 11 setup endpoints.
+- `PlaceOption=0`, `RouteOption=1`, `RouteMaxfan=6`: 125.633MHz, TNS 0.000ns, 0 setup endpoints.
+- `PlaceOption=1`, `RouteOption=0`, `RouteMaxfan=6`: 115.026MHz, TNS -5.614ns, 22 setup endpoints.
+- `PlaceOption=0`, `RouteOption=0`, `RouteMaxfan=6`: 120.240MHz, TNS -1.401ns, 8 setup endpoints.
+
+Best passing result:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_stat8x2_mask_frame_fifo_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 6 -PlaceOption 0 -RouteOption 1 -MaxLicenseRetries 12`
+- Actual Fmax: 125.633MHz.
+- Setup/hold endpoints: 0/0.
+- Worst setup slack: +0.040ns.
+- Resource:
+  - Logic: 700/4608, 16%.
+  - LUT/ALU: 621 LUT + 79 ALU.
+  - Register: 548/3756, 15%.
+  - CLS: 415/2304, 19%.
+  - BSRAM: 6/10, all `SDPX9B`.
+
+Interpretation:
+- The independent-frame-FIFO direction is structurally cleaner than stage-buffer plus later copy if the encoder writes per-channel frames.
+- The 33-u32-word `almost_full` reserve is the correct probe assumption for a one-channel-block frame.
+- Timing still has very little product margin. The passing report's worst slack is only +0.040ns, and the remaining critical paths are encoder-local channel/raw-counter enable paths.
+- This is good enough to validate the architecture boundary, but not enough to freeze the RTL as product quality.
+- Next optimization should target the encoder channel-boundary control:
+  - precompute/latch `rle_selected` and `current_frame_rle` one cycle earlier,
+  - avoid using `rle_mask_q[ch_idx]` directly on raw-counter enables,
+  - split channel setup and raw-counter load into a short registered stage if one extra cycle per channel is acceptable.
+
+## 2x8ch direct frame-FIFO channel-prep split
+
+- Time: 2026-07-06 18:31:15
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Reason:
+- The direct frame-FIFO probe passed 125MHz, but only with +0.040ns worst setup slack.
+- The remaining timing pressure was local to the per-channel encoder, especially channel-boundary state and RAW counter enable paths.
+
+RTL change:
+- Added a separate `S_CH_PREP` state in `hb_stat8_mask_frame_encoder`.
+- `S_CH_PREP` now:
+  - latches the current channel's RAW/RLE mode into `current_frame_rle`,
+  - latches the current channel's u32 payload count and u32 frame count,
+  - preloads RAW counters unconditionally.
+- `S_CH_START` now only checks the registered FIFO `almost_full` flag and the registered u32 frame count.
+- This removes direct `rle_mask_q[ch_idx]` dependence from RAW counter load/enable paths.
+
+Functional checks:
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_stat8_mask_frame_encoder_sim.ps1`
+  - `PASS tb_hb_stat8_mask_frame_encoder normal_writes=140 error_writes=2`
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_stat8_mask_stage_encoder_sim.ps1`
+  - `PASS tb_hb_stat8_mask_stage_encoder writes=132 commits=2 payload=132`
+- `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_stat16_stage_encoder_sim.ps1`
+  - `PASS tb_hb_stat16_stage_encoder`
+
+PnR sweep after channel-prep split:
+- `PlaceOption=0`, `RouteOption=1`, `RouteMaxfan=4`: 125.497MHz, TNS 0.000ns, 0 setup endpoints.
+- `PlaceOption=0`, `RouteOption=1`, `RouteMaxfan=6`: 123.011MHz, TNS -0.129ns, 1 setup endpoint.
+- `PlaceOption=0`, `RouteOption=1`, `RouteMaxfan=8`: 128.678MHz, TNS 0.000ns, 0 setup endpoints.
+- `PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=4`: 132.480MHz, TNS 0.000ns, 0 setup endpoints.
+- `PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=6`: 129.960MHz, TNS 0.000ns, 0 setup endpoints.
+- `PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=9`: 132.112MHz, TNS 0.000ns, 0 setup endpoints.
+
+Final kept PnR result:
+- Script default changed to `PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=4`.
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_stat8x2_mask_frame_fifo_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 4 -PlaceOption 1 -RouteOption 1 -MaxLicenseRetries 12`
+- Actual Fmax: 132.480MHz.
+- Setup/hold endpoints: 0/0.
+- Worst setup slack: +0.452ns.
+- Resource:
+  - Logic: 704/4608, 16%.
+  - LUT/ALU: 625 LUT + 79 ALU.
+  - Register: 548/3756, 15%.
+  - CLS: 439/2304, 20%.
+  - BSRAM: 6/10, all `SDPX9B`.
+
+Interpretation:
+- The extra channel-prep cycle materially improves LV4 timing margin for the independent frame-FIFO architecture.
+- It costs 4 additional logic cells and 24 additional CLS versus the prior direct-FIFO result, with no additional BSRAM.
+- The direct-FIFO 2x8ch probe is now a stronger candidate than the independent stage-buffer copy path:
+  - stage-buffer baseline: 125.068MHz, worst setup slack about +0.004ns, 6 BSRAM.
+  - direct frame-FIFO baseline before split: 125.633MHz, worst setup slack +0.040ns, 6 BSRAM.
+  - direct frame-FIFO after split: 132.480MHz, worst setup slack +0.452ns, 6 BSRAM.
