@@ -12,3 +12,9 @@ src/**/temp/
 *.bin
 *.binx
 *.gprj.user
+
+# Nested FPGA build/simulation outputs.
+**/reports/gowin_*/
+**/reports/sim/
+**/ip/**/temp/
+**/*_tmp.v

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1N-4" pn="GW1N-LV4LQ144C6/I5">gw1n4-011</Device>
+    <FileList>
+        <File path="rtl/fpga_bridge_async_fifo.v" type="file.verilog" enable="1"/>
+        <File path="ip/gowin_fifo_hs_2k8/gowin_fifo_hs_2k8/gowin_fifo_hs_2k8.v" type="file.verilog" enable="1"/>
+        <File path="rtl/fpga_spi_fifo_bridge.v" type="file.verilog" enable="1"/>
+        <File path="rtl/fpga_bridge_protocol_swd.v" type="file.verilog" enable="1"/>
+        <File path="rtl/fpga_bridge_rpll_50m_to_160m_80m.v" type="file.verilog" enable="1"/>
+        <File path="rtl/fpga_bridge_clkdiv2.v" type="file.verilog" enable="1"/>
+        <File path="rtl/fpga_swd_transfer_cdc.v" type="file.verilog" enable="1"/>
+        <File path="rtl/fpga_swd_transfer_phy4x.v" type="file.verilog" enable="1"/>
+        <File path="rtl/fpga_swd_phy_4x.v" type="file.verilog" enable="1"/>
+        <File path="rtl/fpga_bridge_swd_protocol_pr_top.v" type="file.verilog" enable="1"/>
+        <File path="constraints/bridge_swd_protocol_pr.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

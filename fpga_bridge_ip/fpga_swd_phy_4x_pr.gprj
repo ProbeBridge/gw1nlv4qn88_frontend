@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1N-4" pn="GW1N-LV4LQ144C6/I5">gw1n4-011</Device>
+    <FileList>
+        <File path="rtl/fpga_swd_phy_4x.v" type="file.verilog" enable="1"/>
+        <File path="rtl/fpga_swd_phy_4x_pr_top.v" type="file.verilog" enable="1"/>
+        <File path="constraints/swd_phy_4x_pr.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>
