@@ -15,7 +15,7 @@ module tb_hb_prediv8_global_profile_probe;
                      la_din_p[4] ^ 1'b1};
     end
 
-    hb_prediv8_global_fast_pr_top dut_fast (
+    hb_prediv8_global_r800_pr_top dut_fast (
         .osc_50m(osc_50m),
         .reset_n(reset_n),
         .la_din_p(la_din_p),
@@ -73,7 +73,7 @@ module tb_hb_prediv8_global_profile_probe;
             $finish(1);
         end
 
-        $display("PASS tb_hb_prediv8_global_profile_probe fast_blocks=%0d/%0d/%0d/%0d fast_done=%0d slow_blocks=%0d/%0d/%0d/%0d slow_done=%0d status=%02x/%02x",
+        $display("PASS tb_hb_prediv8_global_profile_probe r800_blocks=%0d/%0d/%0d/%0d r800_done=%0d slow_blocks=%0d/%0d/%0d/%0d slow_done=%0d status=%02x/%02x",
                  dut_fast.wr_blocks0_unused,
                  dut_fast.wr_blocks1_unused,
                  dut_fast.wr_blocks2_unused,

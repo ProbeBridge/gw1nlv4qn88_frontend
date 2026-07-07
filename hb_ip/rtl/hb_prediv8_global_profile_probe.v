@@ -359,6 +359,52 @@ module hb_prediv8_global_fast_pr_top (
     );
 endmodule
 
+module hb_prediv8_global_r800_pr_top (
+    input  wire        osc_50m,
+    input  wire        reset_n,
+    input  wire [15:0] la_din_p,
+    output wire [7:0]  status
+);
+    wire fclk_root;
+    wire pclk_global;
+    wire pll_clkoutd_unused;
+    wire pll_lock;
+    wire reset = ~reset_n | ~pll_lock;
+
+    wire [15:0] wr_blocks0_unused;
+    wire [15:0] wr_blocks1_unused;
+    wire [15:0] wr_blocks2_unused;
+    wire [15:0] wr_blocks3_unused;
+    wire [15:0] completed_blocks_unused;
+
+    gowin_rpll_50m_to_400m pll_50m_to_400m (
+        .clkin(osc_50m),
+        .clkout(fclk_root),
+        .clkoutd(pll_clkoutd_unused),
+        .lock(pll_lock)
+    );
+
+    gowin_clkdiv4_local pclk_global_div4 (
+        .hclkin(fclk_root),
+        .reset(reset),
+        .clkout(pclk_global)
+    );
+
+    hb_prediv8_global_profile_core core (
+        .ides_fclk(fclk_root),
+        .wr_clk(pclk_global),
+        .rd_clk(pclk_global),
+        .reset(reset),
+        .la_din_p(la_din_p),
+        .status(status),
+        .wr_blocks0(wr_blocks0_unused),
+        .wr_blocks1(wr_blocks1_unused),
+        .wr_blocks2(wr_blocks2_unused),
+        .wr_blocks3(wr_blocks3_unused),
+        .completed_blocks(completed_blocks_unused)
+    );
+endmodule
+
 module hb_prediv8_global_slow_pr_top (
     input  wire        osc_50m,
     input  wire        reset_n,

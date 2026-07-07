@@ -14,7 +14,7 @@ module tb_hb_prediv8_2rate_clkcascade_probe;
                      la_din_p[3] ^ 1'b1};
     end
 
-    hb_prediv8_2rate_clkcascade_pr_top dut (
+    hb_prediv8_2rate_clkcascade_r800_pr_top dut (
         .osc_50m(osc_50m),
         .reset_n(reset_n),
         .la_din_p(la_din_p),
@@ -48,7 +48,7 @@ module tb_hb_prediv8_2rate_clkcascade_probe;
             $finish(1);
         end
 
-        $display("PASS tb_hb_prediv8_2rate_clkcascade_probe blocks=%0d/%0d/%0d/%0d releases=%0d status=%02x",
+        $display("PASS tb_hb_prediv8_2rate_clkcascade_probe_r800 blocks=%0d/%0d/%0d/%0d releases=%0d status=%02x",
                  dut.wr_blocks0, dut.wr_blocks1,
                  dut.wr_blocks2, dut.wr_blocks3,
                  dut.release_count, status);

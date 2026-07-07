@@ -1,11 +1,14 @@
 param(
-    [ValidateSet("fast", "slow")]
-    [string]$Profile = "fast",
+    [ValidateSet("r800", "fast", "slow")]
+    [string]$Profile = "r800",
     [double]$OscMHz = 50.0,
     [double]$FclkRootMHz = 500.0,
     [double]$ReadMHz = 125.0,
+    [double]$R800FclkMHz = 400.0,
+    [double]$R800PclkMHz = 100.0,
     [double]$SlowFclkMHz = 125.0,
     [double]$SlowPclkMHz = 31.25,
+    [double]$FmaxMargin = 1.30,
     [int]$RouteMaxfan = 9,
     [int]$PlaceOption = 0,
     [int]$RouteOption = 0,
@@ -54,10 +57,22 @@ function Test-LicenseFailure([string]$Text) {
 $oscPeriodText = "{0:0.000}" -f (1000.0 / $OscMHz)
 $fclkRootPeriodText = "{0:0.000}" -f (1000.0 / $FclkRootMHz)
 $readPeriodText = "{0:0.000}" -f (1000.0 / $ReadMHz)
+$r800FclkPeriodText = "{0:0.000}" -f (1000.0 / $R800FclkMHz)
+$r800PclkRequiredMHz = $R800PclkMHz * $FmaxMargin
+$r800PclkPeriodText = "{0:0.000}" -f (1000.0 / $r800PclkRequiredMHz)
 $slowFclkPeriodText = "{0:0.000}" -f (1000.0 / $SlowFclkMHz)
 $slowPclkPeriodText = "{0:0.000}" -f (1000.0 / $SlowPclkMHz)
+$globalFreq = $ReadMHz
 
-if ($Profile -eq "fast") {
+if ($Profile -eq "r800") {
+    $topModule = "hb_prediv8_global_r800_pr_top"
+    $globalFreq = $r800PclkRequiredMHz
+    $sdcText = @"
+create_clock -name osc_50m -period $oscPeriodText [get_ports {osc_50m}]
+create_clock -name fclk_root -period $r800FclkPeriodText [get_nets {fclk_root}]
+create_clock -name pclk_global -period $r800PclkPeriodText [get_nets {pclk_global}]
+"@
+} elseif ($Profile -eq "fast") {
     $topModule = "hb_prediv8_global_fast_pr_top"
     $sdcText = @"
 create_clock -name osc_50m -period $oscPeriodText [get_ports {osc_50m}]
@@ -144,6 +159,7 @@ IO_PORT "status[7]" IO_TYPE=LVCMOS18 PULL_MODE=NONE DRIVE=8;
 "@ | Set-Content -Path $cst -Encoding ascii
 
     $files = @(
+        (Join-Path $repo "src\rtl\gowin_rpll_50m_to_400m.v"),
         (Join-Path $repo "src\rtl\gowin_rpll_50m_to_500m.v"),
         (Join-Path $repo "src\rtl\gowin_clkdiv4_local.v"),
         (Join-Path $repo "src\gowin_ddr_input1bit\gowin_ddr.v"),
@@ -176,7 +192,7 @@ $fileEntries
 open_project $(To-GowinPath $project)
 set_device -name GW1N-4B GW1N-LV4LQ144C6/I5
 set_option -top_module $topModule
-set_option -global_freq $ReadMHz
+set_option -global_freq $globalFreq
 set_option -timing_driven 1
 set_option -clock_route_order 1
 set_option -replicate_resources 1

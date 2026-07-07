@@ -5785,3 +5785,67 @@ Current conclusion:
 - Single global profile is the lowest-resource frontend shape tested so far for `PLL/CLKDIV/IDES/fixed-majority8/raw-ring` capture.
 - It closes nominal 125MHz timing, but the fast profile Fmax `136.048MHz` is still below the strict `162.5MHz` 30% margin target for a 125MHz product clock.
 - It is suitable as a low-resource mode only if the product accepts one capture-rate family active across all enabled channels. It is not a replacement for mixed-rate group operation.
+
+## R800 physical predivide retest at 100MHz PCLK
+
+- Time: 2026-07-07
+- Reason: user pointed out that the reduced product target tops out at `800MS/s`, so the frontend does not need the older `500MHz FCLK / 125MHz PCLK` stress profile. The correct R800 physical profile is `400MHz FCLK / 100MHz PCLK`, with the 30% margin target at `130MHz`.
+
+RTL and scripts updated:
+- Added standalone PLL wrapper: `src/rtl/gowin_rpll_50m_to_400m.v`.
+- Added `hb_prediv8_global_r800_pr_top` in `hb_ip/rtl/hb_prediv8_global_profile_probe.v`.
+- Added `hb_prediv8_2rate_clkcascade_r800_pr_top` in `hb_ip/rtl/hb_prediv8_2rate_clkcascade_probe.v`.
+- Updated the global and two-rate simulation scripts to include the real 400MHz PLL wrapper.
+- Updated PR scripts so the R800 profile constrains PCLK at `100MHz * 1.30 = 130.005MHz`.
+
+R800 global profile simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_prediv8_global_profile_probe_sim.ps1`.
+- Result: `PASS tb_hb_prediv8_global_profile_probe r800_blocks=249/249/249/249 r800_done=996 slow_blocks=78/78/78/78 slow_done=308 status=a7/a6`.
+
+R800 two-rate cascade simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_prediv8_2rate_clkcascade_probe_sim.ps1`.
+- Result: `PASS tb_hb_prediv8_2rate_clkcascade_probe_r800 blocks=249/249/62/62 releases=1491 status=8d`.
+- The block ratio matches the physical clocks: fast groups use `100MHz PCLK`; slow groups use `25MHz PCLK`.
+
+R800 single-global LV4 PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_prediv8_global_profile_pr_lv4.ps1 -Profile r800 -MaxLicenseRetries 12`.
+- Clocking: `50MHz -> rPLL 400MHz`, global `FCLK=400MHz`, `CLKDIV/4 -> PCLK=100MHz`.
+- Margin constraint: `pclk_global=130.005MHz`.
+- Actual Fmax: `130.901MHz`.
+- Setup/hold violated endpoints: `0/0`.
+- Resource snapshot:
+  - Logic `874/4608`, `19%` (`754 LUT`, `120 ALU`).
+  - Register `1527/3756`, `41%`; logic FF `1524/3456`, `45%`.
+  - CLS `1163/2304`, `51%`.
+  - IOLOGIC `32/100`, including `16 IDES8`.
+  - BSRAM `4/10`, all `SDPX9B`.
+  - Clock resources: `PRIMARY 1/8`, `CLKDIV 1/6`, `rPLL 1/2`.
+
+R800 two-rate physical-predivide LV4 PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_prediv8_2rate_clkcascade_pr_lv4.ps1 -ClockProfile r800 -MaxLicenseRetries 12`.
+- Clocking:
+  - Fast groups: `FCLK=400MHz`, `PCLK=100MHz`.
+  - Slow groups: `400MHz -> CLKDIV/4 FCLK=100MHz -> CLKDIV/4 PCLK=25MHz`.
+  - Read/release side remains on fast `100MHz PCLK`.
+- Margin constraints:
+  - `pclk_fast=130.005MHz`.
+  - `pclk_slow=32.500MHz`.
+- Actual Fmax:
+  - `pclk_fast=142.633MHz`.
+  - `pclk_slow=102.110MHz`.
+- Setup/hold violated endpoints: `0/0`.
+- Resource snapshot:
+  - Logic `1137/4608`, `25%` (`908 LUT`, `229 ALU`).
+  - Register `1735/3756`, `47%`; logic FF `1735/3456`, `51%`.
+  - CLS `1314/2304`, `58%`.
+  - IOLOGIC `32/100`, including `16 IDES8`.
+  - BSRAM `4/10`, all `SDPX9B`.
+  - Clock resources: `PRIMARY 4/8`, `CLKDIV 3/6`, `rPLL 1/2`.
+
+Current conclusion:
+- The user's correction is confirmed: for the `800MS/s` maximum target, the relevant frontend PCLK signoff is `100MHz` plus margin, not `125MHz`.
+- Single-global R800 passes the `130MHz` margin target, but only narrowly: `130.901MHz` actual versus `130.005MHz` required.
+- The two-rate physical predivide R800 probe passes with more useful fast-side margin: `142.633MHz` actual versus `130.005MHz` required.
+- The tradeoff remains feature/resource based:
+  - single-global uses the least clock resources (`PRIMARY 1/8`, `CLKDIV 1/6`) but cannot support mixed fast/slow capture groups;
+  - two-rate physical predivide supports one fast and one slow capture domain while staying far below the old fixed-high-PCLK fabric-divider resource cost.

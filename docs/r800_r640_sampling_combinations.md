@@ -180,3 +180,35 @@ Product meaning:
 - This is the best low-resource frontend direction if all enabled channels can share one capture-rate family.
 - It does not support mixed-rate combinations such as `CH1..3=400MS/s` and `CH4..15=80MS/s`.
 - If the product requires mixed groups, keep a two-profile clock architecture. If the product accepts one global profile, prefer this shape and spend the saved resources on encoder/frame-FIFO margin.
+
+## R800 Physical Retest at 100MHz PCLK
+
+The earlier `500MHz FCLK / 125MHz PCLK` global and two-rate probes were 1GS/s raw-rate stress tests. They are not the correct signoff point for the reduced `800MS/s` maximum product target. The relevant physical R800 profile is:
+
+- `50MHz -> rPLL 400MHz`.
+- `FCLK=400MHz`.
+- `CLKDIV/4 -> PCLK=100MHz`.
+- 30% timing margin target: `PCLK >= 130MHz`.
+
+Validated global R800 profile:
+
+- Functional result: `PASS tb_hb_prediv8_global_profile_probe r800_blocks=249/249/249/249 r800_done=996 slow_blocks=78/78/78/78 slow_done=308 status=a7/a6`.
+- LV4 PnR command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_prediv8_global_profile_pr_lv4.ps1 -Profile r800 -MaxLicenseRetries 12`.
+- Timing result: setup/hold violated endpoints `0/0`, `pclk_global` constraint `130.005MHz`, actual Fmax `130.901MHz`.
+- Resource snapshot: Logic `874/4608`, Register `1527/3756`, CLS `1163/2304`, IOLOGIC `32/100`, BSRAM `4/10`, `PRIMARY 1/8`, `CLKDIV 1/6`, `rPLL 1/2`.
+
+Validated two-rate physical R800 cascade:
+
+- Functional result: `PASS tb_hb_prediv8_2rate_clkcascade_probe_r800 blocks=249/249/62/62 releases=1491 status=8d`.
+- Fast groups: `FCLK=400MHz`, `PCLK=100MHz`.
+- Slow groups: `400MHz -> CLKDIV/4 FCLK=100MHz -> CLKDIV/4 PCLK=25MHz`.
+- Read/release side: fast `100MHz PCLK`.
+- LV4 PnR command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_prediv8_2rate_clkcascade_pr_lv4.ps1 -ClockProfile r800 -MaxLicenseRetries 12`.
+- Timing result: setup/hold violated endpoints `0/0`; `pclk_fast` constraint `130.005MHz`, actual Fmax `142.633MHz`; `pclk_slow` constraint `32.500MHz`, actual Fmax `102.110MHz`.
+- Resource snapshot: Logic `1137/4608`, Register `1735/3756`, CLS `1314/2304`, IOLOGIC `32/100`, BSRAM `4/10`, `PRIMARY 4/8`, `CLKDIV 3/6`, `rPLL 1/2`.
+
+Design meaning:
+
+- The fixed-high-PCLK `R800 + R640` fabric-divider result should not be used as the product answer for low-rate physical predivide. It proved exact-rate coverage, but it consumed too much fabric.
+- R800 single-global is the lowest-resource option and now passes the `100MHz + 30%` check, but with thin margin.
+- R800 two-rate physical predivide is the better mixed-rate frontend candidate under the current reduced target: it has noticeably more fast-side margin while still keeping resource use far below the old fabric-divider frontend.

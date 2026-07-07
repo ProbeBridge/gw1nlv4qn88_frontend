@@ -25,6 +25,7 @@ Push-Location $repo
 try {
     & $iverilog.Source -g2012 -DSIM `
         -o $vvpOut `
+        (Join-Path $repo "src\rtl\gowin_rpll_50m_to_400m.v") `
         (Join-Path $repo "src\rtl\gowin_rpll_50m_to_500m.v") `
         (Join-Path $repo "src\rtl\gowin_clkdiv4_local.v") `
         (Join-Path $repo "src\rtl\la_board_sdp36_dc.v") `

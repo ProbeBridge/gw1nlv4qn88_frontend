@@ -1,9 +1,12 @@
 param(
+    [ValidateSet("r800", "legacy500")]
+    [string]$ClockProfile = "r800",
     [double]$OscMHz = 50.0,
     [double]$FclkFastMHz = 500.0,
     [double]$PclkFastMHz = 125.0,
     [double]$FclkSlowMHz = 125.0,
     [double]$PclkSlowMHz = 31.25,
+    [double]$FmaxMargin = 1.30,
     [int]$RouteMaxfan = 9,
     [int]$PlaceOption = 0,
     [int]$RouteOption = 0,
@@ -31,8 +34,18 @@ if (-not $gowin) {
     if ($cmd) { $gowin = $cmd.Source } else { throw "gw_sh.exe not found" }
 }
 
+if ($ClockProfile -eq "r800") {
+    $FclkFastMHz = 400.0
+    $PclkFastMHz = 100.0
+    $FclkSlowMHz = 100.0
+    $PclkSlowMHz = 25.0
+    $topModule = "hb_prediv8_2rate_clkcascade_r800_pr_top"
+} else {
+    $topModule = "hb_prediv8_2rate_clkcascade_pr_top"
+}
+
 $targetName = "gowin_hb_prediv8_2rate_clkcascade_pr_lv4"
-$workDir = Join-Path $ipDir ("reports\{0}\fast{1:0.###}_slow{2:0.###}" -f $targetName, $PclkFastMHz, $PclkSlowMHz)
+$workDir = Join-Path $ipDir ("reports\{0}\{1}_margin{2:0.##}" -f $targetName, $ClockProfile, $FmaxMargin)
 $project = Join-Path $workDir "probe.gprj"
 $sdc = Join-Path $workDir "probe.sdc"
 $cst = Join-Path $workDir "probe.cst"
@@ -51,9 +64,12 @@ function Test-LicenseFailure([string]$Text) {
 
 $oscPeriodText = "{0:0.000}" -f (1000.0 / $OscMHz)
 $fclkFastPeriodText = "{0:0.000}" -f (1000.0 / $FclkFastMHz)
-$pclkFastPeriodText = "{0:0.000}" -f (1000.0 / $PclkFastMHz)
 $fclkSlowPeriodText = "{0:0.000}" -f (1000.0 / $FclkSlowMHz)
-$pclkSlowPeriodText = "{0:0.000}" -f (1000.0 / $PclkSlowMHz)
+$pclkFastRequiredMHz = $PclkFastMHz * $FmaxMargin
+$pclkSlowRequiredMHz = $PclkSlowMHz * $FmaxMargin
+$pclkFastPeriodText = "{0:0.000}" -f (1000.0 / $pclkFastRequiredMHz)
+$pclkSlowPeriodText = "{0:0.000}" -f (1000.0 / $pclkSlowRequiredMHz)
+$globalFreq = [Math]::Max($pclkFastRequiredMHz, $pclkSlowRequiredMHz)
 
 Push-Location $repo
 try {
@@ -131,6 +147,7 @@ IO_PORT "status[7]" IO_TYPE=LVCMOS18 PULL_MODE=NONE DRIVE=8;
 "@ | Set-Content -Path $cst -Encoding ascii
 
     $files = @(
+        (Join-Path $repo "src\rtl\gowin_rpll_50m_to_400m.v"),
         (Join-Path $repo "src\rtl\gowin_rpll_50m_to_500m.v"),
         (Join-Path $repo "src\rtl\gowin_clkdiv4_local.v"),
         (Join-Path $repo "src\gowin_ddr_input1bit\gowin_ddr.v"),
@@ -162,8 +179,8 @@ $fileEntries
 @"
 open_project $(To-GowinPath $project)
 set_device -name GW1N-4B GW1N-LV4LQ144C6/I5
-set_option -top_module hb_prediv8_2rate_clkcascade_pr_top
-set_option -global_freq $PclkFastMHz
+set_option -top_module $topModule
+set_option -global_freq $globalFreq
 set_option -timing_driven 1
 set_option -clock_route_order 1
 set_option -replicate_resources 1
@@ -187,7 +204,9 @@ exit
         $output | Tee-Object -FilePath $log -Append
         $text = ($output | Out-String)
 
-        if ($exitCode -eq 0) { break }
+        if (($exitCode -eq 0) -or
+            (($text -match "Timing analysis completed") -and
+             ($text -match "Bitstream generation completed"))) { break }
         if (Test-LicenseFailure $text) {
             if ($attempt -ge $MaxLicenseRetries) {
                 throw "Gowin license/server failure repeated $attempt times"
