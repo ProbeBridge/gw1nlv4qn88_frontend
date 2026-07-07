@@ -1738,6 +1738,11 @@ module hb_stat8x2_mask_frame_fifo_pr_top #(
     reg [31:0] src0_rd_data_q;
     reg [31:0] src1_rd_data_q;
     reg [7:0] status_r;
+    reg       done0_seen;
+    reg       done1_seen;
+    reg       error0_seen;
+    reg       error1_seen;
+    reg       digest_seen;
 
     wire [7:0] rle_mask0 = test_mode ? 8'b1010_0101 : 8'b0010_1100;
     wire [7:0] rle_mask1 = test_mode ? 8'b0101_1010 : 8'b1101_0011;
@@ -1991,6 +1996,11 @@ module hb_stat8x2_mask_frame_fifo_pr_top #(
             src0_rd_data_q <= 32'd0;
             src1_rd_data_q <= 32'd0;
             status_r <= 8'd0;
+            done0_seen <= 1'b0;
+            done1_seen <= 1'b0;
+            error0_seen <= 1'b0;
+            error1_seen <= 1'b0;
+            digest_seen <= 1'b0;
         end else begin
             encoder_start <= 1'b0;
 
@@ -2023,16 +2033,14 @@ module hb_stat8x2_mask_frame_fifo_pr_top #(
                               raw_rd_data3[31:0] :
                               raw_rd_data2[31:0];
 
-            status_r <= fifo0_read_digest[7:0] ^
-                        fifo1_read_digest[7:0] ^
-                        fifo0_words_written[7:0] ^
-                        fifo1_words_written[7:0] ^
-                        payload0_words[7:0] ^
-                        payload1_words[7:0] ^
-                        {enc1_error_frame_sent, enc0_error_frame_sent,
-                         enc1_overflow_error, enc0_overflow_error,
-                         fifo1_write_blocked, fifo0_write_blocked,
-                         enc1_done, enc0_done};
+            done0_seen <= done0_seen | enc0_done;
+            done1_seen <= done1_seen | enc1_done;
+            error0_seen <= error0_seen | enc0_overflow_error | enc0_error_frame_sent;
+            error1_seen <= error1_seen | enc1_overflow_error | enc1_error_frame_sent;
+            digest_seen <= digest_seen ^ fifo0_read_digest[0] ^ fifo1_read_digest[0];
+            status_r <= {pll_lock, fill_done, encoder_started,
+                         error1_seen, error0_seen, digest_seen,
+                         done1_seen, done0_seen};
         end
     end
 endmodule

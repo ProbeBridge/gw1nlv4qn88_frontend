@@ -5512,3 +5512,98 @@ Current conclusion:
 - Items 1 to 4 passed for the frontend write path under the agreed 125MHz PCLK plus 30% margin rule.
 - The two-DCS split remains the viable LV4 clocking direction.
 - The next product step is not more frontend clock probing; it is the raw-ring read plus encoder/frame-FIFO path, with almost-full/error handling and the same `u32` terminology in documentation and RTL comments.
+
+## LV4 raw-ring read to 2x8ch encoder frame-FIFO probe
+
+- Time: 2026-07-07
+- Reason: user approved the next validation step after the frontend ring probe: validate `raw ring read -> per-channel encoder -> independent frame FIFO`, including FIFO almost-full stop, FIFO drain, and one error frame back to the PC side.
+
+Validated boundary:
+- Top: `hb_stat8x2_mask_frame_fifo_pr_top`.
+- Clocking in this probe: `50MHz osc -> rPLL 500MHz -> CLKDIV/4 -> clk_125m`.
+- Memory topology:
+  - four raw-ring `SDPX9B` blocks, one 512 x 36-bit physical RAM per 4ch group;
+  - two independent 8ch encoders, one for CH0..7 and one for CH8..15;
+  - two independent frame-FIFO `SDPX9B` blocks.
+- Physical memory use: 6 BSRAM total.
+- This probe does not include the TLVDS/IDES/DCS frontend. It isolates the raw-ring read plus encoder plus frame-FIFO side that the previous frontend validation deliberately left unproven.
+
+Frame granularity and FIFO reserve:
+- The raw block size remains one channel block of 128B = 32 u32 words.
+- Normal RAW channel frame: 1 header u32 word + 32 payload u32 words = 33 u32 words.
+- Normal RLE channel frame: 1 header u32 word + 1 token u32 word = 2 u32 words.
+- The frame FIFO `almost_full` reserve is therefore 33 u32 words for this probe, matching the largest single channel-block frame.
+- The encoder checks `fifo_almost_full` only before starting a channel frame. It does not check FIFO full on every payload u32 word in the hot path.
+
+Overflow/error behavior:
+- If `fifo_almost_full` is asserted before a channel frame starts:
+  - no raw-ring read is issued;
+  - no partial normal frame is written;
+  - `capture_stop_req` and `overflow_error` are latched;
+  - the encoder waits for `fifo_empty`;
+  - it writes one normal-header-format error frame with `frame_type = FRAME_ERROR`.
+- The error frame payload records the needed frame size and flags, so the PC side can report a capture-stop/overflow event while still using the normal frame parser.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_stat8_mask_frame_encoder_sim.ps1`
+- Result: `PASS tb_hb_stat8_mask_frame_encoder normal_writes=140 error_writes=2`.
+- Coverage in this testbench:
+  - mixed per-channel RAW/RLE frames across one 8ch encoder;
+  - RAW frame commit size of 33 u32 words;
+  - RLE frame commit size of 2 u32 words;
+  - FIFO almost-full before frame start;
+  - stop request without raw-ring reads or partial frame writes;
+  - drain wait and 2-u32-word error frame emission.
+
+RTL cleanup kept for this validation:
+- Reduced the top-level debug/status cone in `hb_stat8x2_mask_frame_fifo_pr_top`.
+- Replaced the previous wide XOR over frame-FIFO digests, payload counters, and frame counters with small sticky status bits:
+  - encoder done seen,
+  - encoder error seen,
+  - one-bit digest activity.
+- This is a valid cleanup because status pins are only a proof-of-life/debug surface in this probe; they are not part of the product data path.
+- A separate trial that registered frame-FIFO write inputs was tested and reverted because it reduced Fmax instead of improving it.
+
+PnR checks after status cleanup:
+- Best/current command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_stat8x2_mask_frame_fifo_pr_lv4.ps1 -ClkMHz 125 -RouteMaxfan 4 -PlaceOption 1 -RouteOption 0 -MaxLicenseRetries 12`
+- Actual Fmax: `137.906MHz`.
+- Setup/hold violated endpoints: `0/0`.
+- Worst setup slack at 125MHz constraint: `+0.749ns`.
+- Worst setup path: `encoder0/fifo_wr_en_s0/Q -> fifo0/used_words_8_s1/D`, data delay `6.851ns`.
+- Resource snapshot:
+  - Logic `629/4608`, 14%.
+  - LUT/ALU `584 LUT + 45 ALU`.
+  - Register `519/3756`, 14%.
+  - CLS `396/2304`, 18%.
+  - BSRAM `6/10`, all `SDPX9B`.
+  - Clock resources: GCLK_PIN `1/6`, CLKDIV `1/6`, rPLL `1/2`.
+
+PnR option observations:
+- Before status cleanup, the same architecture reached `132.480MHz` with setup/hold endpoints `0/0`.
+- After status cleanup:
+  - `PlaceOption=1`, `RouteOption=1`, `RouteMaxfan=4`: `137.906MHz`.
+  - `PlaceOption=0`, `RouteOption=1`, `RouteMaxfan=8`: `137.470MHz`.
+  - `PlaceOption=2`, `RouteOption=1`, `RouteMaxfan=4`: `137.906MHz`.
+  - `PlaceOption=1`, `RouteOption=0`, `RouteMaxfan=4`: `137.906MHz`.
+- A frame-FIFO write-input register experiment reached only `134.819MHz` and was not kept.
+
+Distance to product target:
+- Nominal 125MHz timing is clean.
+- The agreed product-margin target is `125MHz * 1.30 = 162.5MHz`.
+- Current best Fmax is `137.906MHz`, which is only about `84.9%` of the 30% margin target.
+- The shortfall is `24.594MHz` versus the required 162.5MHz.
+- Equivalently, the path has about `10.3%` margin over 125MHz, not the required 30%.
+
+Current conclusion:
+- The direct independent frame-FIFO direction is functionally valid and avoids the earlier stage-buffer copy problem.
+- It is not product-safe yet for the 125MHz PCLK worst case because it fails the 30% Fmax margin rule.
+- The remaining bottleneck is now the encoder/frame-FIFO control path, especially encoder write enable into FIFO occupancy and state-dependent encoder controls.
+- This confirms that the previous frontend result and this encoder result must remain separate signoff items: frontend write passed `>=162.5MHz`, encoder/frame-FIFO has not.
+
+Recommended next step:
+- Do not spend more time on status/debug cleanup; the real data path is already exposed.
+- Try one of these structural changes next:
+  - one 4ch encoder per raw ring, reducing each encoder FSM fanout and FIFO-control coupling;
+  - keep PCLK capture/filter/raw-ring write at 125MHz, but move raw-ring read/encoding/frame-FIFO write into a separately constrained encoder clock if throughput analysis allows;
+  - insert a registered per-channel frame descriptor between raw-ring read scheduling and frame-FIFO occupancy accounting, so `fifo_wr_en` does not directly drive the hot FIFO used-count path.
+- A product candidate should not be accepted until this boundary reaches `>=162.5MHz` on LV4 with the same resource budget and error-frame behavior.
