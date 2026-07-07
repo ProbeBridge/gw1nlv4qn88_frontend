@@ -5849,3 +5849,66 @@ Current conclusion:
 - The tradeoff remains feature/resource based:
   - single-global uses the least clock resources (`PRIMARY 1/8`, `CLKDIV 1/6`) but cannot support mixed fast/slow capture groups;
   - two-rate physical predivide supports one fast and one slow capture domain while staying far below the old fixed-high-PCLK fabric-divider resource cost.
+
+## Global same-rate oversample capture baseline update
+
+- Time: 2026-07-07 22:36:11
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated integration/r800_r640_full_pipeline_verify_20260707/2026-07-07_r800_r640_capture_pipeline_design_cn.md to replace the prior per-group-rate clock plan with a global same-rate capture model. User-facing configuration is now sample_rate_sel plus channel_mask[15:0]. The document defines target_rate versus physical_rate, decim=1/2/4/8 filter behavior, /2 tie handling, the 800M..1M supported rate table, PLL0/PLL1 selection, total effective sample-rate limit <=1.6GS/s, and revised phased validation steps.
+
+## Split sample and system PLL, DIV2 glitch filter
+
+- Time: 2026-07-08 06:44:58
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated integration/r800_r640_full_pipeline_verify_20260707/2026-07-07_r800_r640_capture_pipeline_design_cn.md so capture clocks come only from PLL_SAMPLE and sys_clk comes only from independent PLL_SYS_FIXED. The document now states capture PCLK must not be reused as sys_clk even at 100MHz and all capture profiles cross into sys_clk through descriptor/release CDC. Updated decim=2 to a glitch-filter rule: 00 updates to 0, 11 updates to 1, 01/10 hold the previous filtered bit, with up to one target-sample delay on real edges.
+
+## Register-driven sample clock and 2/4/8 filter baseline
+
+- Time: 2026-07-08 06:53:23
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated integration/r800_r640_full_pipeline_verify_20260707/2026-07-07_r800_r640_capture_pipeline_design_cn.md to clarify that the rate table is only a software configuration example, not an FPGA RTL lookup table. PLL_SAMPLE parameters, CLKDIV/DCS selection, FCLK/PCLK intent, sample-rate metadata, channel_mask, and filter_mode are now register-driven. The FPGA filter datapath baseline now only implements DIV2/DIV4/DIV8; direct/no-filter operation is excluded unless later defined as a separate bypass path. Software must validate the total effective sample rate <=1.6GS/s before applying registers.
+
+## Rename filter mode to OSR mode and add 800M example
+
+- Time: 2026-07-08 06:56:51
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated integration/r800_r640_full_pipeline_verify_20260707/2026-07-07_r800_r640_capture_pipeline_design_cn.md to add the 800M target-rate example row and rename the ambiguous DIV2/DIV4/DIV8 filter_mode terminology to osr_mode. OSR is now defined as oversampling ratio/window length, not a clock divider or CLKDIV parameter. The example table uses OSR1_BYPASS, OSR2, OSR4, and OSR8. The document clarifies OSR1_BYPASS is outside hb_oversample_filter_decim, while the filter module implements OSR2/OSR4/OSR8.
+
+## Capture register interface table
+
+- Time: 2026-07-08 06:59:19
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated integration/r800_r640_full_pipeline_verify_20260707/2026-07-07_r800_r640_capture_pipeline_design_cn.md section 5 to replace the loose shadow/active register notes with a register definition table. The table lists register name, bit width, access type, function, and reset default for capture shadow config, active readback, apply control, PLL/CLKDIV/DCS config containers, OSR mode, sample-rate metadata, channel mask, and capture_status bits.
+
+## Simplify capture control register map
+
+- Time: 2026-07-08 07:16:25
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated integration/r800_r640_full_pipeline_verify_20260707/2026-07-07_r800_r640_capture_pipeline_design_cn.md to remove sample_rate_meta and define register 0 as capture_ctrl. capture_ctrl is a 64-bit logical register containing capture_enable, channel_enable[15:0], osr_mode, and Gowin rPLL sample parameters IDIV_SEL/FBDIV_SEL/ODIV_SEL encoding. The document now states PLL_SAMPLE CLKOUT connects to capture FCLK and fixed CLKDIV/4 generates PCLK. Configuration fields are write-guarded while capture_enable=1. capture_status now has explicit bit-level meanings and reset defaults.
+
+## STM32-style HTML register tables
+
+- Time: 2026-07-08 07:22:04
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated integration/r800_r640_full_pipeline_verify_20260707/2026-07-07_r800_r640_capture_pipeline_design_cn.md section 5 to use embedded HTML register tables with colspan bit-field layouts in an STM32 reference-manual style. capture_ctrl is documented as a 64-bit logical register mapped as capture_ctrl_lo at 0x00 and capture_ctrl_hi at 0x04, with capture_status at 0x08. The section now includes register map, bit definition diagrams, reset rows, access rows, and detailed bit descriptions.
+
+## 8-bit capture register map
+
+- Time: 2026-07-08 07:31:10
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated integration/r800_r640_full_pipeline_verify_20260707/2026-07-07_r800_r640_capture_pipeline_design_cn.md to replace the previous 32/64-bit register description with an 8-bit register bank. Wide fields are split into CH_EN0/1 and PLL_CTRL0/1/2/3; register list appears first, followed by per-register bit expansion tables and Note 1/2/3 style behavior notes. Also updated Clock Selector references to use the latched active profile from PLL_CTRL0/1/2/3.
+
+## Rename capture design as detailed design spec
+
+- Time: 2026-07-08 07:40:31
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Renamed the active global oversample capture pipeline document to integration/r800_r640_full_pipeline_verify_20260707/2026-07-07_global_oversample_capture_pipeline_detailed_design_cn.md and updated its title/intro to mark it as the detailed design specification and execution baseline. The register map remains 8-bit, with wide fields split into CH_EN0/1 and PLL_CTRL0/1/2/3.
