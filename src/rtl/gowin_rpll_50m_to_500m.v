@@ -1,6 +1,8 @@
 `timescale 1ns/1ps
 
-module gowin_rpll_50m_to_500m (
+module gowin_rpll_50m_to_500m #(
+    parameter DEVICE = "GW1N-4B"
+) (
     input  wire clkin,
     output wire clkout,
     output wire clkoutd,
@@ -67,6 +69,6 @@ module gowin_rpll_50m_to_500m (
     defparam rpll_inst.DYN_SDIV_SEL = 8;
     defparam rpll_inst.CLKOUTD_SRC = "CLKOUT";
     defparam rpll_inst.CLKOUTD3_SRC = "CLKOUT";
-    defparam rpll_inst.DEVICE = "GW1N-4B";
+    defparam rpll_inst.DEVICE = DEVICE;
 `endif
 endmodule

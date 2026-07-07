@@ -5678,3 +5678,48 @@ Recommended next step:
   - channel enable mask,
   - capture start/stop state.
 - Rework the encoder/frame-FIFO validation against the new product bandwidth rules. The likely path remains one encoder per 4ch raw ring or an encoder clock decoupled from capture PCLK, because the previous 2x8ch encoder/frame-FIFO probe did not meet the 30% timing margin.
+
+## Capture-only clock predivide with fast read-side proof
+
+- Time: 2026-07-07
+- Reason: user questioned whether deriving `raw_rate = target_rate * 8` with real PLL/CLKDIV predivide would pull the whole system clock down. This probe validates the intended boundary: only the selected capture groups run slower, while raw-ring read/release logic stays on an independent fast clock.
+
+Architecture under test:
+- Top: `hb_prediv8_2rate_clkcascade_pr_top` in `hb_ip/rtl/hb_prediv8_2rate_clkcascade_probe.v`.
+- Clock tree:
+  - `50MHz osc -> rPLL 500MHz`.
+  - Fast capture groups `CH0..7`: `FCLK=500MHz`, `CLKDIV/4 -> PCLK=125MHz`.
+  - Slow capture groups `CH8..15`: `500MHz -> CLKDIV/4 FCLK=125MHz -> CLKDIV/4 PCLK=31.25MHz`.
+  - Raw-ring read/release side runs on the fast `125MHz` PCLK.
+- Each 4ch group keeps the existing fixed majority8 filter and one `SDPX9B` raw block ring.
+- The probe intentionally does not implement compression; it drains descriptors and releases slots to prove the clocking, CDC, BSRAM ring, and fixed-filter boundary.
+- RTL exposes only `la_din_p[15:0]`; the paired N pins are consumed implicitly by the `LVDS25` input buffer.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_prediv8_2rate_clkcascade_probe_sim.ps1`.
+- Result: `PASS tb_hb_prediv8_2rate_clkcascade_probe blocks=312/312/78/78 releases=1872 status=ac`.
+- The block counts match the expected fast/slow ratio: the two slow groups produce one quarter as many committed blocks while the read side still drains through the fast clock domain.
+
+LV4 PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_prediv8_2rate_clkcascade_pr_lv4.ps1`.
+- Result: bitstream generation completed.
+- Setup/hold violated endpoints: `0/0`.
+- Actual Fmax:
+  - `pclk_fast`: constraint `125.000MHz`, actual `133.923MHz`.
+  - `pclk_slow`: constraint `31.250MHz`, actual `114.334MHz`.
+- Worst setup slack at the 125MHz fast read-side constraint: `+0.533ns`.
+- Worst hold slack: `+0.539ns`.
+
+Resource snapshot:
+- Logic `1137/4608`, `25%`.
+- Register `1735/3756`, `47%`; logic FF `1735/3456`, `51%`.
+- CLS `1309/2304`, `57%`.
+- IOLOGIC `32/100`, including `16 IDES8`.
+- BSRAM `4/10`.
+- Clock resources: `PRIMARY 4/8`, `GCLK_PIN 2/6`, `CLKDIV 3/6`, `rPLL 1/2`.
+
+Conclusion:
+- The architecture is valid: physical predivide can lower only selected capture-group clocks, while the raw-ring read/encoder side remains on a separate fast clock.
+- This replaces the fixed-high-PCLK data-divider direction for low-rate modes. The fixed-high-PCLK `filter_N=40/80/...` fabric divider consumed too much timing/resource budget and is not the product path.
+- This is not a final 30% product timing signoff because the fast read-side Fmax is `133.923MHz`, below the `162.5MHz` margin target for a 125MHz worst case. It is a clocking/CDC feasibility proof.
+- Next integration should keep low-rate capture on physical clock predivide plus fixed majority8, then validate the real encoder/frame-FIFO read side as a separate fast-clock boundary with the product margin rule.

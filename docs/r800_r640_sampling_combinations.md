@@ -128,3 +128,25 @@ Product caveats:
 - Rate and DCS configuration paths are constrained as stopped-capture paths. Firmware must not update them while capture is running.
 - CLS utilization is high at `93%`; further feature integration must be checked with the encoder/frame-FIFO boundary, not assumed from this frontend-only PR result.
 - This probe signs off `PLL/DCS/IDES/filter/raw-ring write`; it does not include the later raw-ring read, encoder, or frame FIFO datapath.
+
+## Low-Rate Physical Predivide Update
+
+The fixed `R800 + R640` table above is a useful exact-rate inventory, but it is not the preferred product implementation for low rates. The fixed-high-PCLK data-divider direction requires large `filter_N` handling in the capture PCLK domain and has already shown poor timing/resource scaling.
+
+For low-rate modes, prefer a physical predivide profile:
+
+- Generate `raw_rate = target_rate * 8` before IDES/filter when the requested target rate is low enough for PLL/CLKDIV profiles.
+- Keep the capture group filter fixed as majority8.
+- Lower only the selected capture group's `FCLK/PCLK`.
+- Keep raw-ring read, encoder, frame FIFO, host/output, SPI/control, and error-frame drain on independent faster clocks.
+- Use the per-group raw block ring plus descriptor/release FIFOs as the CDC boundary.
+
+Validation status for this boundary:
+
+- Probe top: `hb_prediv8_2rate_clkcascade_pr_top`.
+- Functional result: `PASS tb_hb_prediv8_2rate_clkcascade_probe blocks=312/312/78/78 releases=1872 status=ac`.
+- LV4 PnR result: setup/hold violated endpoints `0/0`.
+- Clock resources: `PRIMARY 4/8`, `CLKDIV 3/6`, `rPLL 1/2`.
+- Fmax: fast read-side `pclk_fast=133.923MHz` against `125MHz`; slow capture `pclk_slow=114.334MHz` against `31.25MHz`.
+
+This proves that physical clock predivide does not have to pull the whole system clock down. It does not yet replace the final encoder/frame-FIFO timing signoff, because the fast read-side still needs to meet the product margin target in the real integration.
