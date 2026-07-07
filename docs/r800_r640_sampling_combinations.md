@@ -150,3 +150,33 @@ Validation status for this boundary:
 - Fmax: fast read-side `pclk_fast=133.923MHz` against `125MHz`; slow capture `pclk_slow=114.334MHz` against `31.25MHz`.
 
 This proves that physical clock predivide does not have to pull the whole system clock down. It does not yet replace the final encoder/frame-FIFO timing signoff, because the fast read-side still needs to meet the product margin target in the real integration.
+
+## Single Global Profile Experiment
+
+The single-global PLL/profile variant was tested as a lower-resource alternative to the two-family `R800 + R640` frontend.
+
+Shape:
+
+- All `CH0..15` share one active capture FCLK/PCLK profile.
+- Four independent 4ch raw block rings remain in place.
+- The raw-ring read/release side can still run on a separate fast clock for low capture profiles.
+- Rate/profile changes remain stopped-capture operations.
+
+Validated profiles:
+
+- `fast`: `50MHz -> rPLL 500MHz`, global `FCLK=500MHz`, `CLKDIV/4 -> PCLK=125MHz`, read side `125MHz`.
+- `slow`: `50MHz -> rPLL 500MHz`, read side `125MHz`; capture side `FCLK=125MHz`, `PCLK=31.25MHz`.
+
+Verification:
+
+- Functional result: `PASS tb_hb_prediv8_global_profile_probe fast_blocks=312/312/312/312 fast_done=1246 slow_blocks=78/78/78/78 slow_done=308 status=a5/a6`.
+- Fast LV4 PnR: setup/hold violated endpoints `0/0`, `pclk_global` Fmax `136.048MHz` against `125MHz`.
+- Slow LV4 PnR: setup/hold violated endpoints `0/0`, `rd_clk_fast` Fmax `153.886MHz` against `125MHz`, `cap_pclk` Fmax `118.418MHz` against `31.25MHz`.
+- Fast resource snapshot: Logic `874/4608`, Register `1527/3756`, CLS `1162/2304`, IOLOGIC `32/100`, BSRAM `4/10`, `PRIMARY 1/8`, `CLKDIV 1/6`, `rPLL 1/2`.
+- Slow resource snapshot: Logic `874/4608`, Register `1527/3756`, CLS `1152/2304`, IOLOGIC `32/100`, BSRAM `4/10`, `PRIMARY 3/8`, `CLKDIV 3/6`, `rPLL 1/2`.
+
+Product meaning:
+
+- This is the best low-resource frontend direction if all enabled channels can share one capture-rate family.
+- It does not support mixed-rate combinations such as `CH1..3=400MS/s` and `CH4..15=80MS/s`.
+- If the product requires mixed groups, keep a two-profile clock architecture. If the product accepts one global profile, prefer this shape and spend the saved resources on encoder/frame-FIFO margin.

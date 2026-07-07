@@ -5723,3 +5723,65 @@ Conclusion:
 - This replaces the fixed-high-PCLK data-divider direction for low-rate modes. The fixed-high-PCLK `filter_N=40/80/...` fabric divider consumed too much timing/resource budget and is not the product path.
 - This is not a final 30% product timing signoff because the fast read-side Fmax is `133.923MHz`, below the `162.5MHz` margin target for a 125MHz worst case. It is a clocking/CDC feasibility proof.
 - Next integration should keep low-rate capture on physical clock predivide plus fixed majority8, then validate the real encoder/frame-FIFO read side as a separate fast-clock boundary with the product margin rule.
+
+## Single global PLL/profile prediv8 probe
+
+- Time: 2026-07-07
+- Reason: user requested cutting the clock scheme down to one global PLL/profile, then validating the resource and timing impact.
+
+Architecture under test:
+- New top/core file: `hb_ip/rtl/hb_prediv8_global_profile_probe.v`.
+- Functional testbench: `hb_ip/sim/tb_hb_prediv8_global_profile_probe.v`.
+- Simulation script: `hb_ip/scripts/run_hb_prediv8_global_profile_probe_sim.ps1`.
+- LV4 PR script: `hb_ip/scripts/run_gowin_hb_prediv8_global_profile_pr_lv4.ps1`.
+- All `CH0..15` share one active capture profile. This deliberately removes mixed capture-profile operation.
+- The probe keeps four independent 4ch raw block rings, one `SDPX9B` per group, and a fast read/release side.
+- The read-side status digest depends on BSRAM read data so the IDES/filter/ring/read path is retained through synthesis.
+- The probe simplifies release FIFO backpressure by assuming the bounded read/release loop does not overrun the four-slot ring. Final product integration still needs the real encoder/frame-FIFO full/error policy.
+
+Validated static profiles:
+- `fast`: `50MHz -> rPLL 500MHz`, global `FCLK=500MHz`, `CLKDIV/4 -> PCLK=125MHz`; read side also runs at `125MHz`.
+- `slow`: `50MHz -> rPLL 500MHz`, read side `CLKDIV/4 -> 125MHz`; capture side `500MHz -> CLKDIV/4 FCLK=125MHz -> CLKDIV/4 PCLK=31.25MHz`.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_prediv8_global_profile_probe_sim.ps1`.
+- Result: `PASS tb_hb_prediv8_global_profile_probe fast_blocks=312/312/312/312 fast_done=1246 slow_blocks=78/78/78/78 slow_done=308 status=a5/a6`.
+- The slow profile produces one quarter of the fast profile block rate while both profiles drain through the read-side logic.
+
+LV4 PnR, fast global profile:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_prediv8_global_profile_pr_lv4.ps1 -Profile fast`.
+- Result: bitstream generation completed.
+- Setup/hold violated endpoints: `0/0`.
+- Actual Fmax: `pclk_global` constraint `125.000MHz`, actual `136.048MHz`.
+- Resource snapshot:
+  - Logic `874/4608`, `19%` (`754 LUT`, `120 ALU`).
+  - Register `1527/3756`, `41%`; logic FF `1524/3456`, `45%`.
+  - CLS `1162/2304`, `51%`.
+  - IOLOGIC `32/100`, including `16 IDES8`.
+  - BSRAM `4/10`, all `SDPX9B`.
+  - Clock resources: `PRIMARY 1/8`, `CLKDIV 1/6`, `rPLL 1/2`.
+
+LV4 PnR, slow global capture profile with fast read side:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_prediv8_global_profile_pr_lv4.ps1 -Profile slow`.
+- Result: bitstream generation completed.
+- Setup/hold violated endpoints: `0/0`.
+- Actual Fmax:
+  - `rd_clk_fast`: constraint `125.000MHz`, actual `153.886MHz`.
+  - `cap_pclk`: constraint `31.250MHz`, actual `118.418MHz`.
+- Resource snapshot:
+  - Logic `874/4608`, `19%` (`754 LUT`, `120 ALU`).
+  - Register `1527/3756`, `41%`; logic FF `1524/3456`, `45%`.
+  - CLS `1152/2304`, `50%`.
+  - IOLOGIC `32/100`, including `16 IDES8`.
+  - BSRAM `4/10`, all `SDPX9B`.
+  - Clock resources: `PRIMARY 3/8`, `CLKDIV 3/6`, `rPLL 1/2`.
+
+Comparison with previous probes:
+- Compared with the two-rate clock-cascade probe, the fast single-global profile cuts clock resources from `PRIMARY 4/8, CLKDIV 3/6` to `PRIMARY 1/8, CLKDIV 1/6`, and reduces logic/CLS from `1137 logic, 1309 CLS` to `874 logic, 1162 CLS`.
+- Compared with the earlier fixed-high-PCLK `R800 + R640` data-divider frontend, this is much healthier for LV4 resource headroom: `874 logic, about 50% CLS` instead of `3028 logic, 93% CLS`.
+- The tradeoff is functional: a single global profile cannot support combinations such as `CH1..3=400MS/s` while `CH4..15=80MS/s`. Supporting that class still requires at least a two-profile/two-group clock architecture.
+
+Current conclusion:
+- Single global profile is the lowest-resource frontend shape tested so far for `PLL/CLKDIV/IDES/fixed-majority8/raw-ring` capture.
+- It closes nominal 125MHz timing, but the fast profile Fmax `136.048MHz` is still below the strict `162.5MHz` 30% margin target for a 125MHz product clock.
+- It is suitable as a low-resource mode only if the product accepts one capture-rate family active across all enabled channels. It is not a replacement for mixed-rate group operation.
