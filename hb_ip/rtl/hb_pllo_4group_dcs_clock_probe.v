@@ -1389,6 +1389,800 @@ module hb_dcs_frontend_clock_cluster #(
     );
 endmodule
 
+module hb_rate_filter_lane #(
+    parameter integer FILTER_N_INIT = 1
+) (
+    input  wire        clk,
+    input  wire        reset,
+    input  wire        clear,
+    input  wire        cfg_we,
+    input  wire [16:0] cfg_filter_n,
+    input  wire        in_valid,
+    input  wire [7:0]  in_byte,
+    output reg         byte_valid,
+    output reg  [7:0]  byte_out,
+    output reg  [16:0] active_filter_n
+);
+    localparam [1:0] MODE_FAST1 = 2'd0;
+    localparam [1:0] MODE_FAST2 = 2'd1;
+    localparam [1:0] MODE_FAST4 = 2'd2;
+    localparam [1:0] MODE_BYTE  = 2'd3;
+    localparam [16:0] INIT_FILTER_N = FILTER_N_INIT;
+
+    reg [1:0]  mode_q;
+    reg [13:0] byte_limit_m1_q;
+    reg [16:0] threshold_q;
+    reg [13:0] byte_count_q;
+    reg [16:0] ones_accum_q;
+    reg [7:0]  pack_q;
+    reg [2:0]  pack_count_q;
+    reg [3:0]  fast2_half_q;
+    reg        fast2_half_valid_q;
+    reg [5:0]  fast4_pack_q;
+    reg [1:0]  fast4_count_q;
+    reg        sample_valid_q;
+    reg [7:0]  sample_byte_q;
+    reg [4:0]  sample_pop_q;
+    reg [3:0]  sample_fast2_bits_q;
+    reg [1:0]  sample_fast4_bits_q;
+    reg        window_done_q;
+    reg [16:0] window_sum_q;
+    reg        byte_emit_valid_q;
+    reg        byte_emit_bit_q;
+
+    reg [16:0] norm_n_v;
+    reg [1:0]  mode_v;
+    reg [13:0] byte_limit_m1_v;
+    reg [16:0] threshold_v;
+    reg [16:0] total_ones_v;
+    reg        filtered_bit_v;
+
+    function [3:0] pop4;
+        input [3:0] bits;
+        reg [1:0] s01;
+        reg [1:0] s23;
+        begin
+            s01 = {1'b0, bits[0]} + {1'b0, bits[1]};
+            s23 = {1'b0, bits[2]} + {1'b0, bits[3]};
+            pop4 = {2'd0, s01} + {2'd0, s23};
+        end
+    endfunction
+
+    function [4:0] pop8;
+        input [7:0] bits;
+        begin
+            pop8 = {1'b0, pop4(bits[3:0])} + {1'b0, pop4(bits[7:4])};
+        end
+    endfunction
+
+    function majority2;
+        input [1:0] bits;
+        begin
+            majority2 = bits[0] & bits[1];
+        end
+    endfunction
+
+    function majority4;
+        input [3:0] bits;
+        begin
+            majority4 = (pop4(bits) >= 4'd3);
+        end
+    endfunction
+
+    function [16:0] normalize_filter_n;
+        input [16:0] raw_n;
+        begin
+            if (raw_n == 17'd0) begin
+                normalize_filter_n = 17'd1;
+            end else if ((raw_n == 17'd1) ||
+                         (raw_n == 17'd2) ||
+                         (raw_n == 17'd4)) begin
+                normalize_filter_n = raw_n;
+            end else if ((raw_n[2:0] == 3'b000) &&
+                         (raw_n <= 17'd80000)) begin
+                normalize_filter_n = raw_n;
+            end else begin
+                normalize_filter_n = 17'd8;
+            end
+        end
+    endfunction
+
+    function [1:0] mode_from_filter_n;
+        input [16:0] n;
+        begin
+            case (n)
+                17'd1: mode_from_filter_n = MODE_FAST1;
+                17'd2: mode_from_filter_n = MODE_FAST2;
+                17'd4: mode_from_filter_n = MODE_FAST4;
+                default: mode_from_filter_n = MODE_BYTE;
+            endcase
+        end
+    endfunction
+
+    function [13:0] byte_limit_m1_from_filter_n;
+        input [16:0] n;
+        begin
+            if (n <= 17'd8) begin
+                byte_limit_m1_from_filter_n = 14'd0;
+            end else begin
+                byte_limit_m1_from_filter_n = n[16:3] - 14'd1;
+            end
+        end
+    endfunction
+
+    function [16:0] threshold_from_filter_n;
+        input [16:0] n;
+        begin
+            if (n <= 17'd4) begin
+                threshold_from_filter_n = 17'd1;
+            end else begin
+                threshold_from_filter_n = {1'b0, n[16:1]} + 17'd1;
+            end
+        end
+    endfunction
+
+    task load_filter_config;
+        input [16:0] raw_n;
+        begin
+            norm_n_v = normalize_filter_n(raw_n);
+            mode_v = mode_from_filter_n(norm_n_v);
+            byte_limit_m1_v = byte_limit_m1_from_filter_n(norm_n_v);
+            threshold_v = threshold_from_filter_n(norm_n_v);
+            active_filter_n <= norm_n_v;
+            mode_q <= mode_v;
+            byte_limit_m1_q <= byte_limit_m1_v;
+            threshold_q <= threshold_v;
+        end
+    endtask
+
+    task clear_filter_state;
+        begin
+            byte_count_q <= byte_limit_m1_q;
+            ones_accum_q <= 17'd0;
+            pack_q <= 8'd0;
+            pack_count_q <= 3'd0;
+            fast2_half_q <= 4'd0;
+            fast2_half_valid_q <= 1'b0;
+            fast4_pack_q <= 6'd0;
+            fast4_count_q <= 2'd0;
+            sample_valid_q <= 1'b0;
+            sample_byte_q <= 8'd0;
+            sample_pop_q <= 5'd0;
+            sample_fast2_bits_q <= 4'd0;
+            sample_fast4_bits_q <= 2'd0;
+            window_done_q <= 1'b0;
+            window_sum_q <= 17'd0;
+            byte_emit_valid_q <= 1'b0;
+            byte_emit_bit_q <= 1'b0;
+            byte_valid <= 1'b0;
+            byte_out <= 8'd0;
+        end
+    endtask
+
+    initial begin
+        active_filter_n = normalize_filter_n(INIT_FILTER_N);
+        mode_q = mode_from_filter_n(active_filter_n);
+        byte_limit_m1_q = byte_limit_m1_from_filter_n(active_filter_n);
+        threshold_q = threshold_from_filter_n(active_filter_n);
+        byte_count_q = byte_limit_m1_from_filter_n(active_filter_n);
+        ones_accum_q = 17'd0;
+        pack_q = 8'd0;
+        pack_count_q = 3'd0;
+        fast2_half_q = 4'd0;
+        fast2_half_valid_q = 1'b0;
+        fast4_pack_q = 6'd0;
+        fast4_count_q = 2'd0;
+        sample_valid_q = 1'b0;
+        sample_byte_q = 8'd0;
+        sample_pop_q = 5'd0;
+        sample_fast2_bits_q = 4'd0;
+        sample_fast4_bits_q = 2'd0;
+        window_done_q = 1'b0;
+        window_sum_q = 17'd0;
+        byte_emit_valid_q = 1'b0;
+        byte_emit_bit_q = 1'b0;
+        byte_valid = 1'b0;
+        byte_out = 8'd0;
+    end
+
+    always @(posedge clk) begin
+        if (reset) begin
+            load_filter_config(INIT_FILTER_N);
+            clear_filter_state();
+            byte_count_q <= byte_limit_m1_v;
+        end else if (clear) begin
+            clear_filter_state();
+        end else if (cfg_we) begin
+            load_filter_config(cfg_filter_n);
+            clear_filter_state();
+            byte_count_q <= byte_limit_m1_v;
+        end else begin
+            byte_valid <= 1'b0;
+            byte_emit_valid_q <= 1'b0;
+            window_done_q <= 1'b0;
+
+            if (byte_emit_valid_q) begin
+                if (pack_count_q == 3'd7) begin
+                    byte_out <= {byte_emit_bit_q, pack_q[6:0]};
+                    byte_valid <= 1'b1;
+                    pack_q <= 8'd0;
+                    pack_count_q <= 3'd0;
+                end else begin
+                    pack_q[pack_count_q] <= byte_emit_bit_q;
+                    pack_count_q <= pack_count_q + 3'd1;
+                end
+            end
+
+            if (window_done_q) begin
+                byte_emit_valid_q <= 1'b1;
+                byte_emit_bit_q <= (window_sum_q >= threshold_q);
+            end
+
+            if (in_valid) begin
+                sample_valid_q <= 1'b1;
+                sample_byte_q <= in_byte;
+                sample_pop_q <= pop8(in_byte);
+                sample_fast2_bits_q <= {
+                    majority2(in_byte[7:6]),
+                    majority2(in_byte[5:4]),
+                    majority2(in_byte[3:2]),
+                    majority2(in_byte[1:0])
+                };
+                sample_fast4_bits_q <= {
+                    majority4(in_byte[7:4]),
+                    majority4(in_byte[3:0])
+                };
+            end else begin
+                sample_valid_q <= 1'b0;
+            end
+
+            if (sample_valid_q) begin
+                case (mode_q)
+                    MODE_FAST1: begin
+                        byte_out <= sample_byte_q;
+                        byte_valid <= 1'b1;
+                    end
+
+                    MODE_FAST2: begin
+                        if (fast2_half_valid_q) begin
+                            byte_out <= {sample_fast2_bits_q, fast2_half_q};
+                            byte_valid <= 1'b1;
+                            fast2_half_valid_q <= 1'b0;
+                        end else begin
+                            fast2_half_q <= sample_fast2_bits_q;
+                            fast2_half_valid_q <= 1'b1;
+                        end
+                    end
+
+                    MODE_FAST4: begin
+                        case (fast4_count_q)
+                            2'd0: begin
+                                fast4_pack_q[1:0] <= sample_fast4_bits_q;
+                                fast4_count_q <= 2'd1;
+                            end
+                            2'd1: begin
+                                fast4_pack_q[3:2] <= sample_fast4_bits_q;
+                                fast4_count_q <= 2'd2;
+                            end
+                            2'd2: begin
+                                fast4_pack_q[5:4] <= sample_fast4_bits_q;
+                                fast4_count_q <= 2'd3;
+                            end
+                            default: begin
+                                byte_out <= {sample_fast4_bits_q[1], sample_fast4_bits_q[0], fast4_pack_q};
+                                byte_valid <= 1'b1;
+                                fast4_count_q <= 2'd0;
+                            end
+                        endcase
+                    end
+
+                    default: begin
+                        total_ones_v = ones_accum_q + {12'd0, sample_pop_q};
+                        if (byte_count_q == 14'd0) begin
+                            byte_count_q <= byte_limit_m1_q;
+                            ones_accum_q <= 17'd0;
+                            window_done_q <= 1'b1;
+                            window_sum_q <= total_ones_v;
+                        end else begin
+                            ones_accum_q <= total_ones_v;
+                            byte_count_q <= byte_count_q - 14'd1;
+                        end
+                    end
+                endcase
+            end
+        end
+    end
+endmodule
+
+module hb_rate_filter_lane_shared (
+    input  wire        clk,
+    input  wire        reset,
+    input  wire        clear,
+    input  wire [1:0]  mode,
+    input  wire [16:0] threshold,
+    input  wire        byte_window_done,
+    input  wire        in_valid,
+    input  wire [7:0]  in_byte,
+    output reg         byte_valid,
+    output reg  [7:0]  byte_out
+);
+    localparam [1:0] MODE_FAST1 = 2'd0;
+    localparam [1:0] MODE_FAST2 = 2'd1;
+    localparam [1:0] MODE_FAST4 = 2'd2;
+    localparam [1:0] MODE_BYTE  = 2'd3;
+
+    reg [16:0] ones_accum_q;
+    reg [7:0]  pack_q;
+    reg [2:0]  pack_count_q;
+    reg [3:0]  fast2_half_q;
+    reg        fast2_half_valid_q /* synthesis syn_keep=1 */;
+    reg [5:0]  fast4_pack_q;
+    reg [1:0]  fast4_count_q /* synthesis syn_keep=1 */;
+    reg        raw_valid_q /* synthesis syn_keep=1 */;
+    reg        raw_window_done_q /* synthesis syn_keep=1 */;
+    reg [7:0]  raw_byte_q;
+    reg        pre_valid_q /* synthesis syn_keep=1 */;
+    reg        pre_window_done_q /* synthesis syn_keep=1 */;
+    reg [7:0]  pre_byte_q;
+    reg [3:0]  pre_pop_lo_q;
+    reg [3:0]  pre_pop_hi_q;
+    reg [3:0]  pre_fast2_bits_q;
+    reg [1:0]  pre_fast4_bits_q;
+    reg        sample_valid_q /* synthesis syn_keep=1 */;
+    reg        sample_window_done_q /* synthesis syn_keep=1 */;
+    reg [7:0]  sample_byte_q;
+    reg [4:0]  sample_pop_q;
+    reg [3:0]  sample_fast2_bits_q;
+    reg [1:0]  sample_fast4_bits_q;
+    reg        window_done_q /* synthesis syn_keep=1 */;
+    reg [16:0] window_sum_q;
+    reg        byte_emit_valid_q /* synthesis syn_keep=1 */;
+    reg        byte_emit_bit_q;
+
+    reg [16:0] total_ones_v;
+    reg        filtered_bit_v;
+    reg [3:0]  pop_lo_v;
+    reg [3:0]  pop_hi_v;
+
+    function [3:0] pop4;
+        input [3:0] bits;
+        reg [1:0] s01;
+        reg [1:0] s23;
+        begin
+            s01 = {1'b0, bits[0]} + {1'b0, bits[1]};
+            s23 = {1'b0, bits[2]} + {1'b0, bits[3]};
+            pop4 = {2'd0, s01} + {2'd0, s23};
+        end
+    endfunction
+
+    function [4:0] pop8;
+        input [7:0] bits;
+        begin
+            pop8 = {1'b0, pop4(bits[3:0])} + {1'b0, pop4(bits[7:4])};
+        end
+    endfunction
+
+    function majority2;
+        input [1:0] bits;
+        begin
+            majority2 = bits[0] & bits[1];
+        end
+    endfunction
+
+    function majority4;
+        input [3:0] bits;
+        begin
+            majority4 = (pop4(bits) >= 4'd3);
+        end
+    endfunction
+
+    task clear_filter_state;
+        begin
+            ones_accum_q <= 17'd0;
+            pack_q <= 8'd0;
+            pack_count_q <= 3'd0;
+            fast2_half_q <= 4'd0;
+            fast2_half_valid_q <= 1'b0;
+            fast4_pack_q <= 6'd0;
+            fast4_count_q <= 2'd0;
+            raw_valid_q <= 1'b0;
+            raw_window_done_q <= 1'b0;
+            raw_byte_q <= 8'd0;
+            pre_valid_q <= 1'b0;
+            pre_window_done_q <= 1'b0;
+            pre_byte_q <= 8'd0;
+            pre_pop_lo_q <= 4'd0;
+            pre_pop_hi_q <= 4'd0;
+            pre_fast2_bits_q <= 4'd0;
+            pre_fast4_bits_q <= 2'd0;
+            sample_valid_q <= 1'b0;
+            sample_window_done_q <= 1'b0;
+            sample_byte_q <= 8'd0;
+            sample_pop_q <= 5'd0;
+            sample_fast2_bits_q <= 4'd0;
+            sample_fast4_bits_q <= 2'd0;
+            window_done_q <= 1'b0;
+            window_sum_q <= 17'd0;
+            byte_emit_valid_q <= 1'b0;
+            byte_emit_bit_q <= 1'b0;
+            byte_valid <= 1'b0;
+            byte_out <= 8'd0;
+        end
+    endtask
+
+    initial begin
+        ones_accum_q = 17'd0;
+        pack_q = 8'd0;
+        pack_count_q = 3'd0;
+        fast2_half_q = 4'd0;
+        fast2_half_valid_q = 1'b0;
+        fast4_pack_q = 6'd0;
+        fast4_count_q = 2'd0;
+        raw_valid_q = 1'b0;
+        raw_window_done_q = 1'b0;
+        raw_byte_q = 8'd0;
+        pre_valid_q = 1'b0;
+        pre_window_done_q = 1'b0;
+        pre_byte_q = 8'd0;
+        pre_pop_lo_q = 4'd0;
+        pre_pop_hi_q = 4'd0;
+        pre_fast2_bits_q = 4'd0;
+        pre_fast4_bits_q = 2'd0;
+        sample_valid_q = 1'b0;
+        sample_window_done_q = 1'b0;
+        sample_byte_q = 8'd0;
+        sample_pop_q = 5'd0;
+        sample_fast2_bits_q = 4'd0;
+        sample_fast4_bits_q = 2'd0;
+        window_done_q = 1'b0;
+        window_sum_q = 17'd0;
+        byte_emit_valid_q = 1'b0;
+        byte_emit_bit_q = 1'b0;
+        byte_valid = 1'b0;
+        byte_out = 8'd0;
+    end
+
+    always @(posedge clk) begin
+        if (reset || clear) begin
+            clear_filter_state();
+        end else begin
+            byte_valid <= 1'b0;
+            byte_emit_valid_q <= 1'b0;
+            window_done_q <= 1'b0;
+
+            if (byte_emit_valid_q) begin
+                if (pack_count_q == 3'd7) begin
+                    byte_out <= {byte_emit_bit_q, pack_q[6:0]};
+                    byte_valid <= 1'b1;
+                    pack_q <= 8'd0;
+                    pack_count_q <= 3'd0;
+                end else begin
+                    pack_q[pack_count_q] <= byte_emit_bit_q;
+                    pack_count_q <= pack_count_q + 3'd1;
+                end
+            end
+
+            if (window_done_q) begin
+                filtered_bit_v = (window_sum_q >= threshold);
+                byte_emit_valid_q <= 1'b1;
+                byte_emit_bit_q <= filtered_bit_v;
+            end
+
+            raw_valid_q <= in_valid;
+            raw_window_done_q <= byte_window_done;
+            if (in_valid) begin
+                raw_byte_q <= in_byte;
+            end
+
+            if (raw_valid_q) begin
+                pop_lo_v = pop4(raw_byte_q[3:0]);
+                pop_hi_v = pop4(raw_byte_q[7:4]);
+                pre_valid_q <= 1'b1;
+                pre_window_done_q <= raw_window_done_q;
+                pre_byte_q <= raw_byte_q;
+                pre_pop_lo_q <= pop_lo_v;
+                pre_pop_hi_q <= pop_hi_v;
+                pre_fast2_bits_q <= {
+                    majority2(raw_byte_q[7:6]),
+                    majority2(raw_byte_q[5:4]),
+                    majority2(raw_byte_q[3:2]),
+                    majority2(raw_byte_q[1:0])
+                };
+                pre_fast4_bits_q <= {
+                    (pop_hi_v >= 4'd3),
+                    (pop_lo_v >= 4'd3)
+                };
+            end else begin
+                pre_valid_q <= 1'b0;
+                pre_window_done_q <= 1'b0;
+            end
+
+            if (pre_valid_q) begin
+                sample_valid_q <= 1'b1;
+                sample_window_done_q <= pre_window_done_q;
+                sample_byte_q <= pre_byte_q;
+                sample_pop_q <= {1'b0, pre_pop_lo_q} + {1'b0, pre_pop_hi_q};
+                sample_fast2_bits_q <= pre_fast2_bits_q;
+                sample_fast4_bits_q <= pre_fast4_bits_q;
+            end else begin
+                sample_valid_q <= 1'b0;
+                sample_window_done_q <= 1'b0;
+            end
+
+            if (sample_valid_q) begin
+                case (mode)
+                    MODE_FAST1: begin
+                        byte_out <= sample_byte_q;
+                        byte_valid <= 1'b1;
+                    end
+
+                    MODE_FAST2: begin
+                        if (fast2_half_valid_q) begin
+                            byte_out <= {sample_fast2_bits_q, fast2_half_q};
+                            byte_valid <= 1'b1;
+                            fast2_half_valid_q <= 1'b0;
+                        end else begin
+                            fast2_half_q <= sample_fast2_bits_q;
+                            fast2_half_valid_q <= 1'b1;
+                        end
+                    end
+
+                    MODE_FAST4: begin
+                        case (fast4_count_q)
+                            2'd0: begin
+                                fast4_pack_q[1:0] <= sample_fast4_bits_q;
+                                fast4_count_q <= 2'd1;
+                            end
+                            2'd1: begin
+                                fast4_pack_q[3:2] <= sample_fast4_bits_q;
+                                fast4_count_q <= 2'd2;
+                            end
+                            2'd2: begin
+                                fast4_pack_q[5:4] <= sample_fast4_bits_q;
+                                fast4_count_q <= 2'd3;
+                            end
+                            default: begin
+                                byte_out <= {sample_fast4_bits_q[1], sample_fast4_bits_q[0], fast4_pack_q};
+                                byte_valid <= 1'b1;
+                                fast4_count_q <= 2'd0;
+                            end
+                        endcase
+                    end
+
+                    default: begin
+                        total_ones_v = ones_accum_q + {12'd0, sample_pop_q};
+                        if (sample_window_done_q) begin
+                            ones_accum_q <= 17'd0;
+                            window_done_q <= 1'b1;
+                            window_sum_q <= total_ones_v;
+                        end else begin
+                            ones_accum_q <= total_ones_v;
+                        end
+                    end
+                endcase
+            end
+        end
+    end
+endmodule
+
+module hb_rate_filter_group4 #(
+    parameter integer FILTER_N_INIT = 1
+) (
+    input  wire        clk,
+    input  wire        reset,
+    input  wire        clear,
+    input  wire        cfg_we,
+    input  wire [16:0] cfg_filter_n,
+    input  wire        in_valid,
+    input  wire [7:0]  in_ch0,
+    input  wire [7:0]  in_ch1,
+    input  wire [7:0]  in_ch2,
+    input  wire [7:0]  in_ch3,
+    output wire [3:0]  byte_valid,
+    output wire [7:0]  byte_ch0,
+    output wire [7:0]  byte_ch1,
+    output wire [7:0]  byte_ch2,
+    output wire [7:0]  byte_ch3,
+    output reg  [16:0] active_filter_n
+);
+    localparam [1:0] MODE_FAST1 = 2'd0;
+    localparam [1:0] MODE_FAST2 = 2'd1;
+    localparam [1:0] MODE_FAST4 = 2'd2;
+    localparam [1:0] MODE_BYTE  = 2'd3;
+    localparam [16:0] INIT_FILTER_N = FILTER_N_INIT;
+
+    reg [1:0]  cfg_mode_q;
+    reg [13:0] cfg_byte_limit_m1_q;
+    reg [7:0]  cfg_byte_limit_lo_q;
+    reg [5:0]  cfg_byte_limit_hi_q;
+    reg [7:0]  cfg_byte_prelimit_lo_q;
+    reg [5:0]  cfg_byte_prelimit_hi_q;
+    reg        cfg_byte_single_q;
+    reg [16:0] cfg_threshold_q;
+    reg [7:0]  byte_count_lo_q;
+    reg [5:0]  byte_count_hi_q;
+    reg        byte_done_pending_q;
+    reg        byte_window_done_q;
+
+    reg [16:0] norm_n_v;
+    reg [1:0]  mode_v;
+    reg [13:0] byte_limit_m1_v;
+    reg [13:0] byte_prelimit_v;
+    reg [16:0] threshold_v;
+
+    wire lane_clear = clear | cfg_we;
+    wire byte_count_active = in_valid && (cfg_mode_q == MODE_BYTE);
+    wire byte_preterminal_now = byte_count_active &&
+                                ~cfg_byte_single_q &&
+                                ~byte_done_pending_q &&
+                                (byte_count_lo_q == cfg_byte_prelimit_lo_q) &&
+                                (byte_count_hi_q == cfg_byte_prelimit_hi_q);
+    wire byte_window_done_now = byte_count_active &&
+                                (cfg_byte_single_q | byte_done_pending_q);
+    wire byte_count_lo_wrap = byte_count_active &&
+                              ~byte_window_done_now &&
+                              (byte_count_lo_q == 8'hff);
+    wire [7:0] byte_count_lo_inc = byte_count_lo_q + 8'd1;
+    wire [5:0] byte_count_hi_inc = byte_count_hi_q + {5'd0, byte_count_lo_wrap};
+    wire [7:0] byte_count_lo_next =
+        byte_window_done_now ? 8'd0 :
+        (byte_count_active ? byte_count_lo_inc : byte_count_lo_q);
+    wire [5:0] byte_count_hi_next =
+        byte_window_done_now ? 6'd0 : byte_count_hi_inc;
+
+    function [16:0] normalize_filter_n;
+        input [16:0] raw_n;
+        begin
+            if (raw_n == 17'd0) begin
+                normalize_filter_n = 17'd1;
+            end else if ((raw_n == 17'd1) ||
+                         (raw_n == 17'd2) ||
+                         (raw_n == 17'd4)) begin
+                normalize_filter_n = raw_n;
+            end else if ((raw_n[2:0] == 3'b000) &&
+                         (raw_n <= 17'd80000)) begin
+                normalize_filter_n = raw_n;
+            end else begin
+                normalize_filter_n = 17'd8;
+            end
+        end
+    endfunction
+
+    function [1:0] mode_from_filter_n;
+        input [16:0] n;
+        begin
+            case (n)
+                17'd1: mode_from_filter_n = MODE_FAST1;
+                17'd2: mode_from_filter_n = MODE_FAST2;
+                17'd4: mode_from_filter_n = MODE_FAST4;
+                default: mode_from_filter_n = MODE_BYTE;
+            endcase
+        end
+    endfunction
+
+    function [13:0] byte_limit_m1_from_filter_n;
+        input [16:0] n;
+        begin
+            if (n <= 17'd8) begin
+                byte_limit_m1_from_filter_n = 14'd0;
+            end else begin
+                byte_limit_m1_from_filter_n = n[16:3] - 14'd1;
+            end
+        end
+    endfunction
+
+    function [16:0] threshold_from_filter_n;
+        input [16:0] n;
+        begin
+            if (n <= 17'd4) begin
+                threshold_from_filter_n = 17'd1;
+            end else begin
+                threshold_from_filter_n = {1'b0, n[16:1]} + 17'd1;
+            end
+        end
+    endfunction
+
+    task load_filter_config;
+        input [16:0] raw_n;
+        begin
+            norm_n_v = normalize_filter_n(raw_n);
+            mode_v = mode_from_filter_n(norm_n_v);
+            byte_limit_m1_v = byte_limit_m1_from_filter_n(norm_n_v);
+            threshold_v = threshold_from_filter_n(norm_n_v);
+            active_filter_n <= norm_n_v;
+            cfg_mode_q <= mode_v;
+            cfg_byte_limit_m1_q <= byte_limit_m1_v;
+            cfg_byte_limit_lo_q <= byte_limit_m1_v[7:0];
+            cfg_byte_limit_hi_q <= byte_limit_m1_v[13:8];
+            byte_prelimit_v = (byte_limit_m1_v == 14'd0) ?
+                14'd0 : (byte_limit_m1_v - 14'd1);
+            cfg_byte_prelimit_lo_q <= byte_prelimit_v[7:0];
+            cfg_byte_prelimit_hi_q <= byte_prelimit_v[13:8];
+            cfg_byte_single_q <= (byte_limit_m1_v == 14'd0);
+            cfg_threshold_q <= threshold_v;
+        end
+    endtask
+
+    initial begin
+        active_filter_n = normalize_filter_n(INIT_FILTER_N);
+        cfg_mode_q = mode_from_filter_n(active_filter_n);
+        cfg_byte_limit_m1_q = byte_limit_m1_from_filter_n(active_filter_n);
+        cfg_byte_limit_lo_q = cfg_byte_limit_m1_q[7:0];
+        cfg_byte_limit_hi_q = cfg_byte_limit_m1_q[13:8];
+        byte_prelimit_v = (cfg_byte_limit_m1_q == 14'd0) ?
+            14'd0 : (cfg_byte_limit_m1_q - 14'd1);
+        cfg_byte_prelimit_lo_q = byte_prelimit_v[7:0];
+        cfg_byte_prelimit_hi_q = byte_prelimit_v[13:8];
+        cfg_byte_single_q = (cfg_byte_limit_m1_q == 14'd0);
+        cfg_threshold_q = threshold_from_filter_n(active_filter_n);
+        byte_count_lo_q = 8'd0;
+        byte_count_hi_q = 6'd0;
+        byte_done_pending_q = 1'b0;
+        byte_window_done_q = 1'b0;
+    end
+
+    always @(posedge clk) begin
+        if (reset) begin
+            load_filter_config(INIT_FILTER_N);
+            byte_count_lo_q <= 8'd0;
+            byte_count_hi_q <= 6'd0;
+            byte_done_pending_q <= 1'b0;
+            byte_window_done_q <= 1'b0;
+        end else if (clear) begin
+            byte_count_lo_q <= 8'd0;
+            byte_count_hi_q <= 6'd0;
+            byte_done_pending_q <= 1'b0;
+            byte_window_done_q <= 1'b0;
+        end else if (cfg_we) begin
+            load_filter_config(cfg_filter_n);
+            byte_count_lo_q <= 8'd0;
+            byte_count_hi_q <= 6'd0;
+            byte_done_pending_q <= 1'b0;
+            byte_window_done_q <= 1'b0;
+        end else begin
+            byte_window_done_q <= byte_window_done_now;
+            byte_count_lo_q <= byte_count_lo_next;
+            byte_count_hi_q <= byte_count_hi_next;
+            if (byte_count_active) begin
+                byte_done_pending_q <= byte_window_done_now ?
+                    1'b0 : byte_preterminal_now;
+            end
+        end
+    end
+
+    hb_rate_filter_lane_shared ch0 (
+        .clk(clk), .reset(reset), .clear(lane_clear),
+        .mode(cfg_mode_q), .threshold(cfg_threshold_q),
+        .byte_window_done(byte_window_done_now),
+        .in_valid(in_valid), .in_byte(in_ch0),
+        .byte_valid(byte_valid[0]), .byte_out(byte_ch0)
+    );
+
+    hb_rate_filter_lane_shared ch1 (
+        .clk(clk), .reset(reset), .clear(lane_clear),
+        .mode(cfg_mode_q), .threshold(cfg_threshold_q),
+        .byte_window_done(byte_window_done_now),
+        .in_valid(in_valid), .in_byte(in_ch1),
+        .byte_valid(byte_valid[1]), .byte_out(byte_ch1)
+    );
+
+    hb_rate_filter_lane_shared ch2 (
+        .clk(clk), .reset(reset), .clear(lane_clear),
+        .mode(cfg_mode_q), .threshold(cfg_threshold_q),
+        .byte_window_done(byte_window_done_now),
+        .in_valid(in_valid), .in_byte(in_ch2),
+        .byte_valid(byte_valid[2]), .byte_out(byte_ch2)
+    );
+
+    hb_rate_filter_lane_shared ch3 (
+        .clk(clk), .reset(reset), .clear(lane_clear),
+        .mode(cfg_mode_q), .threshold(cfg_threshold_q),
+        .byte_window_done(byte_window_done_now),
+        .in_valid(in_valid), .in_byte(in_ch3),
+        .byte_valid(byte_valid[3]), .byte_out(byte_ch3)
+    );
+endmodule
+
 module hb_frontend_ring_group4 #(
     parameter [1:0] GROUP_ID = 2'd0,
     parameter integer FILTER_DIV = 1
@@ -1396,24 +2190,25 @@ module hb_frontend_ring_group4 #(
     input  wire        fclk,
     input  wire        pclk,
     input  wire        reset,
+    input  wire        cfg_filter_we,
+    input  wire [16:0] cfg_filter_n,
     input  wire [3:0]  la_din_p,
     input  wire [3:0]  la_ref_n,
     output reg  [15:0] block_count,
     output reg  [31:0] digest,
+    output wire [16:0] active_filter_n,
     output wire        raw_tap
 );
     wire [31:0] ides_bytes;
-    wire [3:0]  div8_byte_valid;
-    wire [7:0]  div8_byte_ch0;
-    wire [7:0]  div8_byte_ch1;
-    wire [7:0]  div8_byte_ch2;
-    wire [7:0]  div8_byte_ch3;
+    wire [3:0]  filtered_byte_valid;
+    wire [7:0]  filtered_byte_ch0;
+    wire [7:0]  filtered_byte_ch1;
+    wire [7:0]  filtered_byte_ch2;
+    wire [7:0]  filtered_byte_ch3;
 
-    wire        word_valid = warmup_done &&
-        ((FILTER_DIV == 1) ? 1'b1 : (div8_byte_valid == 4'hf));
-    wire [31:0] word_data = (FILTER_DIV == 1) ?
-        {ides_bytes[31:24], ides_bytes[23:16], ides_bytes[15:8], ides_bytes[7:0]} :
-        {div8_byte_ch3, div8_byte_ch2, div8_byte_ch1, div8_byte_ch0};
+    wire        word_valid = (filtered_byte_valid == 4'hf);
+    wire [31:0] word_data = {filtered_byte_ch3, filtered_byte_ch2,
+                             filtered_byte_ch1, filtered_byte_ch0};
     reg [3:0] warmup_count;
     reg       warmup_done;
 
@@ -1431,20 +2226,25 @@ module hb_frontend_ring_group4 #(
         end
     endgenerate
 
-    hb_group4_prediv8_majority_filter div8_filter (
+    hb_rate_filter_group4 #(
+        .FILTER_N_INIT(FILTER_DIV)
+    ) rate_filter (
         .clk(pclk),
         .reset(reset),
         .clear(~warmup_done),
+        .cfg_we(cfg_filter_we),
+        .cfg_filter_n(cfg_filter_n),
         .in_valid(warmup_done),
         .in_ch0(ides_bytes[7:0]),
         .in_ch1(ides_bytes[15:8]),
         .in_ch2(ides_bytes[23:16]),
         .in_ch3(ides_bytes[31:24]),
-        .byte_valid(div8_byte_valid),
-        .byte_ch0(div8_byte_ch0),
-        .byte_ch1(div8_byte_ch1),
-        .byte_ch2(div8_byte_ch2),
-        .byte_ch3(div8_byte_ch3)
+        .byte_valid(filtered_byte_valid),
+        .byte_ch0(filtered_byte_ch0),
+        .byte_ch1(filtered_byte_ch1),
+        .byte_ch2(filtered_byte_ch2),
+        .byte_ch3(filtered_byte_ch3),
+        .active_filter_n(active_filter_n)
     );
 
     reg        word_valid_q;
@@ -1606,10 +2406,13 @@ module hb_rpll2_2dcs_frontend_ring_probe_top (
         .fclk(fclk_4ch),
         .pclk(pclk_4ch),
         .reset(split_reset),
+        .cfg_filter_we(1'b0),
+        .cfg_filter_n(17'd1),
         .la_din_p(la_din_p[3:0]),
         .la_ref_n(la_ref_n[3:0]),
         .block_count(blocks0),
         .digest(digest0),
+        .active_filter_n(),
         .raw_tap(raw_tap0)
     );
 
@@ -1617,10 +2420,13 @@ module hb_rpll2_2dcs_frontend_ring_probe_top (
         .fclk(fclk_12ch),
         .pclk(pclk_12ch),
         .reset(split_reset),
+        .cfg_filter_we(1'b0),
+        .cfg_filter_n(17'd8),
         .la_din_p(la_din_p[7:4]),
         .la_ref_n(la_ref_n[7:4]),
         .block_count(blocks1),
         .digest(digest1),
+        .active_filter_n(),
         .raw_tap(raw_tap1)
     );
 
@@ -1628,10 +2434,13 @@ module hb_rpll2_2dcs_frontend_ring_probe_top (
         .fclk(fclk_12ch),
         .pclk(pclk_12ch),
         .reset(split_reset),
+        .cfg_filter_we(1'b0),
+        .cfg_filter_n(17'd1),
         .la_din_p(la_din_p[11:8]),
         .la_ref_n(la_ref_n[11:8]),
         .block_count(blocks2),
         .digest(digest2),
+        .active_filter_n(),
         .raw_tap(raw_tap2)
     );
 
@@ -1639,10 +2448,13 @@ module hb_rpll2_2dcs_frontend_ring_probe_top (
         .fclk(fclk_12ch),
         .pclk(pclk_12ch),
         .reset(split_reset),
+        .cfg_filter_we(1'b0),
+        .cfg_filter_n(17'd8),
         .la_din_p(la_din_p[15:12]),
         .la_ref_n(la_ref_n[15:12]),
         .block_count(blocks3),
         .digest(digest3),
+        .active_filter_n(),
         .raw_tap(raw_tap3)
     );
 
@@ -1656,4 +2468,233 @@ module hb_rpll2_2dcs_frontend_ring_probe_top (
     assign status[7] = ^{digest0, digest1, digest2, digest3, raw_tap0, raw_tap1, raw_tap2, raw_tap3};
     assign bank33_anchor[0] = digest2[5] ^ blocks2[0]; // Bank2 LVCMOS33 anchor.
     assign bank33_anchor[1] = digest0[5] ^ blocks0[0]; // Bank3 LVCMOS33 anchor.
+endmodule
+
+module hb_rpll2_r800_r640_rate_frontend_pr_top #(
+    parameter [11:0] CFG_PERIOD = 12'h3ff
+) (
+    input  wire        osc_50m,
+    input  wire        reset_n,
+    input  wire [15:0] la_din_p,
+    input  wire [15:0] la_ref_n,
+    output wire [1:0]  bank33_anchor,
+    output wire [7:0]  status
+);
+    wire reset = ~reset_n;
+
+    wire fclk_800;
+    wire fclk_640;
+    wire lock_800;
+    wire lock_640;
+
+    hb_rpll_50m_to_400m rpll_800 (
+        .clkin(osc_50m),
+        .clkout(fclk_800),
+        .lock(lock_800)
+    );
+
+    hb_rpll_50m_to_320m rpll_640 (
+        .clkin(osc_50m),
+        .clkout(fclk_640),
+        .lock(lock_640)
+    );
+
+    wire clocks_ready = lock_800 & lock_640;
+    wire split_reset = reset | ~clocks_ready;
+    wire fclk_4ch;
+    wire pclk_4ch;
+    wire fclk_12ch;
+    wire pclk_12ch;
+
+    hb_dcs_frontend_clock_cluster #(.SEL_HIGH(1'b1)) cluster_4ch (
+        .fclk_h(fclk_800),
+        .fclk_l(fclk_640),
+        .disable_clk(1'b0),
+        .reset(split_reset),
+        .cluster_fclk(fclk_4ch),
+        .cluster_pclk(pclk_4ch)
+    );
+
+    hb_dcs_frontend_clock_cluster #(.SEL_HIGH(1'b0)) cluster_12ch (
+        .fclk_h(fclk_800),
+        .fclk_l(fclk_640),
+        .disable_clk(1'b0),
+        .reset(split_reset),
+        .cluster_fclk(fclk_12ch),
+        .cluster_pclk(pclk_12ch)
+    );
+
+    reg [11:0] cfg_count_4ch;
+    reg [11:0] cfg_count_12ch;
+    reg [5:0]  rate_idx_4ch;
+    reg [5:0]  rate_idx_12ch;
+    reg        cfg_we_4ch;
+    reg        cfg_we_12ch;
+    reg [16:0] cfg_filter_n_4ch;
+    reg [16:0] cfg_filter_n_12ch;
+
+    initial begin
+        cfg_count_4ch = 12'd0;
+        cfg_count_12ch = 12'd0;
+        rate_idx_4ch = 6'd0;
+        rate_idx_12ch = 6'd0;
+        cfg_we_4ch = 1'b0;
+        cfg_we_12ch = 1'b0;
+        cfg_filter_n_4ch = 17'd1;
+        cfg_filter_n_12ch = 17'd1;
+    end
+
+    function [16:0] r800_probe_filter_n;
+        input [2:0] idx;
+        begin
+            case (idx)
+                3'd0: r800_probe_filter_n = 17'd1;
+                3'd1: r800_probe_filter_n = 17'd2;
+                3'd2: r800_probe_filter_n = 17'd4;
+                3'd3: r800_probe_filter_n = 17'd8;
+                3'd4: r800_probe_filter_n = 17'd40;
+                3'd5: r800_probe_filter_n = 17'd800;
+                3'd6: r800_probe_filter_n = 17'd10000;
+                default: r800_probe_filter_n = 17'd80000;
+            endcase
+        end
+    endfunction
+
+    function [16:0] r640_probe_filter_n;
+        input [2:0] idx;
+        begin
+            case (idx)
+                3'd0: r640_probe_filter_n = 17'd1;
+                3'd1: r640_probe_filter_n = 17'd2;
+                3'd2: r640_probe_filter_n = 17'd4;
+                3'd3: r640_probe_filter_n = 17'd8;
+                3'd4: r640_probe_filter_n = 17'd32;
+                3'd5: r640_probe_filter_n = 17'd640;
+                3'd6: r640_probe_filter_n = 17'd8000;
+                default: r640_probe_filter_n = 17'd64000;
+            endcase
+        end
+    endfunction
+
+    always @(posedge pclk_4ch or posedge split_reset) begin
+        if (split_reset) begin
+            cfg_count_4ch <= 12'd0;
+            rate_idx_4ch <= 6'd0;
+            cfg_filter_n_4ch <= 17'd1;
+            cfg_we_4ch <= 1'b1;
+        end else begin
+            cfg_we_4ch <= 1'b0;
+            cfg_count_4ch <= cfg_count_4ch + 12'd1;
+            if (cfg_count_4ch == CFG_PERIOD) begin
+                cfg_count_4ch <= 12'd0;
+                rate_idx_4ch <= (rate_idx_4ch == 6'd7) ? 6'd0 : (rate_idx_4ch + 6'd1);
+                cfg_filter_n_4ch <= r800_probe_filter_n((rate_idx_4ch == 6'd7) ? 3'd0 : (rate_idx_4ch[2:0] + 3'd1));
+                cfg_we_4ch <= 1'b1;
+            end
+        end
+    end
+
+    always @(posedge pclk_12ch or posedge split_reset) begin
+        if (split_reset) begin
+            cfg_count_12ch <= 12'd0;
+            rate_idx_12ch <= 6'd0;
+            cfg_filter_n_12ch <= 17'd1;
+            cfg_we_12ch <= 1'b1;
+        end else begin
+            cfg_we_12ch <= 1'b0;
+            cfg_count_12ch <= cfg_count_12ch + 12'd1;
+            if (cfg_count_12ch == CFG_PERIOD) begin
+                cfg_count_12ch <= 12'd0;
+                rate_idx_12ch <= (rate_idx_12ch == 6'd7) ? 6'd0 : (rate_idx_12ch + 6'd1);
+                cfg_filter_n_12ch <= r640_probe_filter_n((rate_idx_12ch == 6'd7) ? 3'd0 : (rate_idx_12ch[2:0] + 3'd1));
+                cfg_we_12ch <= 1'b1;
+            end
+        end
+    end
+
+    wire [15:0] blocks0;
+    wire [15:0] blocks1;
+    wire [15:0] blocks2;
+    wire [15:0] blocks3;
+    wire [31:0] digest0;
+    wire [31:0] digest1;
+    wire [31:0] digest2;
+    wire [31:0] digest3;
+    wire [16:0] active_n0;
+    wire [16:0] active_n1;
+    wire [16:0] active_n2;
+    wire [16:0] active_n3;
+    wire raw_tap0;
+    wire raw_tap1;
+    wire raw_tap2;
+    wire raw_tap3;
+
+    hb_frontend_ring_group4 #(.GROUP_ID(2'd0), .FILTER_DIV(1)) group0 (
+        .fclk(fclk_4ch),
+        .pclk(pclk_4ch),
+        .reset(split_reset),
+        .cfg_filter_we(cfg_we_4ch),
+        .cfg_filter_n(cfg_filter_n_4ch),
+        .la_din_p(la_din_p[3:0]),
+        .la_ref_n(la_ref_n[3:0]),
+        .block_count(blocks0),
+        .digest(digest0),
+        .active_filter_n(active_n0),
+        .raw_tap(raw_tap0)
+    );
+
+    hb_frontend_ring_group4 #(.GROUP_ID(2'd1), .FILTER_DIV(1)) group1 (
+        .fclk(fclk_12ch),
+        .pclk(pclk_12ch),
+        .reset(split_reset),
+        .cfg_filter_we(cfg_we_12ch),
+        .cfg_filter_n(cfg_filter_n_12ch),
+        .la_din_p(la_din_p[7:4]),
+        .la_ref_n(la_ref_n[7:4]),
+        .block_count(blocks1),
+        .digest(digest1),
+        .active_filter_n(active_n1),
+        .raw_tap(raw_tap1)
+    );
+
+    hb_frontend_ring_group4 #(.GROUP_ID(2'd2), .FILTER_DIV(1)) group2 (
+        .fclk(fclk_12ch),
+        .pclk(pclk_12ch),
+        .reset(split_reset),
+        .cfg_filter_we(cfg_we_12ch),
+        .cfg_filter_n(cfg_filter_n_12ch),
+        .la_din_p(la_din_p[11:8]),
+        .la_ref_n(la_ref_n[11:8]),
+        .block_count(blocks2),
+        .digest(digest2),
+        .active_filter_n(active_n2),
+        .raw_tap(raw_tap2)
+    );
+
+    hb_frontend_ring_group4 #(.GROUP_ID(2'd3), .FILTER_DIV(1)) group3 (
+        .fclk(fclk_12ch),
+        .pclk(pclk_12ch),
+        .reset(split_reset),
+        .cfg_filter_we(cfg_we_12ch),
+        .cfg_filter_n(cfg_filter_n_12ch),
+        .la_din_p(la_din_p[15:12]),
+        .la_ref_n(la_ref_n[15:12]),
+        .block_count(blocks3),
+        .digest(digest3),
+        .active_filter_n(active_n3),
+        .raw_tap(raw_tap3)
+    );
+
+    assign status[0] = lock_800;
+    assign status[1] = lock_640;
+    assign status[2] = clocks_ready;
+    assign status[3] = cfg_we_4ch ^ cfg_we_12ch;
+    assign status[4] = |blocks0;
+    assign status[5] = |(blocks1 | blocks2 | blocks3);
+    assign status[6] = ^{active_n0, active_n1, active_n2, active_n3};
+    assign status[7] = ^{digest0, digest1, digest2, digest3,
+                         raw_tap0, raw_tap1, raw_tap2, raw_tap3,
+                         rate_idx_4ch, rate_idx_12ch};
+    assign bank33_anchor[0] = digest2[4] ^ active_n2[3]; // Bank2 LVCMOS33 anchor.
+    assign bank33_anchor[1] = digest0[4] ^ active_n0[3]; // Bank3 LVCMOS33 anchor.
 endmodule
