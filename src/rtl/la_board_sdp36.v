@@ -14,6 +14,13 @@ module la_board_sdp36 (
     reg [35:0] rd_q;
     integer i;
 
+    initial begin
+        rd_q = 36'd0;
+        for (i = 0; i < 512; i = i + 1) begin
+            mem[i] = 36'd0;
+        end
+    end
+
     always @(posedge clk or posedge reset) begin
         if (reset) begin
             rd_q <= 36'd0;

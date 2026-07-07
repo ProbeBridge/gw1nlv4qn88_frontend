@@ -27,6 +27,8 @@ try {
         -o $vvpOut `
         (Join-Path $repo "src\rtl\gowin_rpll_50m_to_500m.v") `
         (Join-Path $repo "src\rtl\gowin_clkdiv4_local.v") `
+        (Join-Path $repo "src\rtl\la_board_sdp36.v") `
+        (Join-Path $ipDir "rtl\hb_group4_prediv8_majority_filter.v") `
         (Join-Path $ipDir "rtl\hb_pllo_4group_dcs_clock_probe.v") `
         (Join-Path $ipDir "sim\tb_hb_rpll2_2dcs_split_clock_probe.v")
     if ($LASTEXITCODE -ne 0) { throw "iverilog failed with exit code $LASTEXITCODE" }

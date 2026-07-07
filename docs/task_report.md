@@ -5450,3 +5450,65 @@ Current conclusion:
 - The 2DCS split frontend with true TLVDS P/N LA inputs is place-and-route legal on `GW1N-LV4LQ144C6/I5` under the validated split-compatible pinout.
 - The light IDES digest path has more than 30% PCLK Fmax margin at the worst `PCLK=125MHz` case.
 - Remaining product risks are bank-voltage/IO-standard signoff, stopped-capture PLL/DCS switching synchronization and timing constraints, then incremental reintegration of byte filter, raw block rings, frame FIFO, and encoders under the same `>=162.5MHz` PCLK margin rule.
+
+## LV4 TLVDS 2DCS bank-signoff and frontend ring probe
+
+- Time: 2026-07-07
+- Reason: user approved four validations: final bank/pin plan, explicit bank/IO recording in the Gowin constraints, minimal TLVDS P/N + 2DCS + IDES8 PnR, and then a more realistic `TLVDS -> IDES8 -> filter_N/fast path -> raw block ring` PnR with 30% PCLK Fmax margin.
+
+Bank/IO result:
+- The probe now emits `IO_PORT "la_*" IO_TYPE=LVDS25` when run with `-ConstrainLaLvds25`.
+- The probe now emits two Bank1/2/3 3.3V anchors when run with `-Bank33Anchors`:
+  - `bank33_anchor[0]` on pin 44, Bank2, `LVCMOS33`.
+  - `bank33_anchor[1]` on pin 23, Bank3, `LVCMOS33`.
+- Latest pin report confirms:
+  - `reset_n` and status pins in Bank0 use `LVCMOS18`, BankVccio `1.8`.
+  - all LA P/N pins use differential `LVDS25`, with BankVccio `3.3`.
+  - both Bank2/Bank3 anchors use `LVCMOS33`, BankVccio `3.3`.
+- This supersedes the earlier observation where Bank2/Bank3 could report `2.5` without explicit 3.3V anchors. The product CST should keep this explicit bank-voltage convention: Bank0 `1.8V`; Bank1/2/3 `3.3V`.
+
+Minimal TLVDS P/N + 2DCS + IDES8 margin PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_rpll2_2dcs_split_clock_probe_pr_lv4.ps1 -PclkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12 -SplitCompatiblePins -MarginProbe -FmaxMargin 1.30 -ConstrainLaLvds25 -Bank33Anchors`
+- Result: bitstream generation completed, margin check passed.
+- Required PCLK Fmax: `>=162.5MHz`.
+- Reported PCLK Fmax:
+  - `pclk_4ch_margin`: `217.723MHz`.
+  - `pclk_12ch_margin`: `221.680MHz`.
+- Setup/hold violated endpoints: `0/0`.
+- Resource snapshot: Logic `68/4608`, Register `64/3756`, CLS `48/2304`, IOLOGIC `32/100`, CLKDIV `2/6`, DCS `2/4`, DHCEN `2/12`, rPLL `2/2`.
+
+Frontend ring probe implementation:
+- Added `hb_rpll2_2dcs_frontend_ring_probe_top`.
+- The clock split remains two DCS-selected clock domains:
+  - CH0~3 on the 4ch DCS/PCLK branch.
+  - CH4~15 on the 12ch DCS/PCLK branch.
+- Four `hb_frontend_ring_group4` instances cover all 16 channels.
+- Each 4ch group is `TLVDS_IBUF -> IDES8 -> optional DIV8 majority byte filter -> la_board_sdp36 raw block ring`.
+- Raw ring mapping is one `la_board_sdp36` per 4ch group: 512 x 36-bit physical RAM, logically four 128-u32 slots. One u32 carries one byte from each of the 4 channels.
+- `FILTER_DIV=1` uses the fast path and writes one u32 per PCLK.
+- `FILTER_DIV=8` uses the byte majority filter and writes one u32 per eight input PCLK bytes.
+
+Frontend ring simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_rpll2_2dcs_split_clock_probe_sim.ps1`
+- Result: `PASS tb_hb_rpll2_2dcs_split_clock_probe changes=676 status=4f margin_changes=742 margin_status=77 frontend_changes=485 frontend_status=ff frontend_blocks=19/2/19/2`.
+- DIV1 groups reached 19 blocks in the simulation window; DIV8 groups reached 2 blocks, as expected.
+
+Frontend ring margin PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_rpll2_2dcs_split_clock_probe_pr_lv4.ps1 -PclkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12 -SplitCompatiblePins -MarginProbe -FrontendRingProbe -FmaxMargin 1.30 -ConstrainLaLvds25 -Bank33Anchors`
+- Result: bitstream generation completed, margin check passed after excluding the non-product synchronous BSRAM read-digest path from the PCLK signoff path.
+- Required PCLK Fmax: `>=162.5MHz`.
+- Reported PCLK Fmax:
+  - `pclk_4ch_frontend`: `180.061MHz`.
+  - `pclk_12ch_frontend`: `171.890MHz`.
+- Setup/hold violated endpoints: `0/0`.
+- Resource snapshot: Logic `738/4608`, Register `1006/3756`, CLS `715/2304`, IOLOGIC `32/100`, BSRAM `4/10`, GCLK_PIN `2/6`, CLKDIV `2/6`, DCS `2/4`, DHCEN `2/12`, rPLL `2/2`.
+
+Important caveat:
+- A temporary version that registered raw-ring BSRAM read data in the same PCLK domain failed the 30% margin rule: about `148.478MHz` for the 4ch branch and `144.196MHz` for the 12ch branch.
+- Therefore the result above signs the capture/filter/raw-ring write frontend, not the later raw-ring read/encoder path.
+- The encoder/read side must be validated separately with the real encoder clocking and buffering plan. Treat same-PCLK BSRAM readout at `162.5MHz` as unproven on LV4.
+
+Current conclusion:
+- Items 1 to 4 passed for the frontend write path under the agreed 125MHz PCLK plus 30% margin rule.
+- The two-DCS split remains the viable LV4 clocking direction.
+- The next product step is not more frontend clock probing; it is the raw-ring read plus encoder/frame-FIFO path, with almost-full/error handling and the same `u32` terminology in documentation and RTL comments.

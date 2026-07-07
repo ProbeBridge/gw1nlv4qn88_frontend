@@ -8,6 +8,9 @@ param(
     [switch]$UnconstrainedLaPins,
     [switch]$SplitCompatiblePins,
     [switch]$MarginProbe,
+    [switch]$FrontendRingProbe,
+    [switch]$ConstrainLaLvds25,
+    [switch]$Bank33Anchors,
     [double]$FmaxMargin = 1.30
 )
 
@@ -41,7 +44,11 @@ $pinMode = if ($UnconstrainedLaPins) {
     "fixedpins"
 }
 $targetName = "gowin_hb_rpll2_2dcs_split_clock_probe_pr_lv4"
-$probeMode = if ($MarginProbe) { "margin" } else { "dynamic" }
+$probeMode = if ($FrontendRingProbe) {
+    if ($MarginProbe) { "frontend_ring_margin" } else { "frontend_ring_dynamic" }
+} else {
+    if ($MarginProbe) { "margin" } else { "dynamic" }
+}
 $workDir = Join-Path $ipDir ("reports\{0}\r1000_r640_pclk{1}mhz\{2}\{3}" -f $targetName, $safePclk, $pinMode, $probeMode)
 $project = Join-Path $workDir "probe.gprj"
 $sdc = Join-Path $workDir "probe.sdc"
@@ -63,7 +70,9 @@ $oscPeriodText = "{0:0.000}" -f (1000.0 / $OscMHz)
 $requiredPclkMHz = $PclkMHz * $FmaxMargin
 $marginPclkPeriodText = "{0:0.000}" -f (1000.0 / $requiredPclkMHz)
 $fclkPeriodText = "{0:0.000}" -f (1000.0 / ($PclkMHz * 4.0))
-$topModule = if ($MarginProbe) {
+$topModule = if ($FrontendRingProbe) {
+    "hb_rpll2_2dcs_frontend_ring_probe_top"
+} elseif ($MarginProbe) {
     "hb_rpll2_2dcs_split_margin_probe_top"
 } else {
     "hb_rpll2_2dcs_split_clock_probe_top"
@@ -81,6 +90,33 @@ $laRefPorts = @(
     "la_ref_n[8]", "la_ref_n[9]", "la_ref_n[10]", "la_ref_n[11]",
     "la_ref_n[12]", "la_ref_n[13]", "la_ref_n[14]", "la_ref_n[15]"
 )
+$laAllPorts = $laDataPorts + $laRefPorts
+
+$laIoLines = if ($ConstrainLaLvds25) {
+    ($laAllPorts | ForEach-Object {
+        "IO_PORT `"$_`" IO_TYPE=LVDS25;"
+    }) -join "`r`n"
+} else {
+    "// LA P/N IO_TYPE constraints intentionally omitted; TLVDS_IBUF infers LVDS25."
+}
+
+$anchorLocLines = if ($Bank33Anchors) {
+@"
+IO_LOC "bank33_anchor[0]" 44;
+IO_LOC "bank33_anchor[1]" 23;
+"@
+} else {
+    "// Bank2/Bank3 3.3V anchor outputs intentionally left unconstrained."
+}
+
+$anchorIoLines = if ($Bank33Anchors) {
+@"
+IO_PORT "bank33_anchor[0]" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "bank33_anchor[1]" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+"@
+} else {
+    "// Bank2/Bank3 3.3V anchor IO_TYPE constraints intentionally omitted."
+}
 
 $laLocLines = if ($UnconstrainedLaPins) {
     "// LA TLVDS P/N IO_LOC constraints intentionally omitted for FCLK-region feasibility probe."
@@ -160,7 +196,16 @@ IO_LOC "la_ref_n[15]" 99;
 
 Push-Location $repo
 try {
-    if ($MarginProbe) {
+    if ($FrontendRingProbe -and $MarginProbe) {
+        @"
+create_clock -name osc_50m -period $oscPeriodText [get_ports {osc_50m}]
+create_clock -name fclk_4ch_frontend -period $fclkPeriodText [get_pins {cluster_4ch/dhcen_fclk/dhcen_inst/CLKOUT}]
+create_clock -name fclk_12ch_frontend -period $fclkPeriodText [get_pins {cluster_12ch/dhcen_fclk/dhcen_inst/CLKOUT}]
+create_clock -name pclk_4ch_frontend -period $marginPclkPeriodText [get_pins {cluster_4ch/pclk_div4/clkdiv_inst/CLKOUT}]
+create_clock -name pclk_12ch_frontend -period $marginPclkPeriodText [get_pins {cluster_12ch/pclk_div4/clkdiv_inst/CLKOUT}]
+set_clock_groups -asynchronous -group [get_clocks {osc_50m}] -group [get_clocks {pclk_4ch_frontend}] -group [get_clocks {pclk_12ch_frontend}]
+"@ | Set-Content -Path $sdc -Encoding ascii
+    } elseif ($MarginProbe) {
         @"
 create_clock -name osc_50m -period $oscPeriodText [get_ports {osc_50m}]
 create_clock -name fclk_4ch_margin -period $fclkPeriodText [get_pins {cluster_4ch/dhcen_fclk/dhcen_inst/CLKOUT}]
@@ -186,6 +231,8 @@ IO_LOC "reset_n" 121;
 
 $laLocLines
 
+$anchorLocLines
+
 IO_LOC "status[0]" 142;
 IO_LOC "status[1]" 141;
 IO_LOC "status[2]" 140;
@@ -197,6 +244,10 @@ IO_LOC "status[7]" 135;
 
 IO_PORT "osc_50m" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 IO_PORT "reset_n" IO_TYPE=LVCMOS18 PULL_MODE=UP;
+
+$laIoLines
+
+$anchorIoLines
 
 IO_PORT "status[0]" IO_TYPE=LVCMOS18 PULL_MODE=NONE DRIVE=8;
 IO_PORT "status[1]" IO_TYPE=LVCMOS18 PULL_MODE=NONE DRIVE=8;
@@ -212,6 +263,8 @@ IO_PORT "status[7]" IO_TYPE=LVCMOS18 PULL_MODE=NONE DRIVE=8;
         (Join-Path $repo "src\rtl\gowin_rpll_50m_to_500m.v"),
         (Join-Path $repo "src\rtl\gowin_clkdiv4_local.v"),
         (Join-Path $repo "src\gowin_ddr_input1bit\gowin_ddr.v"),
+        (Join-Path $repo "src\rtl\la_board_sdp36.v"),
+        (Join-Path $ipDir "rtl\hb_group4_prediv8_majority_filter.v"),
         (Join-Path $ipDir "rtl\hb_pllo_4group_dcs_clock_probe.v")
     )
     $fileEntries = ($files | ForEach-Object {

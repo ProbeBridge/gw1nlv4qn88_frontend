@@ -1165,6 +1165,7 @@ module hb_rpll2_2dcs_split_margin_probe_top (
     input  wire        reset_n,
     input  wire [15:0] la_din_p,
     input  wire [15:0] la_ref_n,
+    output wire [1:0]  bank33_anchor,
     output wire [7:0]  status
 );
     wire reset = ~reset_n;
@@ -1238,6 +1239,8 @@ module hb_rpll2_2dcs_split_margin_probe_top (
     assign status[5] = ^digest_4ch;
     assign status[6] = ^digest_12ch;
     assign status[7] = ^{digest_4ch, digest_12ch};
+    assign bank33_anchor[0] = digest_12ch[1] ^ lock_l; // Bank2 LVCMOS33 anchor.
+    assign bank33_anchor[1] = digest_4ch[1] ^ lock_h;  // Bank3 LVCMOS33 anchor.
 endmodule
 
 module hb_rpll2_2dcs_split_clock_probe_top #(
@@ -1248,6 +1251,7 @@ module hb_rpll2_2dcs_split_clock_probe_top #(
     input  wire        reset_n,
     input  wire [15:0] la_din_p,
     input  wire [15:0] la_ref_n,
+    output wire [1:0]  bank33_anchor,
     output wire [7:0]  status
 );
     wire reset = ~reset_n;
@@ -1349,4 +1353,307 @@ module hb_rpll2_2dcs_split_clock_probe_top #(
     assign status[5] = ^digest_4ch;
     assign status[6] = ^digest_12ch;
     assign status[7] = ^{digest_4ch, digest_12ch, cfg_phase};
+    assign bank33_anchor[0] = digest_12ch[1] ^ sel_h_q[1]; // Bank2 LVCMOS33 anchor.
+    assign bank33_anchor[1] = digest_4ch[1] ^ sel_h_q[0];  // Bank3 LVCMOS33 anchor.
+endmodule
+
+module hb_dcs_frontend_clock_cluster #(
+    parameter SEL_HIGH = 1'b1
+) (
+    input  wire fclk_h,
+    input  wire fclk_l,
+    input  wire disable_clk,
+    input  wire reset,
+    output wire cluster_fclk,
+    output wire cluster_pclk
+);
+    wire fclk_muxed;
+
+    hb_dcs2_glitchless dcs_sel (
+        .clk_h(fclk_h),
+        .clk_m(fclk_l),
+        .sel_h(SEL_HIGH),
+        .clkout(fclk_muxed)
+    );
+
+    hb_dhcen_gate dhcen_fclk (
+        .clkin(fclk_muxed),
+        .clk_disable(disable_clk),
+        .clkout(cluster_fclk)
+    );
+
+    gowin_clkdiv4_local pclk_div4 (
+        .hclkin(cluster_fclk),
+        .reset(reset | disable_clk),
+        .clkout(cluster_pclk)
+    );
+endmodule
+
+module hb_frontend_ring_group4 #(
+    parameter [1:0] GROUP_ID = 2'd0,
+    parameter integer FILTER_DIV = 1
+) (
+    input  wire        fclk,
+    input  wire        pclk,
+    input  wire        reset,
+    input  wire [3:0]  la_din_p,
+    input  wire [3:0]  la_ref_n,
+    output reg  [15:0] block_count,
+    output reg  [31:0] digest,
+    output wire        raw_tap
+);
+    wire [31:0] ides_bytes;
+    wire [3:0]  div8_byte_valid;
+    wire [7:0]  div8_byte_ch0;
+    wire [7:0]  div8_byte_ch1;
+    wire [7:0]  div8_byte_ch2;
+    wire [7:0]  div8_byte_ch3;
+
+    wire        word_valid = warmup_done &&
+        ((FILTER_DIV == 1) ? 1'b1 : (div8_byte_valid == 4'hf));
+    wire [31:0] word_data = (FILTER_DIV == 1) ?
+        {ides_bytes[31:24], ides_bytes[23:16], ides_bytes[15:8], ides_bytes[7:0]} :
+        {div8_byte_ch3, div8_byte_ch2, div8_byte_ch1, div8_byte_ch0};
+    reg [3:0] warmup_count;
+    reg       warmup_done;
+
+    genvar lane;
+    generate
+        for (lane = 0; lane < 4; lane = lane + 1) begin : gen_ides_lane
+            hb_tlvds_ides8_1bit ides8_1bit (
+                .din_p(la_din_p[lane]),
+                .ref_n(la_ref_n[lane]),
+                .fclk(fclk),
+                .pclk(pclk),
+                .reset(reset),
+                .q(ides_bytes[lane*8 +: 8])
+            );
+        end
+    endgenerate
+
+    hb_group4_prediv8_majority_filter div8_filter (
+        .clk(pclk),
+        .reset(reset),
+        .clear(~warmup_done),
+        .in_valid(warmup_done),
+        .in_ch0(ides_bytes[7:0]),
+        .in_ch1(ides_bytes[15:8]),
+        .in_ch2(ides_bytes[23:16]),
+        .in_ch3(ides_bytes[31:24]),
+        .byte_valid(div8_byte_valid),
+        .byte_ch0(div8_byte_ch0),
+        .byte_ch1(div8_byte_ch1),
+        .byte_ch2(div8_byte_ch2),
+        .byte_ch3(div8_byte_ch3)
+    );
+
+    reg        word_valid_q;
+    reg [31:0] word_data_q;
+    reg        ram_wr_en;
+    reg [8:0]  ram_wr_addr;
+    reg [35:0] ram_wr_data;
+    reg [1:0]  wr_slot;
+    reg [6:0]  wr_index;
+    reg [8:0]  rd_addr;
+    reg        rd_enable;
+    wire [35:0] rd_data;
+
+    la_board_sdp36 raw_ring (
+        .clk(pclk),
+        .reset(reset),
+        .wr_en(ram_wr_en),
+        .wr_addr(ram_wr_addr),
+        .wr_data(ram_wr_data),
+        .rd_addr(rd_addr),
+        .rd_data(rd_data)
+    );
+    assign raw_tap = ^{rd_data, rd_addr};
+
+    initial begin
+        word_valid_q = 1'b0;
+        word_data_q = 32'd0;
+        ram_wr_en = 1'b0;
+        ram_wr_addr = 9'd0;
+        ram_wr_data = 36'd0;
+        wr_slot = 2'd0;
+        wr_index = 7'd0;
+        rd_addr = 9'd0;
+        rd_enable = 1'b0;
+        warmup_count = 4'd0;
+        warmup_done = 1'b0;
+        block_count = 16'd0;
+        digest = {16'hcafe, 14'd0, GROUP_ID};
+    end
+
+    always @(posedge pclk or posedge reset) begin
+        if (reset) begin
+            word_valid_q <= 1'b0;
+            word_data_q <= 32'd0;
+            ram_wr_en <= 1'b0;
+            ram_wr_addr <= 9'd0;
+            ram_wr_data <= 36'd0;
+            wr_slot <= 2'd0;
+            wr_index <= 7'd0;
+            rd_addr <= 9'd0;
+            rd_enable <= 1'b0;
+            warmup_count <= 4'd0;
+            warmup_done <= 1'b0;
+            block_count <= 16'd0;
+            digest <= {16'hcafe, 14'd0, GROUP_ID};
+        end else begin
+            if (!warmup_done) begin
+                warmup_count <= warmup_count + 4'd1;
+                if (warmup_count == 4'd15) begin
+                    warmup_done <= 1'b1;
+                end
+            end
+
+            word_valid_q <= word_valid;
+            word_data_q <= word_data;
+            ram_wr_en <= word_valid_q;
+            ram_wr_addr <= {wr_slot, wr_index};
+            ram_wr_data <= {GROUP_ID, wr_slot, word_data_q};
+
+            if (rd_enable) begin
+                rd_addr <= rd_addr + 9'd1;
+            end
+
+            if (word_valid_q) begin
+                digest <= {digest[26:0], digest[31:27]} ^
+                          word_data_q ^
+                          {23'd0, wr_slot, wr_index};
+                if (wr_index == 7'd127) begin
+                    wr_index <= 7'd0;
+                    wr_slot <= wr_slot + 2'd1;
+                    block_count <= block_count + 16'd1;
+                    rd_enable <= 1'b1;
+                end else begin
+                    wr_index <= wr_index + 7'd1;
+                end
+            end
+        end
+    end
+endmodule
+
+module hb_rpll2_2dcs_frontend_ring_probe_top (
+    input  wire        osc_50m,
+    input  wire        reset_n,
+    input  wire [15:0] la_din_p,
+    input  wire [15:0] la_ref_n,
+    output wire [1:0]  bank33_anchor,
+    output wire [7:0]  status
+);
+    wire reset = ~reset_n;
+
+    wire fclk_h_500;
+    wire fclk_l_320;
+    wire pll_h_clkoutd_unused;
+    wire lock_h;
+    wire lock_l;
+
+    gowin_rpll_50m_to_500m rpll_h (
+        .clkin(osc_50m),
+        .clkout(fclk_h_500),
+        .clkoutd(pll_h_clkoutd_unused),
+        .lock(lock_h)
+    );
+
+    hb_rpll_50m_to_320m rpll_l (
+        .clkin(osc_50m),
+        .clkout(fclk_l_320),
+        .lock(lock_l)
+    );
+
+    wire clocks_ready = lock_h & lock_l;
+    wire split_reset = reset | ~clocks_ready;
+    wire fclk_4ch;
+    wire pclk_4ch;
+    wire fclk_12ch;
+    wire pclk_12ch;
+
+    hb_dcs_frontend_clock_cluster #(.SEL_HIGH(1'b1)) cluster_4ch (
+        .fclk_h(fclk_h_500),
+        .fclk_l(fclk_l_320),
+        .disable_clk(1'b0),
+        .reset(split_reset),
+        .cluster_fclk(fclk_4ch),
+        .cluster_pclk(pclk_4ch)
+    );
+
+    hb_dcs_frontend_clock_cluster #(.SEL_HIGH(1'b1)) cluster_12ch (
+        .fclk_h(fclk_h_500),
+        .fclk_l(fclk_l_320),
+        .disable_clk(1'b0),
+        .reset(split_reset),
+        .cluster_fclk(fclk_12ch),
+        .cluster_pclk(pclk_12ch)
+    );
+
+    wire [15:0] blocks0;
+    wire [15:0] blocks1;
+    wire [15:0] blocks2;
+    wire [15:0] blocks3;
+    wire [31:0] digest0;
+    wire [31:0] digest1;
+    wire [31:0] digest2;
+    wire [31:0] digest3;
+    wire raw_tap0;
+    wire raw_tap1;
+    wire raw_tap2;
+    wire raw_tap3;
+
+    hb_frontend_ring_group4 #(.GROUP_ID(2'd0), .FILTER_DIV(1)) group0 (
+        .fclk(fclk_4ch),
+        .pclk(pclk_4ch),
+        .reset(split_reset),
+        .la_din_p(la_din_p[3:0]),
+        .la_ref_n(la_ref_n[3:0]),
+        .block_count(blocks0),
+        .digest(digest0),
+        .raw_tap(raw_tap0)
+    );
+
+    hb_frontend_ring_group4 #(.GROUP_ID(2'd1), .FILTER_DIV(8)) group1 (
+        .fclk(fclk_12ch),
+        .pclk(pclk_12ch),
+        .reset(split_reset),
+        .la_din_p(la_din_p[7:4]),
+        .la_ref_n(la_ref_n[7:4]),
+        .block_count(blocks1),
+        .digest(digest1),
+        .raw_tap(raw_tap1)
+    );
+
+    hb_frontend_ring_group4 #(.GROUP_ID(2'd2), .FILTER_DIV(1)) group2 (
+        .fclk(fclk_12ch),
+        .pclk(pclk_12ch),
+        .reset(split_reset),
+        .la_din_p(la_din_p[11:8]),
+        .la_ref_n(la_ref_n[11:8]),
+        .block_count(blocks2),
+        .digest(digest2),
+        .raw_tap(raw_tap2)
+    );
+
+    hb_frontend_ring_group4 #(.GROUP_ID(2'd3), .FILTER_DIV(8)) group3 (
+        .fclk(fclk_12ch),
+        .pclk(pclk_12ch),
+        .reset(split_reset),
+        .la_din_p(la_din_p[15:12]),
+        .la_ref_n(la_ref_n[15:12]),
+        .block_count(blocks3),
+        .digest(digest3),
+        .raw_tap(raw_tap3)
+    );
+
+    assign status[0] = lock_h;
+    assign status[1] = lock_l;
+    assign status[2] = clocks_ready;
+    assign status[3] = |blocks0;
+    assign status[4] = |blocks1;
+    assign status[5] = |blocks2;
+    assign status[6] = |blocks3;
+    assign status[7] = ^{digest0, digest1, digest2, digest3, raw_tap0, raw_tap1, raw_tap2, raw_tap3};
+    assign bank33_anchor[0] = digest2[5] ^ blocks2[0]; // Bank2 LVCMOS33 anchor.
+    assign bank33_anchor[1] = digest0[5] ^ blocks0[0]; // Bank3 LVCMOS33 anchor.
 endmodule
