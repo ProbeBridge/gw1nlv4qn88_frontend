@@ -5142,3 +5142,311 @@ Interpretation:
   - stage-buffer baseline: 125.068MHz, worst setup slack about +0.004ns, 6 BSRAM.
   - direct frame-FIFO baseline before split: 125.633MHz, worst setup slack +0.040ns, 6 BSRAM.
   - direct frame-FIFO after split: 132.480MHz, worst setup slack +0.452ns, 6 BSRAM.
+
+## LV4 4group DCS clock probe validation
+
+- Time: 2026-07-07
+- Target: `GW1N-LV4LQ144C6/I5`, device `GW1N-4B`.
+- Goal: test whether four 4-channel capture groups can independently select the raw sampling clock family through Gowin clock resources, so SPI rate settings can be applied per group while capture is stopped.
+
+Rate/clock interpretation used for this validation:
+- User-visible rate means final effective sample rate after filtering.
+- For Gowin IDES8 DDR, raw input sample rate is `2 * FCLK`, and `PCLK = FCLK / 4`.
+- Required high/mid profiles:
+  - `500MS/s`: raw `1GS/s`, `FCLK=500MHz`, `PCLK=125MHz`, filter `N=2`.
+  - `200MS/s`: raw `800MS/s`, `FCLK=400MHz`, `PCLK=100MHz`, filter `N=4`.
+  - `100MS/s`: raw `800MS/s`, `FCLK=400MHz`, `PCLK=100MHz`, filter `N=8`.
+  - `50MS/s`: raw `400MS/s`, `FCLK=200MHz`, `PCLK=50MHz`, filter `N=8`.
+  - `20MS/s`: raw `160MS/s`, `FCLK=80MHz`, `PCLK=20MHz`, filter `N=8`.
+  - `10MS/s`: raw `80MS/s`, `FCLK=40MHz`, `PCLK=10MHz`, filter `N=8`.
+
+Probe RTL and scripts:
+- `hb_ip/rtl/hb_pllo_4group_dcs_clock_probe.v`
+  - Includes a proposed `PLLO` four-group top, a 2xrPLL four-group fallback top, and a 2xrPLL one-group control top.
+- `hb_ip/sim/tb_hb_pllo_4group_dcs_clock_probe.v`
+- `hb_ip/sim/tb_hb_rpll2_4group_dcs_clock_probe.v`
+- `hb_ip/scripts/run_hb_pllo_4group_dcs_clock_probe_sim.ps1`
+- `hb_ip/scripts/run_hb_rpll2_4group_dcs_clock_probe_sim.ps1`
+- `hb_ip/scripts/run_gowin_hb_pllo_4group_dcs_clock_probe_pr_lv4.ps1`
+- `hb_ip/scripts/run_gowin_hb_rpll2_4group_dcs_clock_probe_pr_lv4.ps1`
+- `hb_ip/scripts/run_gowin_hb_rpll2_1group_dcs_clock_probe_pr_lv4.ps1`
+
+Functional simulation:
+- PLLO model-level simulation passed: `PASS tb_hb_pllo_4group_dcs_clock_probe changes=465 status=27`.
+- rPLL2 four-group model-level simulation passed: `PASS tb_hb_rpll2_4group_dcs_clock_probe changes=533 status=27`.
+
+Gowin implementation results:
+- `2x PLLO -> 4x DCS -> 4x DHCEN -> 4x CLKDIV/4 -> 16x IDES8` is not legal on this target.
+  - Synthesis fails with `ERROR (EX0312) : There is no PLLO resource in current device`.
+  - Conclusion: do not base the LV4 design on PLLO A/B/C/D style multi-output assumptions. This package/device has usable rPLL resources, not PLLO resources.
+- `2x rPLL -> 4x DCS -> 4x DHCEN -> 4x CLKDIV/4 -> 16x IDES8`, with product-style fixed LA pins, is not placeable.
+  - Placement fails with IDES `FCLK` conflicts between groups and `CT1094` pin-placement failures on several LA inputs.
+  - This is a clock-region/pin-placement conflict, not downstream encoder pressure.
+- The same 2xrPLL four-group DCS design with LA pins left unconstrained passes placement but fails routing.
+  - Routing fails with `ERROR (PR0004) : There are total 465 unrouted nets`.
+  - Resource snapshot before failure: Logic `123/4608`, Register `59/3756`, IOLOGIC `32/100` with 16 IDES8, CLKDIV `4/6`, DCS `4/4`, DHCEN `4/12`, rPLL `2/2`.
+  - This consumes all DCS and both rPLL resources before any real raw ring, encoder, SPI, or output logic is added.
+- The 2xrPLL one-group DCS control probe does complete bitstream generation.
+  - Resource: Logic `57/4608`, Register `30/3756`, IOLOGIC `8/100` with 4 IDES8, CLKDIV `1/6`, DCS `1/4`, DHCEN `1/12`, rPLL `2/2`.
+  - Timing is not a signoff result because the DCS/CLKDIV generated-clock model is incomplete and a control path into `DHCEN.CE` is reported as a setup violation. The useful result is physical legality: one 4-channel DCS-selected group can be placed and routed.
+
+Conclusion:
+- DCS is physically usable for a small focused case, but the four independent 4-channel DCS-selected FCLK/PCLK groups are not product-viable on `GW1N-LV4LQ144C6/I5`.
+- The current LV4 architecture should reject "four groups may choose arbitrary raw clock families at the same time" as a product requirement.
+- A product-feasible LV4 direction is to use one shared raw sampling clock family for all 16 channels during a capture run, then support per-group or per-channel filter/decimation choices under that shared clock, with the existing per-group raw block ring acting as the CDC/elastic boundary before shared encoders.
+- If exact simultaneous per-group raw clock-family mixing is mandatory, the options are to move to a larger Gowin device/package with more suitable clock/IOLOGIC resources, add an external programmable clock/muxing solution, or split capture groups across devices.
+
+## LV4 2DCS split clock probe and rate table
+
+- Time: 2026-07-07
+- Target: `GW1N-LV4LQ144C6/I5`, device `GW1N-4B`.
+- Goal: record the current user-visible sample-rate table and validate the smaller two-clock split idea after the four independent DCS groups proved non-viable.
+
+Architecture rule captured here:
+- User-visible sample rate is the filtered output rate.
+- IDES8 DDR raw sample rate is `2 * FCLK`.
+- `PCLK = FCLK / 4`.
+- Two DCS outputs are used:
+  - `DCS0 -> CH0~3`.
+  - `DCS1 -> CH4~15`.
+- Each DCS selects one of the two active PLL-family FCLKs in the current stopped-capture PLL profile.
+- Switching PLL profile or DCS selection is only allowed while capture is stopped; after switching, IDES reset/calibration and raw-ring clearing are required.
+- `filter_N` means raw samples per output sample.
+- Fast special paths stay for `filter_N = 1/2/4`.
+- General byte filter supports `filter_N = 8 * K`; it accumulates high-bit count per IDES8 byte and compares once per `K` bytes.
+
+PLL families:
+- `R1000`: raw `1000MS/s`, `FCLK=500MHz`, `PCLK=125MHz`.
+- `R800`: raw `800MS/s`, `FCLK=400MHz`, `PCLK=100MHz`.
+- `R640`: raw `640MS/s`, `FCLK=320MHz`, `PCLK=80MHz`.
+
+Stopped-capture PLL profiles:
+- `P_FAST_STD`: `R1000 + R800`.
+- `P_FAST_LOW`: `R1000 + R640`.
+- `P_STD_LOW`: `R800 + R640`.
+
+Rate table to keep:
+
+| Target rate | PLL family | Raw rate | FCLK | PCLK | `filter_N` | Filter path |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1G | R1000 | 1000MS/s | 500MHz | 125MHz | 1 | fast bypass |
+| 500M | R1000 | 1000MS/s | 500MHz | 125MHz | 2 | fast fixed |
+| 400M | R800 | 800MS/s | 400MHz | 100MHz | 2 | fast fixed |
+| 250M | R1000 | 1000MS/s | 500MHz | 125MHz | 4 | fast fixed |
+| 200M | R800 | 800MS/s | 400MHz | 100MHz | 4 | fast fixed |
+| 160M | R640 | 640MS/s | 320MHz | 80MHz | 4 | fast fixed |
+| 125M | R1000 | 1000MS/s | 500MHz | 125MHz | 8 | byte filter |
+| 100M | R800 | 800MS/s | 400MHz | 100MHz | 8 | byte filter |
+| 80M | R640 | 640MS/s | 320MHz | 80MHz | 8 | byte filter |
+| 50M | R800 | 800MS/s | 400MHz | 100MHz | 16 | byte filter |
+| 40M | R640 | 640MS/s | 320MHz | 80MHz | 16 | byte filter |
+| 25M | R800 | 800MS/s | 400MHz | 100MHz | 32 | byte filter |
+| 20M | R640 | 640MS/s | 320MHz | 80MHz | 32 | byte filter |
+| 12.5M | R800 | 800MS/s | 400MHz | 100MHz | 64 | byte filter |
+| 10M | R640 | 640MS/s | 320MHz | 80MHz | 64 | byte filter |
+| 5M | R640 | 640MS/s | 320MHz | 80MHz | 128 | byte filter |
+| 2.5M | R640 | 640MS/s | 320MHz | 80MHz | 256 | byte filter |
+| 2M | R640 | 640MS/s | 320MHz | 80MHz | 320 | byte filter |
+| 1M | R640 | 640MS/s | 320MHz | 80MHz | 640 | byte filter |
+| 500K | R640 | 640MS/s | 320MHz | 80MHz | 1280 | byte filter |
+| 200K | R640 | 640MS/s | 320MHz | 80MHz | 3200 | byte filter |
+| 100K | R640 | 640MS/s | 320MHz | 80MHz | 6400 | byte filter |
+| 50K | R640 | 640MS/s | 320MHz | 80MHz | 12800 | byte filter |
+| 20K | R640 | 640MS/s | 320MHz | 80MHz | 32000 | byte filter |
+| 10K | R640 | 640MS/s | 320MHz | 80MHz | 64000 | byte filter |
+
+Probe RTL and scripts:
+- Updated `hb_ip/rtl/hb_pllo_4group_dcs_clock_probe.v`:
+  - added `hb_rpll_50m_to_320m`,
+  - added `hb_dcs_ides_digest_cluster`,
+  - added `hb_rpll2_2dcs_split_clock_probe_top`.
+- Added `hb_ip/sim/tb_hb_rpll2_2dcs_split_clock_probe.v`.
+- Added `hb_ip/scripts/run_hb_rpll2_2dcs_split_clock_probe_sim.ps1`.
+- Added `hb_ip/scripts/run_gowin_hb_rpll2_2dcs_split_clock_probe_pr_lv4.ps1`.
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_rpll2_2dcs_split_clock_probe_sim.ps1`
+- Result: `PASS tb_hb_rpll2_2dcs_split_clock_probe changes=679 status=8f`.
+
+PnR validation:
+- Old fixed product-style LA pinout failed placement.
+  - Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_rpll2_2dcs_split_clock_probe_pr_lv4.ps1 -PclkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12`
+  - Error type: `PR2045` FCLK conflict between the 12ch cluster and 4ch cluster, plus `CT1094` placement failures on `la_din_p[4]`, `la_din_p[5]`, and `la_din_p[6]`.
+  - Conclusion: the existing old LA pinout cannot be used for this two-clock split architecture.
+- Unconstrained LA pins passed bitstream generation.
+  - Command used `-UnconstrainedLaPins`.
+  - Conclusion: the `R1000/R640 + 2DCS + 4ch/12ch split` shape is physically routable on LV4 if the LA input pins are placed in compatible FCLK/HCLK regions.
+- Split-compatible fixed pins passed bitstream generation.
+  - Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_rpll2_2dcs_split_clock_probe_pr_lv4.ps1 -PclkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12 -SplitCompatiblePins`
+  - Resource: Logic `105/4608`, Register `41/3756`, CLS `62/2304`, IOLOGIC `32/100` with 16 IDES8.
+  - Clock resources: PRIMARY `3/8`, CLKDIV `2/6`, DCS `2/4`, DHCEN `2/12`, rPLL `2/2`, GCLK_PIN `1/6`.
+  - `R640` PLL was accepted by the tool; timing clock summary reports `rpll_l CLKOUT=320MHz`, `CLKOUTD=40MHz`, and `CLKOUTD3=106.667MHz`.
+  - PCLK datapath Fmax snapshot: CH0~3 PCLK path `152.999MHz`, CH4~15 PCLK path `139.801MHz`.
+  - Timing is not signoff: the report still has stopped-state control paths from `osc_50m` into `DHCEN.CE`, DCS selection, digest, and IDES reset domains. Product RTL must add stopped-state synchronizers and timing exceptions/constraints for clock-switch controls.
+
+Split-compatible LA pinout used by the passing run:
+
+| Channel | Port | Pin | Bank |
+| --- | --- | --- | --- |
+| CH0 | `la_din_p[0]` | 27 | 3 |
+| CH1 | `la_din_p[1]` | 29 | 3 |
+| CH2 | `la_din_p[2]` | 80 | 1 |
+| CH3 | `la_din_p[3]` | 82 | 1 |
+| CH4 | `la_din_p[4]` | 62 | 2 |
+| CH5 | `la_din_p[5]` | 66 | 2 |
+| CH6 | `la_din_p[6]` | 64 | 2 |
+| CH7 | `la_din_p[7]` | 78 | 2 |
+| CH8 | `la_din_p[8]` | 75 | 2 |
+| CH9 | `la_din_p[9]` | 68 | 2 |
+| CH10 | `la_din_p[10]` | 70 | 2 |
+| CH11 | `la_din_p[11]` | 60 | 2 |
+| CH12 | `la_din_p[12]` | 52 | 2 |
+| CH13 | `la_din_p[13]` | 48 | 2 |
+| CH14 | `la_din_p[14]` | 46 | 2 |
+| CH15 | `la_din_p[15]` | 50 | 2 |
+
+Current conclusion:
+- The two-DCS split is a plausible LV4 direction only if the board pinout follows compatible FCLK/HCLK regions.
+- With the old fixed LA pinout, the design fails before encoder/raw-ring logic is even considered.
+- The passing split-compatible run uses both LV4 rPLLs and half of the DCS resources, so the remaining product design must be conservative with clock resources.
+- The next validation step should add the real stopped-state control synchronizers/constraints, then run the other PLL profile pairs: `R1000/R800` and `R800/R640`.
+
+## LV4 adjusted-pin 2DCS margin revalidation
+
+- Time: 2026-07-07 12:03
+- Reason: user requested the pin adjustment method and a revalidation with 30% Fmax margin.
+
+Pin adjustment rule:
+- Do not keep the old sequential LA pinout for the two-clock split architecture.
+- Keep `CH0~3` in the HCLK/FCLK region that can be driven by `DCS0`.
+- Keep `CH4~15` in the separate HCLK/FCLK region that can be driven by `DCS1`.
+- The validated split-compatible mapping is:
+  - `CH0 -> pin 27 bank3`
+  - `CH1 -> pin 29 bank3`
+  - `CH2 -> pin 80 bank1`
+  - `CH3 -> pin 82 bank1`
+  - `CH4 -> pin 62 bank2`
+  - `CH5 -> pin 66 bank2`
+  - `CH6 -> pin 64 bank2`
+  - `CH7 -> pin 78 bank2`
+  - `CH8 -> pin 75 bank2`
+  - `CH9 -> pin 68 bank2`
+  - `CH10 -> pin 70 bank2`
+  - `CH11 -> pin 60 bank2`
+  - `CH12 -> pin 52 bank2`
+  - `CH13 -> pin 48 bank2`
+  - `CH14 -> pin 46 bank2`
+  - `CH15 -> pin 50 bank2`
+- Bank rule remains: bank0 is 1.8V for reset/status/debug; LA pins are LVCMOS33 placeholders here.
+
+Margin probe added:
+- RTL:
+  - added `hb_dcs_ides_margin_cluster`,
+  - added `hb_rpll2_2dcs_split_margin_probe_top`.
+- Simulation testbench now instantiates both the dynamic split probe and the static margin probe.
+- PnR script now supports `-MarginProbe -FmaxMargin 1.30`; in margin mode the script parses the timing report and fails if the minimum PCLK Fmax is below `PCLK * margin`.
+- The margin probe statically selects the `R1000` clock family on both DCS outputs. This is the worst PCLK case: `FCLK=500MHz`, `PCLK=125MHz`.
+- The probe constrains PCLK at `125MHz * 1.30 = 162.5MHz`.
+
+Checks:
+- Simulation:
+  - Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_rpll2_2dcs_split_clock_probe_sim.ps1`
+  - Result: `PASS tb_hb_rpll2_2dcs_split_clock_probe changes=679 status=8f margin_changes=952 margin_status=c7`
+- PnR:
+  - Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_rpll2_2dcs_split_clock_probe_pr_lv4.ps1 -PclkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12 -SplitCompatiblePins -MarginProbe -FmaxMargin 1.30`
+  - Bitstream generation completed.
+  - Script margin check passed: required minimum PCLK Fmax `>=162.5MHz`.
+  - Reported PCLK Fmax:
+    - `pclk_4ch_margin`: constraint `162.496MHz`, actual Fmax `217.628MHz`.
+    - `pclk_12ch_margin`: constraint `162.496MHz`, actual Fmax `233.863MHz`.
+  - Setup/hold violated endpoints: `0/0`.
+
+Resource result for the margin probe:
+- Logic: `72/4608`.
+- Register: `64/3756`.
+- CLS: `48/2304`.
+- IOLOGIC: `32/100` with 16 IDES8.
+- Clock resources: GCLK_PIN `1/6`, CLKDIV `2/6`, DCS `2/4`, DHCEN `2/12`, rPLL `2/2`.
+
+Interpretation:
+- The adjusted pinout passes physical implementation and gives more than 30% margin for the light PCLK-domain clock/IDES digest path at the worst `PCLK=125MHz` case.
+- This validates the pin-region plan for the two-DCS split frontend.
+- It does not yet prove that the full byte filter, raw rings, frame FIFO, and encoder together have 30% product margin. Those blocks must be added back incrementally under the same split-compatible pinout and the same `>=162.5MHz` PCLK margin rule.
+
+## LV4 TLVDS P/N 2DCS revalidation
+
+- Time: 2026-07-07
+- Reason: user clarified that `CH0~15` must use TLVDS-capable differential pin pairs, with the channel input on the P pin and the reference/threshold voltage on the matching N pin.
+
+Clarifications:
+- `DCS` is an internal Gowin clock-selection resource. It does not consume external package pins.
+- `DCS` still consumes internal clock resources and is constrained by clock/HCLK/FCLK regions.
+- External pins remain the oscillator/reference clock, LA P/N pairs, reset/status/SPI/control pins, and any product output pins.
+- The earlier split-compatible P-only pinout result is now superseded for product pin planning. The validated result below uses both P and N pins as real top-level inputs.
+
+RTL changes:
+- Added `hb_tlvds_ides8_1bit`, which connects `TLVDS_IBUF -> IDES8`.
+- Updated the 2DCS split dynamic probe and margin probe to expose `la_ref_n[15:0]`.
+- Removed normal fabric use of the raw `la_din_p[]` and `la_ref_n[]` top-level ports. LA P/N ports now only feed `TLVDS_IBUF`, and downstream digest/status logic uses IDES output data.
+- This fixed the Gowin implementation error `ERROR (CV0015) : Port 'la_din_p[15]' could not connect other instance except via a buf which should connect PAD`.
+
+Validated TLVDS P/N split-compatible pinout:
+
+| Channel | P port | P pin | P bank | N/reference port | N pin | N bank |
+| --- | --- | --- | --- | --- | --- | --- |
+| CH0 | `la_din_p[0]` | 27 | 3 | `la_ref_n[0]` | 28 | 3 |
+| CH1 | `la_din_p[1]` | 29 | 3 | `la_ref_n[1]` | 30 | 3 |
+| CH2 | `la_din_p[2]` | 80 | 1 | `la_ref_n[2]` | 79 | 1 |
+| CH3 | `la_din_p[3]` | 82 | 1 | `la_ref_n[3]` | 81 | 1 |
+| CH4 | `la_din_p[4]` | 58 | 2 | `la_ref_n[4]` | 59 | 2 |
+| CH5 | `la_din_p[5]` | 62 | 2 | `la_ref_n[5]` | 63 | 2 |
+| CH6 | `la_din_p[6]` | 64 | 2 | `la_ref_n[6]` | 65 | 2 |
+| CH7 | `la_din_p[7]` | 66 | 2 | `la_ref_n[7]` | 67 | 2 |
+| CH8 | `la_din_p[8]` | 70 | 2 | `la_ref_n[8]` | 71 | 2 |
+| CH9 | `la_din_p[9]` | 75 | 2 | `la_ref_n[9]` | 72 | 2 |
+| CH10 | `la_din_p[10]` | 78 | 2 | `la_ref_n[10]` | 76 | 2 |
+| CH11 | `la_din_p[11]` | 38 | 2 | `la_ref_n[11]` | 39 | 2 |
+| CH12 | `la_din_p[12]` | 42 | 2 | `la_ref_n[12]` | 43 | 2 |
+| CH13 | `la_din_p[13]` | 48 | 2 | `la_ref_n[13]` | 49 | 2 |
+| CH14 | `la_din_p[14]` | 50 | 2 | `la_ref_n[14]` | 51 | 2 |
+| CH15 | `la_din_p[15]` | 52 | 2 | `la_ref_n[15]` | 54 | 2 |
+
+Functional simulation:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_hb_rpll2_2dcs_split_clock_probe_sim.ps1`
+- Result: `PASS tb_hb_rpll2_2dcs_split_clock_probe changes=676 status=4f margin_changes=742 margin_status=77`.
+
+TLVDS P/N margin PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_rpll2_2dcs_split_clock_probe_pr_lv4.ps1 -PclkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12 -SplitCompatiblePins -MarginProbe -FmaxMargin 1.30`
+- Result: bitstream generation completed.
+- Margin rule: minimum PCLK Fmax must be `>= 125MHz * 1.30 = 162.5MHz`.
+- Reported PCLK Fmax:
+  - `pclk_4ch_margin`: constraint `162.496MHz`, actual Fmax `217.723MHz`.
+  - `pclk_12ch_margin`: constraint `162.496MHz`, actual Fmax `221.680MHz`.
+- Setup/hold violated endpoints on these PCLK domains: `0/0`.
+- Resource snapshot:
+  - Logic `66/4608`.
+  - Register `64/3756`.
+  - CLS `46/2304`.
+  - IOLOGIC `32/100`, including 16 IDES8.
+  - Clock resources: GCLK_PIN `2/6`, CLKDIV `2/6`, DCS `2/4`, DHCEN `2/12`, rPLL `2/2`.
+
+TLVDS P/N dynamic PnR:
+- Command: `powershell -ExecutionPolicy Bypass -File hb_ip\scripts\run_gowin_hb_rpll2_2dcs_split_clock_probe_pr_lv4.ps1 -PclkMHz 125 -RouteMaxfan 9 -PlaceOption 0 -RouteOption 0 -MaxLicenseRetries 12 -SplitCompatiblePins`
+- Result: bitstream generation completed.
+- Timing is still not product signoff in dynamic mode. The report has DCS/CLKDIV generated-clock warnings and stopped-control paths from `osc_50m` into pclk/reset/digest controls.
+- Dynamic timing snapshot reports generated PCLK at `80MHz` and PCLK datapath Fmax of `139.179MHz` for the 4ch cluster and `142.857MHz` for the 12ch cluster. The margin probe above remains the relevant 125MHz PCLK margin check.
+
+Electrical/pin-report observation:
+- The PnR pin report recognizes the P/N pair relationship and reports the LA pins as differential `LVDS25`.
+- Bank1 LA pairs are reported with Bank Vccio `3.3`; Bank2/Bank3 LA pairs are reported with Bank Vccio `2.5`.
+- Local Gowin references support the intended 3.3V non-Bank0 input plan:
+  - `DS100E_GW1N_series_FPGA_Products_Data_Sheet`, Table 2-2, lists `LVDS25` input as Differential `(TLVDS)` with Bank VCCIO `2.5/3.3`.
+  - The installed Gowin `GW1N-4B/input.csv` iotable lists `LVDS25` as `True LVDS`, Differential, Banks `ALL`, Bank VCCIO `2.5/3.3`, with the note that differential voltage input bank VCCIO must be equal to or larger than the IO type voltage.
+  - `SUG100_Gowin_Software_User_Guide` notes that, when no Bank VCCIO constraint is added, the ports report can show voltage values that do not match the intended Bank VCCIO.
+- Therefore this run proves the internal architecture and P/N placement legality, and local Gowin data indicates that `LVDS25` input on 3.3V banks is allowed. It is still not final board-voltage signoff until the product project explicitly records or validates the actual bank VCCIO plan: Bank0 `1.8V`, Bank1/2/3 `3.3V`.
+
+Current conclusion:
+- DCS does not create an external-pin-budget problem.
+- The 2DCS split frontend with true TLVDS P/N LA inputs is place-and-route legal on `GW1N-LV4LQ144C6/I5` under the validated split-compatible pinout.
+- The light IDES digest path has more than 30% PCLK Fmax margin at the worst `PCLK=125MHz` case.
+- Remaining product risks are bank-voltage/IO-standard signoff, stopped-capture PLL/DCS switching synchronization and timing constraints, then incremental reintegration of byte filter, raw block rings, frame FIFO, and encoders under the same `>=162.5MHz` PCLK margin rule.

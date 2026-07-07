@@ -1,0 +1,1352 @@
+`timescale 1ns/1ps
+
+/*
+ * Minimal LV4 clock-resource probe for four independently configured
+ * 4-channel capture groups.
+ *
+ * Purpose:
+ *   Verify whether the target can route:
+ *     2x PLLO -> per-group DCS -> DHCEN -> IDES8 FCLK and CLKDIV/4 PCLK.
+ *
+ * This probe intentionally stops at a small per-PCLK digest. It does not
+ * instantiate raw rings or encoders, so any PnR failure is attributable to
+ * clocking/resource legality rather than downstream datapath pressure.
+ */
+
+module hb_dcs2_glitchless (
+    input  wire clk_h,
+    input  wire clk_m,
+    input  wire sel_h,
+    output wire clkout
+);
+`ifdef SIM
+    assign clkout = sel_h ? clk_h : clk_m;
+`else
+    wire [3:0] clksel = sel_h ? 4'b0010 : 4'b0001;
+
+    DCS dcs_inst (
+        .CLK0(clk_m),
+        .CLK1(clk_h),
+        .CLK2(1'b0),
+        .CLK3(1'b0),
+        .CLKSEL(clksel),
+        .SELFORCE(1'b0),
+        .CLKOUT(clkout)
+    );
+    defparam dcs_inst.DCS_MODE = "RISING";
+`endif
+endmodule
+
+module hb_dhcen_gate (
+    input  wire clkin,
+    input  wire clk_disable,
+    output wire clkout
+);
+`ifdef SIM
+    assign clkout = clk_disable ? 1'b0 : clkin;
+`else
+    DHCEN dhcen_inst (
+        .CLKIN(clkin),
+        .CE(clk_disable),
+        .CLKOUT(clkout)
+    );
+`endif
+endmodule
+
+module hb_pllo_family_h_1000 (
+    input  wire       clkin,
+    input  wire       reset,
+    output wire       clkout0,
+    output wire       clkout1,
+    output wire       clkout2,
+    output wire       clkout3,
+    output wire       lock
+);
+`ifdef SIM
+    reg clkout_r = 1'b0;
+    reg lock_r = 1'b0;
+    assign clkout0 = clkout_r;
+    assign clkout1 = clkout_r;
+    assign clkout2 = clkout_r;
+    assign clkout3 = clkout_r;
+    assign lock = lock_r;
+
+    always #1 clkout_r = ~clkout_r; // 500 MHz FCLK
+
+    initial begin
+        repeat (20) @(posedge clkin);
+        lock_r = 1'b1;
+    end
+`else
+    wire [5:0] idsel = 6'd0;
+    wire [5:0] fbdsel = 6'd0;
+    wire [6:0] odsel2 = 7'd126; // dynamic encoding: actual ODIV=2
+    wire [3:0] duty_a = 4'd8;
+    wire [3:0] duty_b = 4'd8;
+    wire [4:0] icpsel = 5'd0;
+    wire [2:0] lpfres = 3'd0;
+    wire [1:0] pssel = 2'd0;
+
+    PLLO pllo_inst (
+        .LOCK(lock),
+        .CLKOUTA(clkout0),
+        .CLKOUTB(clkout1),
+        .CLKOUTC(clkout2),
+        .CLKOUTD(clkout3),
+        .CLKIN(clkin),
+        .CLKFB(1'b0),
+        .RESET(reset),
+        .RESET_P(1'b0),
+        .RESET_I(reset),
+        .RESET_S(reset),
+        .FBDSEL(fbdsel),
+        .IDSEL(idsel),
+        .ODSELA(odsel2),
+        .ODSELB(odsel2),
+        .ODSELC(odsel2),
+        .ODSELD(odsel2),
+        .DTA(duty_a),
+        .DTB(duty_b),
+        .ICPSEL(icpsel),
+        .LPFRES(lpfres),
+        .PSSEL(pssel),
+        .PSDIR(1'b0),
+        .PSPULSE(1'b0),
+        .ENCLKA(1'b1),
+        .ENCLKB(1'b1),
+        .ENCLKC(1'b1),
+        .ENCLKD(1'b1)
+    );
+
+    defparam pllo_inst.FCLKIN = "50";
+    defparam pllo_inst.DYN_IDIV_SEL = "FALSE";
+    defparam pllo_inst.IDIV_SEL = 0;
+    defparam pllo_inst.DYN_FBDIV_SEL = "FALSE";
+    defparam pllo_inst.FBDIV_SEL = 19; // 50 MHz * 20 = 1000 MHz VCO target
+    defparam pllo_inst.DYN_ODIVA_SEL = "FALSE";
+    defparam pllo_inst.ODIVA_SEL = 2;
+    defparam pllo_inst.DYN_ODIVB_SEL = "FALSE";
+    defparam pllo_inst.ODIVB_SEL = 2;
+    defparam pllo_inst.DYN_ODIVC_SEL = "FALSE";
+    defparam pllo_inst.ODIVC_SEL = 2;
+    defparam pllo_inst.DYN_ODIVD_SEL = "FALSE";
+    defparam pllo_inst.ODIVD_SEL = 2;
+    defparam pllo_inst.CLKOUTA_EN = "TRUE";
+    defparam pllo_inst.CLKOUTB_EN = "TRUE";
+    defparam pllo_inst.CLKOUTC_EN = "TRUE";
+    defparam pllo_inst.CLKOUTD_EN = "TRUE";
+    defparam pllo_inst.DYN_DTA_SEL = "FALSE";
+    defparam pllo_inst.DYN_DTB_SEL = "FALSE";
+    defparam pllo_inst.CLKOUTA_DT_DIR = 1'b1;
+    defparam pllo_inst.CLKOUTB_DT_DIR = 1'b1;
+    defparam pllo_inst.CLKOUTA_DT_STEP = 0;
+    defparam pllo_inst.CLKOUTB_DT_STEP = 0;
+    defparam pllo_inst.CLKA_IN_SEL = 2'b00;
+    defparam pllo_inst.CLKA_OUT_SEL = 1'b0;
+    defparam pllo_inst.CLKB_IN_SEL = 2'b00;
+    defparam pllo_inst.CLKB_OUT_SEL = 1'b0;
+    defparam pllo_inst.CLKC_IN_SEL = 2'b00;
+    defparam pllo_inst.CLKC_OUT_SEL = 1'b0;
+    defparam pllo_inst.CLKD_IN_SEL = 2'b00;
+    defparam pllo_inst.CLKD_OUT_SEL = 1'b0;
+    defparam pllo_inst.CLKFB_SEL = "INTERNAL";
+    defparam pllo_inst.DYN_DPA_EN = "FALSE";
+    defparam pllo_inst.DYN_PSB_SEL = "FALSE";
+    defparam pllo_inst.DYN_PSC_SEL = "FALSE";
+    defparam pllo_inst.DYN_PSD_SEL = "FALSE";
+    defparam pllo_inst.PSB_COARSE = 1;
+    defparam pllo_inst.PSB_FINE = 0;
+    defparam pllo_inst.PSC_COARSE = 1;
+    defparam pllo_inst.PSC_FINE = 0;
+    defparam pllo_inst.PSD_COARSE = 1;
+    defparam pllo_inst.PSD_FINE = 0;
+`endif
+endmodule
+
+module hb_pllo_family_m_800 (
+    input  wire       clkin,
+    input  wire       reset,
+    input  wire [6:0] odsela,
+    input  wire [6:0] odselb,
+    input  wire [6:0] odselc,
+    input  wire [6:0] odseld,
+    output wire       clkout0,
+    output wire       clkout1,
+    output wire       clkout2,
+    output wire       clkout3,
+    output wire       lock
+);
+`ifdef SIM
+    reg clk400 = 1'b0;
+    reg clk200 = 1'b0;
+    reg clk80 = 1'b0;
+    reg clk40 = 1'b0;
+    reg lock_r = 1'b0;
+    assign clkout0 = clk400;
+    assign clkout1 = clk200;
+    assign clkout2 = clk80;
+    assign clkout3 = clk40;
+    assign lock = lock_r;
+
+    always #1.25  clk400 = ~clk400;
+    always #2.5   clk200 = ~clk200;
+    always #6.25  clk80 = ~clk80;
+    always #12.5  clk40 = ~clk40;
+
+    initial begin
+        repeat (20) @(posedge clkin);
+        lock_r = 1'b1;
+    end
+`else
+    wire [5:0] idsel = 6'd0;
+    wire [5:0] fbdsel = 6'd0;
+    wire [3:0] duty_a = 4'd8;
+    wire [3:0] duty_b = 4'd8;
+    wire [4:0] icpsel = 5'd0;
+    wire [2:0] lpfres = 3'd0;
+    wire [1:0] pssel = 2'd0;
+
+    PLLO pllo_inst (
+        .LOCK(lock),
+        .CLKOUTA(clkout0),
+        .CLKOUTB(clkout1),
+        .CLKOUTC(clkout2),
+        .CLKOUTD(clkout3),
+        .CLKIN(clkin),
+        .CLKFB(1'b0),
+        .RESET(reset),
+        .RESET_P(1'b0),
+        .RESET_I(reset),
+        .RESET_S(reset),
+        .FBDSEL(fbdsel),
+        .IDSEL(idsel),
+        .ODSELA(odsela),
+        .ODSELB(odselb),
+        .ODSELC(odselc),
+        .ODSELD(odseld),
+        .DTA(duty_a),
+        .DTB(duty_b),
+        .ICPSEL(icpsel),
+        .LPFRES(lpfres),
+        .PSSEL(pssel),
+        .PSDIR(1'b0),
+        .PSPULSE(1'b0),
+        .ENCLKA(1'b1),
+        .ENCLKB(1'b1),
+        .ENCLKC(1'b1),
+        .ENCLKD(1'b1)
+    );
+
+    defparam pllo_inst.FCLKIN = "50";
+    defparam pllo_inst.DYN_IDIV_SEL = "FALSE";
+    defparam pllo_inst.IDIV_SEL = 0;
+    defparam pllo_inst.DYN_FBDIV_SEL = "FALSE";
+    defparam pllo_inst.FBDIV_SEL = 15; // 50 MHz * 16 = 800 MHz VCO target
+    defparam pllo_inst.DYN_ODIVA_SEL = "TRUE";
+    defparam pllo_inst.ODIVA_SEL = 2;
+    defparam pllo_inst.DYN_ODIVB_SEL = "TRUE";
+    defparam pllo_inst.ODIVB_SEL = 4;
+    defparam pllo_inst.DYN_ODIVC_SEL = "TRUE";
+    defparam pllo_inst.ODIVC_SEL = 10;
+    defparam pllo_inst.DYN_ODIVD_SEL = "TRUE";
+    defparam pllo_inst.ODIVD_SEL = 20;
+    defparam pllo_inst.CLKOUTA_EN = "TRUE";
+    defparam pllo_inst.CLKOUTB_EN = "TRUE";
+    defparam pllo_inst.CLKOUTC_EN = "TRUE";
+    defparam pllo_inst.CLKOUTD_EN = "TRUE";
+    defparam pllo_inst.DYN_DTA_SEL = "FALSE";
+    defparam pllo_inst.DYN_DTB_SEL = "FALSE";
+    defparam pllo_inst.CLKOUTA_DT_DIR = 1'b1;
+    defparam pllo_inst.CLKOUTB_DT_DIR = 1'b1;
+    defparam pllo_inst.CLKOUTA_DT_STEP = 0;
+    defparam pllo_inst.CLKOUTB_DT_STEP = 0;
+    defparam pllo_inst.CLKA_IN_SEL = 2'b00;
+    defparam pllo_inst.CLKA_OUT_SEL = 1'b0;
+    defparam pllo_inst.CLKB_IN_SEL = 2'b00;
+    defparam pllo_inst.CLKB_OUT_SEL = 1'b0;
+    defparam pllo_inst.CLKC_IN_SEL = 2'b00;
+    defparam pllo_inst.CLKC_OUT_SEL = 1'b0;
+    defparam pllo_inst.CLKD_IN_SEL = 2'b00;
+    defparam pllo_inst.CLKD_OUT_SEL = 1'b0;
+    defparam pllo_inst.CLKFB_SEL = "INTERNAL";
+    defparam pllo_inst.DYN_DPA_EN = "FALSE";
+    defparam pllo_inst.DYN_PSB_SEL = "FALSE";
+    defparam pllo_inst.DYN_PSC_SEL = "FALSE";
+    defparam pllo_inst.DYN_PSD_SEL = "FALSE";
+    defparam pllo_inst.PSB_COARSE = 1;
+    defparam pllo_inst.PSB_FINE = 0;
+    defparam pllo_inst.PSC_COARSE = 1;
+    defparam pllo_inst.PSC_FINE = 0;
+    defparam pllo_inst.PSD_COARSE = 1;
+    defparam pllo_inst.PSD_FINE = 0;
+`endif
+endmodule
+
+module hb_pllo_dcs_group_stub #(
+    parameter [1:0] GROUP_ID = 2'd0
+) (
+    input  wire       fclk_h,
+    input  wire       fclk_m,
+    input  wire       sel_h,
+    input  wire       disable_clk,
+    input  wire       reset,
+    input  wire [3:0] la_din_p,
+    output wire       group_fclk,
+    output wire       group_pclk,
+    output reg  [7:0] digest
+);
+    wire fclk_muxed;
+    wire [31:0] ides_bytes;
+
+    hb_dcs2_glitchless dcs_sel (
+        .clk_h(fclk_h),
+        .clk_m(fclk_m),
+        .sel_h(sel_h),
+        .clkout(fclk_muxed)
+    );
+
+    hb_dhcen_gate dhcen_fclk (
+        .clkin(fclk_muxed),
+        .clk_disable(disable_clk),
+        .clkout(group_fclk)
+    );
+
+    gowin_clkdiv4_local pclk_div4 (
+        .hclkin(group_fclk),
+        .reset(reset | disable_clk),
+        .clkout(group_pclk)
+    );
+
+`ifdef SIM
+    reg [31:0] sim_lfsr;
+    initial begin
+        sim_lfsr = {8'hca, 6'd0, GROUP_ID, 16'h1021};
+        digest = {6'd0, GROUP_ID};
+    end
+
+    always @(posedge group_pclk or posedge reset) begin
+        if (reset) begin
+            sim_lfsr <= {8'hca, 6'd0, GROUP_ID, 16'h1021};
+        end else if (!disable_clk) begin
+            sim_lfsr <= {sim_lfsr[30:0],
+                         sim_lfsr[31] ^ sim_lfsr[22] ^
+                         sim_lfsr[2] ^ sim_lfsr[0]};
+        end
+    end
+    assign ides_bytes = sim_lfsr ^ {4{6'd0, GROUP_ID}};
+`else
+    genvar lane;
+    generate
+        for (lane = 0; lane < 4; lane = lane + 1) begin : gen_ides_lane
+            Gowin_DDR ides8_1bit (
+                .din(la_din_p[lane +: 1]),
+                .fclk(group_fclk),
+                .pclk(group_pclk),
+                .reset(reset | disable_clk),
+                .calib(1'b0),
+                .q(ides_bytes[lane*8 +: 8])
+            );
+        end
+    endgenerate
+`endif
+
+    always @(posedge group_pclk or posedge reset) begin
+        if (reset) begin
+            digest <= {6'd0, GROUP_ID};
+        end else if (!disable_clk) begin
+            digest <= digest ^ ides_bytes[7:0] ^ ides_bytes[15:8] ^
+                      ides_bytes[23:16] ^ ides_bytes[31:24] ^
+                      {4'h5, GROUP_ID, sel_h, disable_clk};
+        end
+    end
+endmodule
+
+module hb_pllo_4group_dcs_clock_probe_top #(
+    parameter [19:0] CFG_SWITCH_COUNT = 20'h3ffff,
+    parameter [19:0] CFG_RELEASE_COUNT = 20'h4003f
+) (
+    input  wire        osc_50m,
+    input  wire        reset_n,
+    input  wire [15:0] la_din_p,
+    output wire [7:0]  status
+);
+    localparam [6:0] ODSEL_DIV2  = 7'd126;
+    localparam [6:0] ODSEL_DIV4  = 7'd124;
+    localparam [6:0] ODSEL_DIV10 = 7'd118;
+    localparam [6:0] ODSEL_DIV20 = 7'd108;
+
+    wire reset = ~reset_n;
+
+    wire h0;
+    wire h1;
+    wire h2;
+    wire h3;
+    wire m0;
+    wire m1;
+    wire m2;
+    wire m3;
+    wire lock_h;
+    wire lock_m;
+
+    reg [19:0] cfg_counter;
+    reg [1:0]  cfg_phase;
+    reg [3:0]  sel_h_q;
+    reg [3:0]  disable_q;
+    reg [6:0]  odsela_q;
+    reg [6:0]  odselb_q;
+    reg [6:0]  odselc_q;
+    reg [6:0]  odseld_q;
+
+    hb_pllo_family_h_1000 pllo_h (
+        .clkin(osc_50m),
+        .reset(reset),
+        .clkout0(h0),
+        .clkout1(h1),
+        .clkout2(h2),
+        .clkout3(h3),
+        .lock(lock_h)
+    );
+
+    hb_pllo_family_m_800 pllo_m (
+        .clkin(osc_50m),
+        .reset(reset),
+        .odsela(odsela_q),
+        .odselb(odselb_q),
+        .odselc(odselc_q),
+        .odseld(odseld_q),
+        .clkout0(m0),
+        .clkout1(m1),
+        .clkout2(m2),
+        .clkout3(m3),
+        .lock(lock_m)
+    );
+
+    wire clocks_ready = lock_h & lock_m;
+    wire group_reset = reset | ~clocks_ready | (|disable_q);
+
+    always @(posedge osc_50m or posedge reset) begin
+        if (reset) begin
+            cfg_counter <= 20'd0;
+            cfg_phase <= 2'd0;
+            sel_h_q <= 4'b0000;
+            disable_q <= 4'hf;
+            odsela_q <= ODSEL_DIV2;
+            odselb_q <= ODSEL_DIV4;
+            odselc_q <= ODSEL_DIV10;
+            odseld_q <= ODSEL_DIV20;
+        end else begin
+            cfg_counter <= cfg_counter + 20'd1;
+            if (cfg_counter == CFG_SWITCH_COUNT) begin
+                cfg_phase <= cfg_phase + 2'd1;
+                disable_q <= 4'hf;
+                case (cfg_phase)
+                    2'd0: begin
+                        sel_h_q <= 4'b0011; // groups 0/1 use H, 2/3 use M
+                        odsela_q <= ODSEL_DIV2;
+                        odselb_q <= ODSEL_DIV4;
+                        odselc_q <= ODSEL_DIV10;
+                        odseld_q <= ODSEL_DIV20;
+                    end
+                    2'd1: begin
+                        sel_h_q <= 4'b0101;
+                        odsela_q <= ODSEL_DIV4;
+                        odselb_q <= ODSEL_DIV2;
+                        odselc_q <= ODSEL_DIV20;
+                        odseld_q <= ODSEL_DIV10;
+                    end
+                    2'd2: begin
+                        sel_h_q <= 4'b1000;
+                        odsela_q <= ODSEL_DIV10;
+                        odselb_q <= ODSEL_DIV20;
+                        odselc_q <= ODSEL_DIV2;
+                        odseld_q <= ODSEL_DIV4;
+                    end
+                    default: begin
+                        sel_h_q <= 4'b0000;
+                        odsela_q <= ODSEL_DIV2;
+                        odselb_q <= ODSEL_DIV2;
+                        odselc_q <= ODSEL_DIV4;
+                        odseld_q <= ODSEL_DIV20;
+                    end
+                endcase
+            end else if (cfg_counter == CFG_RELEASE_COUNT) begin
+                disable_q <= 4'h0;
+            end
+        end
+    end
+
+    wire fclk0;
+    wire fclk1;
+    wire fclk2;
+    wire fclk3;
+    wire pclk0;
+    wire pclk1;
+    wire pclk2;
+    wire pclk3;
+    wire [7:0] digest0;
+    wire [7:0] digest1;
+    wire [7:0] digest2;
+    wire [7:0] digest3;
+
+    hb_pllo_dcs_group_stub #(.GROUP_ID(2'd0)) group0 (
+        .fclk_h(h0),
+        .fclk_m(m0),
+        .sel_h(sel_h_q[0]),
+        .disable_clk(disable_q[0]),
+        .reset(group_reset),
+        .la_din_p(la_din_p[3:0]),
+        .group_fclk(fclk0),
+        .group_pclk(pclk0),
+        .digest(digest0)
+    );
+
+    hb_pllo_dcs_group_stub #(.GROUP_ID(2'd1)) group1 (
+        .fclk_h(h1),
+        .fclk_m(m1),
+        .sel_h(sel_h_q[1]),
+        .disable_clk(disable_q[1]),
+        .reset(group_reset),
+        .la_din_p(la_din_p[7:4]),
+        .group_fclk(fclk1),
+        .group_pclk(pclk1),
+        .digest(digest1)
+    );
+
+    hb_pllo_dcs_group_stub #(.GROUP_ID(2'd2)) group2 (
+        .fclk_h(h2),
+        .fclk_m(m2),
+        .sel_h(sel_h_q[2]),
+        .disable_clk(disable_q[2]),
+        .reset(group_reset),
+        .la_din_p(la_din_p[11:8]),
+        .group_fclk(fclk2),
+        .group_pclk(pclk2),
+        .digest(digest2)
+    );
+
+    hb_pllo_dcs_group_stub #(.GROUP_ID(2'd3)) group3 (
+        .fclk_h(h3),
+        .fclk_m(m3),
+        .sel_h(sel_h_q[3]),
+        .disable_clk(disable_q[3]),
+        .reset(group_reset),
+        .la_din_p(la_din_p[15:12]),
+        .group_fclk(fclk3),
+        .group_pclk(pclk3),
+        .digest(digest3)
+    );
+
+    assign status[0] = lock_h;
+    assign status[1] = lock_m;
+    assign status[2] = clocks_ready;
+    assign status[3] = ^sel_h_q;
+    assign status[4] = ^disable_q;
+    assign status[5] = ^(digest0 ^ digest1);
+    assign status[6] = ^(digest2 ^ digest3);
+    assign status[7] = ^{digest0, digest1, digest2, digest3, cfg_phase};
+endmodule
+
+module hb_rpll_50m_to_400m (
+    input  wire clkin,
+    output wire clkout,
+    output wire lock
+);
+`ifdef SIM
+    reg clkout_r = 1'b0;
+    reg lock_r = 1'b0;
+    assign clkout = clkout_r;
+    assign lock = lock_r;
+
+    always #1.25 clkout_r = ~clkout_r; // 400 MHz FCLK
+
+    initial begin
+        repeat (20) @(posedge clkin);
+        lock_r = 1'b1;
+    end
+`else
+    wire clkoutp_o;
+    wire clkoutd_o;
+    wire clkoutd3_o;
+    wire gw_gnd = 1'b0;
+    wire gw_vcc = 1'b1;
+
+    rPLL rpll_inst (
+        .CLKOUT(clkout),
+        .LOCK(lock),
+        .CLKOUTP(clkoutp_o),
+        .CLKOUTD(clkoutd_o),
+        .CLKOUTD3(clkoutd3_o),
+        .RESET(gw_gnd),
+        .RESET_P(gw_gnd),
+        .CLKIN(clkin),
+        .CLKFB(gw_gnd),
+        .FBDSEL({6{gw_gnd}}),
+        .IDSEL({6{gw_gnd}}),
+        .ODSEL({6{gw_gnd}}),
+        .PSDA({4{gw_gnd}}),
+        .DUTYDA({4{gw_gnd}}),
+        .FDLY({4{gw_vcc}})
+    );
+
+    defparam rpll_inst.FCLKIN = "50";
+    defparam rpll_inst.DYN_IDIV_SEL = "false";
+    defparam rpll_inst.IDIV_SEL = 0;
+    defparam rpll_inst.DYN_FBDIV_SEL = "false";
+    defparam rpll_inst.FBDIV_SEL = 7;
+    defparam rpll_inst.DYN_ODIV_SEL = "false";
+    defparam rpll_inst.ODIV_SEL = 2;
+    defparam rpll_inst.PSDA_SEL = "0000";
+    defparam rpll_inst.DYN_DA_EN = "false";
+    defparam rpll_inst.DUTYDA_SEL = "1000";
+    defparam rpll_inst.CLKOUT_FT_DIR = 1'b1;
+    defparam rpll_inst.CLKOUTP_FT_DIR = 1'b1;
+    defparam rpll_inst.CLKOUT_DLY_STEP = 0;
+    defparam rpll_inst.CLKOUTP_DLY_STEP = 0;
+    defparam rpll_inst.CLKFB_SEL = "internal";
+    defparam rpll_inst.CLKOUT_BYPASS = "false";
+    defparam rpll_inst.CLKOUTP_BYPASS = "false";
+    defparam rpll_inst.CLKOUTD_BYPASS = "false";
+    defparam rpll_inst.DYN_SDIV_SEL = 8;
+    defparam rpll_inst.CLKOUTD_SRC = "CLKOUT";
+    defparam rpll_inst.CLKOUTD3_SRC = "CLKOUT";
+    defparam rpll_inst.DEVICE = "GW1N-4B";
+`endif
+endmodule
+
+module hb_rpll2_4group_dcs_clock_probe_top #(
+    parameter [19:0] CFG_SWITCH_COUNT = 20'h3ffff,
+    parameter [19:0] CFG_RELEASE_COUNT = 20'h4003f
+) (
+    input  wire        osc_50m,
+    input  wire        reset_n,
+    input  wire [15:0] la_din_p,
+    output wire [7:0]  status
+);
+    wire reset = ~reset_n;
+
+    wire fclk_h_500;
+    wire fclk_m_400;
+    wire pll_h_clkoutd_unused;
+    wire lock_h;
+    wire lock_m;
+
+    reg [19:0] cfg_counter;
+    reg [1:0]  cfg_phase;
+    reg [3:0]  sel_h_q;
+    reg [3:0]  disable_q;
+
+    gowin_rpll_50m_to_500m rpll_h (
+        .clkin(osc_50m),
+        .clkout(fclk_h_500),
+        .clkoutd(pll_h_clkoutd_unused),
+        .lock(lock_h)
+    );
+
+    hb_rpll_50m_to_400m rpll_m (
+        .clkin(osc_50m),
+        .clkout(fclk_m_400),
+        .lock(lock_m)
+    );
+
+    wire clocks_ready = lock_h & lock_m;
+    wire group_reset = reset | ~clocks_ready | (|disable_q);
+
+    always @(posedge osc_50m or posedge reset) begin
+        if (reset) begin
+            cfg_counter <= 20'd0;
+            cfg_phase <= 2'd0;
+            sel_h_q <= 4'b0000;
+            disable_q <= 4'hf;
+        end else begin
+            cfg_counter <= cfg_counter + 20'd1;
+            if (cfg_counter == CFG_SWITCH_COUNT) begin
+                cfg_phase <= cfg_phase + 2'd1;
+                disable_q <= 4'hf;
+                case (cfg_phase)
+                    2'd0: sel_h_q <= 4'b0011;
+                    2'd1: sel_h_q <= 4'b0101;
+                    2'd2: sel_h_q <= 4'b1000;
+                    default: sel_h_q <= 4'b0000;
+                endcase
+            end else if (cfg_counter == CFG_RELEASE_COUNT) begin
+                disable_q <= 4'h0;
+            end
+        end
+    end
+
+    wire fclk0;
+    wire fclk1;
+    wire fclk2;
+    wire fclk3;
+    wire pclk0;
+    wire pclk1;
+    wire pclk2;
+    wire pclk3;
+    wire [7:0] digest0;
+    wire [7:0] digest1;
+    wire [7:0] digest2;
+    wire [7:0] digest3;
+
+    hb_pllo_dcs_group_stub #(.GROUP_ID(2'd0)) group0 (
+        .fclk_h(fclk_h_500),
+        .fclk_m(fclk_m_400),
+        .sel_h(sel_h_q[0]),
+        .disable_clk(disable_q[0]),
+        .reset(group_reset),
+        .la_din_p(la_din_p[3:0]),
+        .group_fclk(fclk0),
+        .group_pclk(pclk0),
+        .digest(digest0)
+    );
+
+    hb_pllo_dcs_group_stub #(.GROUP_ID(2'd1)) group1 (
+        .fclk_h(fclk_h_500),
+        .fclk_m(fclk_m_400),
+        .sel_h(sel_h_q[1]),
+        .disable_clk(disable_q[1]),
+        .reset(group_reset),
+        .la_din_p(la_din_p[7:4]),
+        .group_fclk(fclk1),
+        .group_pclk(pclk1),
+        .digest(digest1)
+    );
+
+    hb_pllo_dcs_group_stub #(.GROUP_ID(2'd2)) group2 (
+        .fclk_h(fclk_h_500),
+        .fclk_m(fclk_m_400),
+        .sel_h(sel_h_q[2]),
+        .disable_clk(disable_q[2]),
+        .reset(group_reset),
+        .la_din_p(la_din_p[11:8]),
+        .group_fclk(fclk2),
+        .group_pclk(pclk2),
+        .digest(digest2)
+    );
+
+    hb_pllo_dcs_group_stub #(.GROUP_ID(2'd3)) group3 (
+        .fclk_h(fclk_h_500),
+        .fclk_m(fclk_m_400),
+        .sel_h(sel_h_q[3]),
+        .disable_clk(disable_q[3]),
+        .reset(group_reset),
+        .la_din_p(la_din_p[15:12]),
+        .group_fclk(fclk3),
+        .group_pclk(pclk3),
+        .digest(digest3)
+    );
+
+    assign status[0] = lock_h;
+    assign status[1] = lock_m;
+    assign status[2] = clocks_ready;
+    assign status[3] = ^sel_h_q;
+    assign status[4] = ^disable_q;
+    assign status[5] = ^(digest0 ^ digest1);
+    assign status[6] = ^(digest2 ^ digest3);
+    assign status[7] = ^{digest0, digest1, digest2, digest3, cfg_phase};
+endmodule
+
+module hb_rpll2_1group_dcs_clock_probe_top #(
+    parameter [19:0] CFG_SWITCH_COUNT = 20'h3ffff,
+    parameter [19:0] CFG_RELEASE_COUNT = 20'h4003f
+) (
+    input  wire       osc_50m,
+    input  wire       reset_n,
+    input  wire [3:0] la_din_p,
+    output wire [7:0] status
+);
+    wire reset = ~reset_n;
+
+    wire fclk_h_500;
+    wire fclk_m_400;
+    wire pll_h_clkoutd_unused;
+    wire lock_h;
+    wire lock_m;
+
+    reg [19:0] cfg_counter;
+    reg        sel_h_q;
+    reg        disable_q;
+
+    gowin_rpll_50m_to_500m rpll_h (
+        .clkin(osc_50m),
+        .clkout(fclk_h_500),
+        .clkoutd(pll_h_clkoutd_unused),
+        .lock(lock_h)
+    );
+
+    hb_rpll_50m_to_400m rpll_m (
+        .clkin(osc_50m),
+        .clkout(fclk_m_400),
+        .lock(lock_m)
+    );
+
+    wire clocks_ready = lock_h & lock_m;
+    wire group_reset = reset | ~clocks_ready | disable_q;
+
+    always @(posedge osc_50m or posedge reset) begin
+        if (reset) begin
+            cfg_counter <= 20'd0;
+            sel_h_q <= 1'b0;
+            disable_q <= 1'b1;
+        end else begin
+            cfg_counter <= cfg_counter + 20'd1;
+            if (cfg_counter == CFG_SWITCH_COUNT) begin
+                disable_q <= 1'b1;
+                sel_h_q <= ~sel_h_q;
+            end else if (cfg_counter == CFG_RELEASE_COUNT) begin
+                disable_q <= 1'b0;
+            end
+        end
+    end
+
+    wire fclk0;
+    wire pclk0;
+    wire [7:0] digest0;
+
+    hb_pllo_dcs_group_stub #(.GROUP_ID(2'd0)) group0 (
+        .fclk_h(fclk_h_500),
+        .fclk_m(fclk_m_400),
+        .sel_h(sel_h_q),
+        .disable_clk(disable_q),
+        .reset(group_reset),
+        .la_din_p(la_din_p),
+        .group_fclk(fclk0),
+        .group_pclk(pclk0),
+        .digest(digest0)
+    );
+
+    assign status[0] = lock_h;
+    assign status[1] = lock_m;
+    assign status[2] = clocks_ready;
+    assign status[3] = sel_h_q;
+    assign status[4] = disable_q;
+    assign status[5] = ^digest0[3:0];
+    assign status[6] = ^digest0[7:4];
+    assign status[7] = ^{digest0, sel_h_q, disable_q};
+endmodule
+
+module hb_rpll_50m_to_320m (
+    input  wire clkin,
+    output wire clkout,
+    output wire lock
+);
+`ifdef SIM
+    reg clkout_r = 1'b0;
+    reg lock_r = 1'b0;
+    assign clkout = clkout_r;
+    assign lock = lock_r;
+
+    always #1.5625 clkout_r = ~clkout_r; // 320 MHz FCLK
+
+    initial begin
+        repeat (20) @(posedge clkin);
+        lock_r = 1'b1;
+    end
+`else
+    wire clkoutp_o;
+    wire clkoutd_o;
+    wire clkoutd3_o;
+    wire gw_gnd = 1'b0;
+    wire gw_vcc = 1'b1;
+
+    rPLL rpll_inst (
+        .CLKOUT(clkout),
+        .LOCK(lock),
+        .CLKOUTP(clkoutp_o),
+        .CLKOUTD(clkoutd_o),
+        .CLKOUTD3(clkoutd3_o),
+        .RESET(gw_gnd),
+        .RESET_P(gw_gnd),
+        .CLKIN(clkin),
+        .CLKFB(gw_gnd),
+        .FBDSEL({6{gw_gnd}}),
+        .IDSEL({6{gw_gnd}}),
+        .ODSEL({6{gw_gnd}}),
+        .PSDA({4{gw_gnd}}),
+        .DUTYDA({4{gw_gnd}}),
+        .FDLY({4{gw_vcc}})
+    );
+
+    // 50 MHz / 5 * 32 = 320 MHz CLKOUT, with ODIV=2 keeping VCO at 640 MHz.
+    defparam rpll_inst.FCLKIN = "50";
+    defparam rpll_inst.DYN_IDIV_SEL = "false";
+    defparam rpll_inst.IDIV_SEL = 4;
+    defparam rpll_inst.DYN_FBDIV_SEL = "false";
+    defparam rpll_inst.FBDIV_SEL = 31;
+    defparam rpll_inst.DYN_ODIV_SEL = "false";
+    defparam rpll_inst.ODIV_SEL = 2;
+    defparam rpll_inst.PSDA_SEL = "0000";
+    defparam rpll_inst.DYN_DA_EN = "false";
+    defparam rpll_inst.DUTYDA_SEL = "1000";
+    defparam rpll_inst.CLKOUT_FT_DIR = 1'b1;
+    defparam rpll_inst.CLKOUTP_FT_DIR = 1'b1;
+    defparam rpll_inst.CLKOUT_DLY_STEP = 0;
+    defparam rpll_inst.CLKOUTP_DLY_STEP = 0;
+    defparam rpll_inst.CLKFB_SEL = "internal";
+    defparam rpll_inst.CLKOUT_BYPASS = "false";
+    defparam rpll_inst.CLKOUTP_BYPASS = "false";
+    defparam rpll_inst.CLKOUTD_BYPASS = "false";
+    defparam rpll_inst.DYN_SDIV_SEL = 8;
+    defparam rpll_inst.CLKOUTD_SRC = "CLKOUT";
+    defparam rpll_inst.CLKOUTD3_SRC = "CLKOUT";
+    defparam rpll_inst.DEVICE = "GW1N-4B";
+`endif
+endmodule
+
+module hb_tlvds_ides8_1bit (
+    input  wire din_p,
+    input  wire ref_n,
+    input  wire fclk,
+    input  wire pclk,
+    input  wire reset,
+    output wire [7:0] q
+);
+`ifdef SIM
+    reg [7:0] q_r = 8'h00;
+    assign q = q_r;
+
+    always @(posedge pclk or posedge reset) begin
+        if (reset) begin
+            q_r <= 8'h00;
+        end else begin
+            q_r <= {q_r[6:0], din_p & ~ref_n};
+        end
+    end
+`else
+    wire tlvds_d;
+
+    TLVDS_IBUF tlvds_in (
+        .O(tlvds_d),
+        .I(din_p),
+        .IB(ref_n)
+    );
+
+    IDES8 ides8_inst (
+        .Q0(q[0]),
+        .Q1(q[1]),
+        .Q2(q[2]),
+        .Q3(q[3]),
+        .Q4(q[4]),
+        .Q5(q[5]),
+        .Q6(q[6]),
+        .Q7(q[7]),
+        .D(tlvds_d),
+        .CALIB(1'b0),
+        .PCLK(pclk),
+        .FCLK(fclk),
+        .RESET(reset)
+    );
+`endif
+endmodule
+
+module hb_dcs_ides_digest_cluster #(
+    parameter integer LANES = 4,
+    parameter [1:0] GROUP_ID = 2'd0
+) (
+    input  wire             fclk_h,
+    input  wire             fclk_l,
+    input  wire             sel_h,
+    input  wire             disable_clk,
+    input  wire             reset,
+    input  wire [LANES-1:0] la_din_p,
+    input  wire [LANES-1:0] la_ref_n,
+    output wire             cluster_fclk,
+    output wire             cluster_pclk,
+    output reg  [7:0]       digest
+);
+    wire fclk_muxed;
+    wire [LANES*8-1:0] ides_bytes;
+
+    hb_dcs2_glitchless dcs_sel (
+        .clk_h(fclk_h),
+        .clk_m(fclk_l),
+        .sel_h(sel_h),
+        .clkout(fclk_muxed)
+    );
+
+    hb_dhcen_gate dhcen_fclk (
+        .clkin(fclk_muxed),
+        .clk_disable(disable_clk),
+        .clkout(cluster_fclk)
+    );
+
+    gowin_clkdiv4_local pclk_div4 (
+        .hclkin(cluster_fclk),
+        .reset(reset | disable_clk),
+        .clkout(cluster_pclk)
+    );
+
+`ifdef SIM
+    reg [LANES*8-1:0] sim_lfsr;
+    integer sim_i;
+
+    initial begin
+        sim_lfsr = {LANES{8'h5a}} ^ {{(LANES*8-8){1'b0}}, 4'hc, GROUP_ID, 2'b01};
+        digest = {6'd0, GROUP_ID};
+    end
+
+    always @(posedge cluster_pclk or posedge reset) begin
+        if (reset) begin
+            sim_lfsr <= {LANES{8'ha5}} ^ {{(LANES*8-8){1'b0}}, 4'h3, GROUP_ID, 2'b10};
+        end else if (!disable_clk) begin
+            for (sim_i = 0; sim_i < LANES; sim_i = sim_i + 1) begin
+                sim_lfsr[sim_i*8 +: 8] <= sim_lfsr[sim_i*8 +: 8] +
+                                           {4'd0, GROUP_ID, sel_h, disable_clk};
+            end
+        end
+    end
+
+    assign ides_bytes = sim_lfsr;
+`else
+    genvar lane;
+    generate
+        for (lane = 0; lane < LANES; lane = lane + 1) begin : gen_ides_lane
+            hb_tlvds_ides8_1bit ides8_1bit (
+                .din_p(la_din_p[lane]),
+                .ref_n(la_ref_n[lane]),
+                .fclk(cluster_fclk),
+                .pclk(cluster_pclk),
+                .reset(reset | disable_clk),
+                .q(ides_bytes[lane*8 +: 8])
+            );
+        end
+    endgenerate
+`endif
+
+    function [7:0] fold_ides_bytes;
+        input [LANES*8-1:0] data;
+        integer idx;
+        begin
+            fold_ides_bytes = 8'h00;
+            for (idx = 0; idx < LANES; idx = idx + 1) begin
+                fold_ides_bytes = fold_ides_bytes ^ data[idx*8 +: 8];
+            end
+        end
+    endfunction
+
+    always @(posedge cluster_pclk or posedge reset) begin
+        if (reset) begin
+            digest <= {6'd0, GROUP_ID};
+        end else if (!disable_clk) begin
+            digest <= digest ^ fold_ides_bytes(ides_bytes) ^
+                      {3'h5, GROUP_ID, sel_h, disable_clk, 1'b1};
+        end
+    end
+endmodule
+
+module hb_dcs_ides_margin_cluster #(
+    parameter integer LANES = 4,
+    parameter [1:0] GROUP_ID = 2'd0,
+    parameter SEL_HIGH = 1'b1
+) (
+    input  wire             fclk_h,
+    input  wire             fclk_l,
+    input  wire             disable_clk,
+    input  wire             reset,
+    input  wire [LANES-1:0] la_din_p,
+    input  wire [LANES-1:0] la_ref_n,
+    output wire             cluster_fclk,
+    output wire             cluster_pclk,
+    output reg  [7:0]       digest
+);
+    localparam integer PARTS = (LANES + 3) / 4;
+
+    wire fclk_muxed;
+    wire [LANES*8-1:0] ides_bytes;
+    wire [PARTS*8-1:0] part_xor;
+
+    reg [PARTS*8-1:0] part_xor_q;
+    reg [7:0]         fold_q;
+
+    hb_dcs2_glitchless dcs_sel (
+        .clk_h(fclk_h),
+        .clk_m(fclk_l),
+        .sel_h(SEL_HIGH),
+        .clkout(fclk_muxed)
+    );
+
+    hb_dhcen_gate dhcen_fclk (
+        .clkin(fclk_muxed),
+        .clk_disable(disable_clk),
+        .clkout(cluster_fclk)
+    );
+
+    gowin_clkdiv4_local pclk_div4 (
+        .hclkin(cluster_fclk),
+        .reset(reset | disable_clk),
+        .clkout(cluster_pclk)
+    );
+
+`ifdef SIM
+    reg [LANES*8-1:0] sim_lfsr;
+    integer sim_i;
+
+    initial begin
+        sim_lfsr = {LANES{8'h3c}} ^ {{(LANES*8-8){1'b0}}, 4'h9, GROUP_ID, 2'b11};
+        digest = {6'd0, GROUP_ID};
+        part_xor_q = {PARTS{8'h00}};
+        fold_q = 8'h00;
+    end
+
+    always @(posedge cluster_pclk or posedge reset) begin
+        if (reset) begin
+            sim_lfsr <= {LANES{8'hc3}} ^ {{(LANES*8-8){1'b0}}, 4'h6, GROUP_ID, 2'b01};
+        end else if (!disable_clk) begin
+            for (sim_i = 0; sim_i < LANES; sim_i = sim_i + 1) begin
+                sim_lfsr[sim_i*8 +: 8] <= sim_lfsr[sim_i*8 +: 8] +
+                                           {4'd0, GROUP_ID, SEL_HIGH, disable_clk};
+            end
+        end
+    end
+
+    assign ides_bytes = sim_lfsr;
+`else
+    genvar lane;
+    generate
+        for (lane = 0; lane < LANES; lane = lane + 1) begin : gen_ides_lane
+            hb_tlvds_ides8_1bit ides8_1bit (
+                .din_p(la_din_p[lane]),
+                .ref_n(la_ref_n[lane]),
+                .fclk(cluster_fclk),
+                .pclk(cluster_pclk),
+                .reset(reset | disable_clk),
+                .q(ides_bytes[lane*8 +: 8])
+            );
+        end
+    endgenerate
+`endif
+
+    function [7:0] fold_part;
+        input [LANES*8-1:0] data;
+        input integer start_lane;
+        integer idx;
+        begin
+            fold_part = 8'h00;
+            for (idx = 0; idx < 4; idx = idx + 1) begin
+                if ((start_lane + idx) < LANES) begin
+                    fold_part = fold_part ^ data[(start_lane + idx)*8 +: 8];
+                end
+            end
+        end
+    endfunction
+
+    function [7:0] fold_parts;
+        input [PARTS*8-1:0] data;
+        integer idx;
+        begin
+            fold_parts = 8'h00;
+            for (idx = 0; idx < PARTS; idx = idx + 1) begin
+                fold_parts = fold_parts ^ data[idx*8 +: 8];
+            end
+        end
+    endfunction
+
+    genvar part;
+    generate
+        for (part = 0; part < PARTS; part = part + 1) begin : gen_part_fold
+            assign part_xor[part*8 +: 8] = fold_part(ides_bytes, part * 4);
+        end
+    endgenerate
+
+    always @(posedge cluster_pclk or posedge reset) begin
+        if (reset) begin
+            part_xor_q <= {PARTS{8'h00}};
+            fold_q <= 8'h00;
+            digest <= {6'd0, GROUP_ID};
+        end else if (!disable_clk) begin
+            part_xor_q <= part_xor;
+            fold_q <= fold_parts(part_xor_q);
+            digest <= digest ^ fold_q ^ {3'h6, GROUP_ID, SEL_HIGH, disable_clk, 1'b1};
+        end
+    end
+endmodule
+
+module hb_rpll2_2dcs_split_margin_probe_top (
+    input  wire        osc_50m,
+    input  wire        reset_n,
+    input  wire [15:0] la_din_p,
+    input  wire [15:0] la_ref_n,
+    output wire [7:0]  status
+);
+    wire reset = ~reset_n;
+
+    wire fclk_h_500;
+    wire fclk_l_320;
+    wire pll_h_clkoutd_unused;
+    wire lock_h;
+    wire lock_l;
+
+    gowin_rpll_50m_to_500m rpll_h (
+        .clkin(osc_50m),
+        .clkout(fclk_h_500),
+        .clkoutd(pll_h_clkoutd_unused),
+        .lock(lock_h)
+    );
+
+    hb_rpll_50m_to_320m rpll_l (
+        .clkin(osc_50m),
+        .clkout(fclk_l_320),
+        .lock(lock_l)
+    );
+
+    wire clocks_ready = lock_h & lock_l;
+    wire split_reset = reset | ~clocks_ready;
+
+    wire fclk_4ch;
+    wire pclk_4ch;
+    wire fclk_12ch;
+    wire pclk_12ch;
+    wire [7:0] digest_4ch;
+    wire [7:0] digest_12ch;
+
+    hb_dcs_ides_margin_cluster #(
+        .LANES(4),
+        .GROUP_ID(2'd0),
+        .SEL_HIGH(1'b1)
+    ) cluster_4ch (
+        .fclk_h(fclk_h_500),
+        .fclk_l(fclk_l_320),
+        .disable_clk(1'b0),
+        .reset(split_reset),
+        .la_din_p(la_din_p[3:0]),
+        .la_ref_n(la_ref_n[3:0]),
+        .cluster_fclk(fclk_4ch),
+        .cluster_pclk(pclk_4ch),
+        .digest(digest_4ch)
+    );
+
+    hb_dcs_ides_margin_cluster #(
+        .LANES(12),
+        .GROUP_ID(2'd1),
+        .SEL_HIGH(1'b1)
+    ) cluster_12ch (
+        .fclk_h(fclk_h_500),
+        .fclk_l(fclk_l_320),
+        .disable_clk(1'b0),
+        .reset(split_reset),
+        .la_din_p(la_din_p[15:4]),
+        .la_ref_n(la_ref_n[15:4]),
+        .cluster_fclk(fclk_12ch),
+        .cluster_pclk(pclk_12ch),
+        .digest(digest_12ch)
+    );
+
+    assign status[0] = lock_h;
+    assign status[1] = lock_l;
+    assign status[2] = clocks_ready;
+    assign status[3] = digest_4ch[0];
+    assign status[4] = digest_12ch[0];
+    assign status[5] = ^digest_4ch;
+    assign status[6] = ^digest_12ch;
+    assign status[7] = ^{digest_4ch, digest_12ch};
+endmodule
+
+module hb_rpll2_2dcs_split_clock_probe_top #(
+    parameter [19:0] CFG_SWITCH_COUNT = 20'h3ffff,
+    parameter [19:0] CFG_RELEASE_COUNT = 20'h4003f
+) (
+    input  wire        osc_50m,
+    input  wire        reset_n,
+    input  wire [15:0] la_din_p,
+    input  wire [15:0] la_ref_n,
+    output wire [7:0]  status
+);
+    wire reset = ~reset_n;
+
+    wire fclk_h_500;
+    wire fclk_l_320;
+    wire pll_h_clkoutd_unused;
+    wire lock_h;
+    wire lock_l;
+
+    reg [19:0] cfg_counter;
+    reg [1:0]  cfg_phase;
+    reg [1:0]  sel_h_q;
+    reg [1:0]  disable_q;
+
+    gowin_rpll_50m_to_500m rpll_h (
+        .clkin(osc_50m),
+        .clkout(fclk_h_500),
+        .clkoutd(pll_h_clkoutd_unused),
+        .lock(lock_h)
+    );
+
+    hb_rpll_50m_to_320m rpll_l (
+        .clkin(osc_50m),
+        .clkout(fclk_l_320),
+        .lock(lock_l)
+    );
+
+    wire clocks_ready = lock_h & lock_l;
+    wire split_reset = reset | ~clocks_ready | (|disable_q);
+
+    always @(posedge osc_50m or posedge reset) begin
+        if (reset) begin
+            cfg_counter <= 20'd0;
+            cfg_phase <= 2'd0;
+            sel_h_q <= 2'b01; // CH0-3 high, CH4-15 low.
+            disable_q <= 2'b11;
+        end else begin
+            cfg_counter <= cfg_counter + 20'd1;
+            if (cfg_counter == CFG_SWITCH_COUNT) begin
+                cfg_phase <= cfg_phase + 2'd1;
+                disable_q <= 2'b11;
+                case (cfg_phase)
+                    2'd0: sel_h_q <= 2'b01; // 4ch R1000, 12ch R640
+                    2'd1: sel_h_q <= 2'b00; // both R640
+                    2'd2: sel_h_q <= 2'b10; // 4ch R640, 12ch R1000
+                    default: sel_h_q <= 2'b11; // both R1000
+                endcase
+            end else if (cfg_counter == CFG_RELEASE_COUNT) begin
+                disable_q <= 2'b00;
+            end
+        end
+    end
+
+    wire fclk_4ch;
+    wire pclk_4ch;
+    wire fclk_12ch;
+    wire pclk_12ch;
+    wire [7:0] digest_4ch;
+    wire [7:0] digest_12ch;
+
+    hb_dcs_ides_digest_cluster #(
+        .LANES(4),
+        .GROUP_ID(2'd0)
+    ) cluster_4ch (
+        .fclk_h(fclk_h_500),
+        .fclk_l(fclk_l_320),
+        .sel_h(sel_h_q[0]),
+        .disable_clk(disable_q[0]),
+        .reset(split_reset),
+        .la_din_p(la_din_p[3:0]),
+        .la_ref_n(la_ref_n[3:0]),
+        .cluster_fclk(fclk_4ch),
+        .cluster_pclk(pclk_4ch),
+        .digest(digest_4ch)
+    );
+
+    hb_dcs_ides_digest_cluster #(
+        .LANES(12),
+        .GROUP_ID(2'd1)
+    ) cluster_12ch (
+        .fclk_h(fclk_h_500),
+        .fclk_l(fclk_l_320),
+        .sel_h(sel_h_q[1]),
+        .disable_clk(disable_q[1]),
+        .reset(split_reset),
+        .la_din_p(la_din_p[15:4]),
+        .la_ref_n(la_ref_n[15:4]),
+        .cluster_fclk(fclk_12ch),
+        .cluster_pclk(pclk_12ch),
+        .digest(digest_12ch)
+    );
+
+    assign status[0] = lock_h;
+    assign status[1] = lock_l;
+    assign status[2] = clocks_ready;
+    assign status[3] = ^sel_h_q;
+    assign status[4] = ^disable_q;
+    assign status[5] = ^digest_4ch;
+    assign status[6] = ^digest_12ch;
+    assign status[7] = ^{digest_4ch, digest_12ch, cfg_phase};
+endmodule

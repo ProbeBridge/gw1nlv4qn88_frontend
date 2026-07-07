@@ -1,0 +1,38 @@
+$ErrorActionPreference = "Stop"
+
+$scriptDir = $PSScriptRoot
+$ipDir = Split-Path -Parent $scriptDir
+$repo = Split-Path -Parent $ipDir
+$iverilog = Get-Command iverilog -ErrorAction SilentlyContinue
+$vvp = Get-Command vvp -ErrorAction SilentlyContinue
+
+if (-not $iverilog) {
+    $fallback = "C:\iverilog\bin\iverilog.exe"
+    if (Test-Path $fallback) { $iverilog = @{ Source = $fallback } } else { throw "iverilog not found" }
+}
+if (-not $vvp) {
+    $fallback = "C:\iverilog\bin\vvp.exe"
+    if (Test-Path $fallback) { $vvp = @{ Source = $fallback } } else { throw "vvp not found" }
+}
+
+$outDir = Join-Path $ipDir "reports\sim"
+$vvpOut = Join-Path $outDir "tb_hb_rpll2_2dcs_split_clock_probe.vvp"
+$log = Join-Path $outDir "tb_hb_rpll2_2dcs_split_clock_probe.log"
+
+New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+
+Push-Location $repo
+try {
+    & $iverilog.Source -g2012 -DSIM `
+        -o $vvpOut `
+        (Join-Path $repo "src\rtl\gowin_rpll_50m_to_500m.v") `
+        (Join-Path $repo "src\rtl\gowin_clkdiv4_local.v") `
+        (Join-Path $ipDir "rtl\hb_pllo_4group_dcs_clock_probe.v") `
+        (Join-Path $ipDir "sim\tb_hb_rpll2_2dcs_split_clock_probe.v")
+    if ($LASTEXITCODE -ne 0) { throw "iverilog failed with exit code $LASTEXITCODE" }
+
+    & $vvp.Source $vvpOut | Tee-Object -FilePath $log
+    if ($LASTEXITCODE -ne 0) { throw "vvp failed with exit code $LASTEXITCODE" }
+} finally {
+    Pop-Location
+}
