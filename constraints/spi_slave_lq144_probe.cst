@@ -2,7 +2,7 @@
 //
 // Board bring-up pin definition:
 //   pin  3: CS
-//   pin  4: CS_OUT      (LA5016 ch0, JTAGSEL_N strap pin; idle high)
+//   pin  4: reserved for JTAGSEL_N, not used as GPIO
 //   pin  6: SCK
 //   pin  7: SCK_OUT     (LA5016 ch1)
 //   pin  8: MOSI
@@ -21,7 +21,6 @@ IO_LOC "spi_mosi" 8;
 IO_LOC "spi_miso" 10;
 IO_LOC "irq" 12;
 
-IO_LOC "cs_out" 4;
 IO_LOC "sck_out" 7;
 IO_LOC "mosi_out" 9;
 IO_LOC "miso_out" 11;
@@ -33,7 +32,6 @@ IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
 IO_PORT "spi_miso" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
 IO_PORT "irq" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
 
-IO_PORT "cs_out" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
 IO_PORT "sck_out" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
 IO_PORT "mosi_out" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
 IO_PORT "miso_out" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;

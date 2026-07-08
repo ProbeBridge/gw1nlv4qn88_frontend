@@ -34,7 +34,7 @@ module spi_slave (
 
     wire [7:0] rx_byte_next = {rx_shift[6:0], spi_mosi};
 
-    assign spi_miso = spi_cs_n ? 1'bz : miso_q;
+    assign spi_miso = spi_cs_n ? 1'b1 : miso_q;
     assign spi_miso_dbg = miso_q;
     assign irq = irq_toggle;
 
@@ -60,7 +60,7 @@ module spi_slave (
         last_opcode = 8'h00;
         scratch_reg = 8'h5a;
         irq_toggle = 1'b0;
-        miso_q = 1'b0;
+        miso_q = 1'b1;
     end
 
     function [7:0] read_reg8;
@@ -120,7 +120,7 @@ module spi_slave (
                     4'd4: begin
                         addr_reg[7:0] <= rx_byte_next;
                         last_addr_lsb <= rx_byte_next;
-                        tx_pending <= (opcode == OP_READ) ? read_reg8({addr_reg[31:8], rx_byte_next}) : 8'h00;
+                        tx_pending <= read_reg8({addr_reg[31:8], rx_byte_next});
                     end
                     4'd5: begin
                         if (opcode == OP_WRITE) begin
@@ -158,7 +158,7 @@ module spi_slave (
     always @(negedge spi_sck or posedge spi_cs_n) begin
         if (spi_cs_n) begin
             tx_shift <= 8'h00;
-            miso_q <= 1'b0;
+            miso_q <= 1'b1;
         end else if ((byte_index == 4'd5) && (bit_count == 3'd0)) begin
             tx_shift <= {tx_pending[6:0], 1'b0};
             miso_q <= tx_pending[7];

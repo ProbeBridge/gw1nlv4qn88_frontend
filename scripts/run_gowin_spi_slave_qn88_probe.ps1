@@ -37,7 +37,7 @@ open_project $($project.Replace('\', '/'))
 set_device -name GW1N-4 GW1N-LV4QN88C6/I5
 set_option -top_module spi_slave_qn88_probe_top
 set_option -output_base_name $outBase
-set_option -use_jtag_as_gpio 1
+set_option -use_jtag_as_gpio 0
 set_option -use_sspi_as_gpio 1
 set_option -use_mspi_as_gpio 1
 set_option -use_done_as_gpio 1

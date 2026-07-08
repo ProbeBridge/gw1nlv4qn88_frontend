@@ -7,7 +7,6 @@ module spi_slave_lq144_probe_top (
     output wire spi_miso,
     output wire irq,
 
-    output wire cs_out,
     output wire sck_out,
     output wire mosi_out,
     output wire miso_out,
@@ -26,7 +25,6 @@ module spi_slave_lq144_probe_top (
     );
 
     assign irq = irq_w;
-    assign cs_out = spi_cs_n;
     assign sck_out = spi_sck;
     assign mosi_out = spi_mosi;
     assign miso_out = spi_miso_dbg;

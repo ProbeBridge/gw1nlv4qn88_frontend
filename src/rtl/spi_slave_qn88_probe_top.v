@@ -6,7 +6,6 @@ module spi_slave_qn88_probe_top (
     input  wire spi_mosi,
     output wire spi_miso,
 
-    output wire cs_out,
     output wire sck_out,
     output wire mosi_out,
     output wire miso_out,
@@ -24,9 +23,6 @@ module spi_slave_qn88_probe_top (
         .irq(irq_w)
     );
 
-    // Pin 4 is JTAGSEL_N on GW1N-LV4 QN88. Keep it high in this probe so
-    // JTAG-multiplexed pins can remain user GPIO while SPI CS is active.
-    assign cs_out = 1'b1;
     assign sck_out = spi_sck;
     assign mosi_out = spi_mosi;
     assign miso_out = spi_miso_dbg;
