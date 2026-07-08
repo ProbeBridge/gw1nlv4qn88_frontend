@@ -1,0 +1,19 @@
+$date Wed Jul 08 12:11:00 2026 $end
+$version libsigrok 0.6.0-git-883c2ac $end
+$comment
+  Acquisition with 5/16 channels at 100 MHz
+$end
+$timescale 10 ns $end
+$scope module libsigrok $end
+$var wire 1 ! CH0 $end
+$var wire 1 " CH1 $end
+$var wire 1 # CH2 $end
+$var wire 1 $ CH3 $end
+$var wire 1 % CH4 $end
+$upscope $end
+$enddefinitions $end
+
+#0  1! 1" 1# 1$ 1%
+#98815  0!
+#103717  1!
+#200965

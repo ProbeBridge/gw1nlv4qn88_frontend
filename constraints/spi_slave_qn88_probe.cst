@@ -1,0 +1,35 @@
+// GW1N-LV4 QN88 SPI slave probe pinout.
+//
+// Board bring-up pin definition from the current hardware debug setup:
+//   pin  3: CS
+//   pin  4: CS_OUT      (LA5016 ch0)
+//   pin  6: SCK
+//   pin  7: SCK_OUT     (LA5016 ch1)
+//   pin  8: MOSI
+//   pin  9: MOSI_OUT    (LA5016 ch2)
+//   pin 10: MISO
+//   pin 11: MISO_OUT    (LA5016 ch3)
+//   pin 12: INT         (not a valid QN88 pad location; omitted in this build)
+//   pin 15: INT_OUT     (LA5016 ch4)
+
+IO_LOC "spi_cs_n" 3;
+IO_LOC "spi_sck" 6;
+IO_LOC "spi_mosi" 8;
+IO_LOC "spi_miso" 10;
+
+IO_LOC "cs_out" 4;
+IO_LOC "sck_out" 7;
+IO_LOC "mosi_out" 9;
+IO_LOC "miso_out" 11;
+IO_LOC "irq_out" 15;
+
+IO_PORT "spi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "spi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_miso" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+
+IO_PORT "cs_out" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "sck_out" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "mosi_out" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "miso_out" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "irq_out" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;

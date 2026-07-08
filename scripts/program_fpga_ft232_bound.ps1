@@ -1,7 +1,7 @@
 param(
     [string] $FsFile = "",
-    [ValidateSet("Sram", "SramVerify", "Flash", "FlashVerify", "ScanOnly")]
-    [string] $Operation = "Sram",
+    [ValidateSet("Sram", "SramVerify", "SramJtag1149", "SramJtag1149Verify", "Flash", "FlashVerify", "ScanOnly")]
+    [string] $Operation = "SramJtag1149",
     [string] $Frequency = "10MHz",
     [string] $Device = "GW1N-4B",
     [int] $CableIndex = 1,
@@ -63,6 +63,8 @@ $resolvedFs = Resolve-Path -LiteralPath $FsFile -ErrorAction Stop
 $runIndex = @{
     Sram = 2
     SramVerify = 4
+    SramJtag1149 = 16
+    SramJtag1149Verify = 17
     Flash = 5
     FlashVerify = 6
 }[$Operation]

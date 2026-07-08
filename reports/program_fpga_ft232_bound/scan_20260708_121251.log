@@ -1,0 +1,6 @@
+ Scanning!
+ Target Cable: Gowin USB Cable(FT2CH)/0/7201/null@10MHz
+
+Error: No Gowin devices found!, Cable at location: 7201 has no valid JTAG target.
+ Cost 0.13 second(s)
+  
