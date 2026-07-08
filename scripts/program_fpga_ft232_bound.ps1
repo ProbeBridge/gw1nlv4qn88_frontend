@@ -55,7 +55,7 @@ if ($Operation -eq "ScanOnly") {
 }
 
 if (-not $FsFile) {
-    $defaultFs = Join-Path $repo "impl\pnr\fpga_spi_slave_qn88_probe.fs"
+    $defaultFs = Join-Path $repo "impl\pnr\fpga_spi_slave_lq144_probe.fs"
     $FsFile = $defaultFs
 }
 $resolvedFs = Resolve-Path -LiteralPath $FsFile -ErrorAction Stop
