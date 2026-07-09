@@ -1,0 +1,31 @@
+{
+  "created_at": "20260709_183430",
+  "driver": "kingst-la2016:conn=1.25",
+  "scan": "sr: asix-omega-rtm-cli: Cannot execute RTM CLI process: Failed to execute helper program (Invalid argument)\nsr: kingst-la2016: Manufacture date fails checksum test.\nThe following devices were found:\ndemo - Demo device with 13 channels: D0 D1 D2 D3 D4 D5 D6 D7 A0 A1 A2 A3 A4\nkingst-la2016:conn=1.25 - Kingst LA5016 with 18 channels: CH0 CH1 CH2 CH3 CH4 CH5 CH6 CH7 CH8 CH9 CH10 CH11 CH12 CH13 CH14 CH15 PWM1 PWM2\n",
+  "row": {
+    "status": 7,
+    "profile_id": 21,
+    "pre_div": 5,
+    "clkout_hz": 5000000,
+    "clkoutd_hz": 2500000,
+    "fclk_hz": 500000,
+    "pclk_hz": 125000,
+    "idiv_sel": 9,
+    "fbdiv_sel": 0,
+    "odiv_sel": 128,
+    "sdiv_sel": 2,
+    "fw_id": 169,
+    "fw_version": 99,
+    "la_capture": "G:\\agent_test_project\\gw1nlv4qn88_frontend\\capture\\spi_pll_clock_la_2clkdiv_low_125K_20260709_183430\\profile_15_pclk_125K.sr",
+    "dsl_capture": "G:\\agent_test_project\\gw1nlv4qn88_frontend\\capture\\spi_pll_clock_la_2clkdiv_low_125K_20260709_183430\\profile_15_pclk_125K.dsl",
+    "la_samplerate_hz": 5000000.0,
+    "la_samples": 500000,
+    "la_measure_bit": 0,
+    "la_rising_edges": 12537,
+    "measured_pclk_hz": 124969.3458249512,
+    "pclk_error_ppm": -245.23340039036702,
+    "pass": true,
+    "sigrok_command": "sigrok-cli -d kingst-la2016:conn=1.25 -C CH0,CH1,CH2,CH3,CH4,CH5,CH6,CH7 -c samplerate=5 MHz -c voltage_threshold=1.4-1.4 --samples 500000 -O srzip -o G:\\agent_test_project\\gw1nlv4qn88_frontend\\capture\\spi_pll_clock_la_2clkdiv_low_125K_20260709_183430\\profile_15_pclk_125K.sr",
+    "sigrok_log": "sr: kingst-la2016: Manufacture date fails checksum test."
+  }
+}
