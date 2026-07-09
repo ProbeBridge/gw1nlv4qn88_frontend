@@ -1,0 +1,44 @@
+// Stage-A SPI + ILA_SYS LQ144 debug pinout.
+//
+// Safe external debug header pins used in this build:
+//   pin 15: dbg_pin15 = ILA armed          -> external LA CH0
+//   pin 11: dbg_pin11 = ILA triggered      -> external LA CH1
+//   pin  9: dbg_pin9  = ILA done           -> external LA CH2
+//   pin  7: dbg_pin7  = SPI request toggle -> external LA CH3
+//   pin142: dbg_pin142 = sys write toggle  -> external LA CH9
+//   pin141: dbg_pin141 = sys read toggle   -> external LA CH10
+//
+// Deliberately not used:
+//   pin  4: JTAGSEL_N / LPLL_T_in
+//   pin143: MODE1
+//   pin144: MODE0
+
+IO_LOC "osc_20m" 56;
+
+IO_LOC "spi_cs_n" 3;
+IO_LOC "spi_sck" 6;
+IO_LOC "spi_mosi" 8;
+IO_LOC "spi_miso" 10;
+IO_LOC "irq" 12;
+
+IO_LOC "dbg_pin15" 15;
+IO_LOC "dbg_pin11" 11;
+IO_LOC "dbg_pin9" 9;
+IO_LOC "dbg_pin7" 7;
+IO_LOC "dbg_pin142" 142;
+IO_LOC "dbg_pin141" 141;
+
+IO_PORT "osc_20m" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+
+IO_PORT "spi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "spi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_miso" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "irq" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+
+IO_PORT "dbg_pin15" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin11" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin9" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin7" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin142" IO_TYPE=LVCMOS18 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin141" IO_TYPE=LVCMOS18 PULL_MODE=NONE DRIVE=8;

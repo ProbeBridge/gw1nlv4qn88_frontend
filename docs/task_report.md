@@ -5912,3 +5912,66 @@ Updated integration/r800_r640_full_pipeline_verify_20260707/2026-07-07_r800_r640
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Renamed the active global oversample capture pipeline document to integration/r800_r640_full_pipeline_verify_20260707/2026-07-07_global_oversample_capture_pipeline_detailed_design_cn.md and updated its title/intro to mark it as the detailed design specification and execution baseline. The register map remains 8-bit, with wide fields split into CH_EN0/1 and PLL_CTRL0/1/2/3.
+
+## SPI ILA_SYS debug baseline
+
+- Time: 2026-07-09 07:03:10
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added first board-verifiable SPI + internal ILA_SYS debug baseline under integration/global_oversample_capture_verify_20260708 only. Safe external debug pins are LQ144 15/11/9/7/142/141; pin4/JTAGSEL_N and MODE pins 143/144 are not driven. Simulation passed with SPI arm/force-trigger/readback checks. Gowin PnR generated integration/global_oversample_capture_verify_20260708/impl/pnr/fpga_spi_ila_sys_lq144.fs with 0 setup and 0 hold violated endpoints, 1 BSRAM used, and known low-speed spi_sck generic routing warning PR1014.
+
+## QSPI minimal protocol and pin plan
+
+- Time: 2026-07-09 07:17:33
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Recorded the transaction-level QSPI plan under integration/global_oversample_capture_verify_20260708/docs/qspi_min_protocol_plan_20260709.md. ESP32-P4 GP-SPI3 mapping: IO48->FPGA3 CS, IO47->FPGA6 SCK, IO46->FPGA8 DQ0, IO45->FPGA10 DQ1, IO49->FPGA142 DQ2 external LA CH15, IO50->FPGA144 DQ3 external LA CH14. Pin144 is MODE0 and must be explicitly verified for configuration/OpenOCD impact; pin4/JTAGSEL_N and pin143/MODE1 remain unused. First QSPI protocol remains transaction-level: opcode/address over 1-bit SPI, data phase width selected by opcode, no persistent QPI mode.
+
+## QSPI DQ3 pin update
+
+- Time: 2026-07-09 07:20:59
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated QSPI minimal protocol plan: ESP32-P4 IO50 / QSPI DQ3 now maps to FPGA LQ144 pin11 and external LA CH14. Pin11 is no longer available as a debug pin in the QSPI build. FPGA pin144/MODE0 is no longer used for QSPI DQ3, reducing configuration-mode risk. Existing SPI-only ILA_SYS baseline documentation now notes that its pin11 debug assignment applies only to that SPI-only build.
+
+## QSPI ILA_SYS implementation
+
+- Time: 2026-07-09 07:31:36
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented transaction-level QSPI bridge under integration/global_oversample_capture_verify_20260708 only. Protocol keeps 0x02/0x03 legacy single-bit fallback and adds 0x32 quad write plus 0x6b quad read with one dummy byte before FPGA drives DQ[3:0]. Mapping: DQ0 pin8, DQ1 pin10, DQ2 pin142/LA CH15, DQ3 pin11/LA CH14; pin11 is no longer debug in QSPI build, pin144/MODE0 remains unused. Added qspi_reg_bridge, qspi_ila_sys_lq144_top, constraints, project, sim and Gowin scripts, and qspi_ila_sys_lq144_bringup_20260709.md. Simulation passed legacy ID/version/scratch, quad scratch burst, ILA arm/force-trigger, and quad ILA readback. Gowin PnR generated integration/global_oversample_capture_verify_20260708/impl/pnr/fpga_qspi_ila_sys_lq144.fs with 0 setup/hold violated endpoints; resource is 1285 logic, 1044 registers, 1203 CLS, 1 BSRAM; known low-speed qspi_sck generic routing warning PR1014 remains.
+
+## QSPI pin9 and USB bridge validation
+
+- Time: 2026-07-09 07:49:52
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated QSPI DQ2 to FPGA pin 9 / ESP32-P4 IO49 and DQ3 to FPGA pin 11 / IO50. Added Gowin license-server retry handling to SPI/QSPI implementation scripts. Re-ran QSPI simulation: PASS tb_qspi_ila_sys. Re-ran Gowin QSPI implementation: first license attempt failed, retry succeeded; bitstream generated at integration/global_oversample_capture_verify_20260708/impl/pnr/fpga_qspi_ila_sys_lq144.fs; setup/hold violations 0; qspi_dq[2] pin 9 LVCMOS33, qspi_dq[3] pin 11 LVCMOS33; only PR1014 remains. Modified D:\hbpn\probebridge\code\hbprobe to support USB-to-QSPI via existing FPGA SPI EP0 request flags, with qwrite/qread/qspi-smoke host commands; idf.py build passed.
+
+## QSPI hardware bridge status
+
+- Time: 2026-07-09 08:24:37
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Scope:
+- Added integration/global_oversample_capture_verify_20260708 QSPI register/ILA design for GW1N-LV4 LQ144.
+- Final QSPI pin map: CS pin3, SCK pin6, DQ0 pin8, DQ1 pin10, DQ2 pin9, DQ3 pin11. Pin9 and pin11 are removed from external debug use in this build.
+- Protocol remains transaction-level: 1-bit command/address, 0x02/0x03 single-bit access, 0x32/0x6b quad write/read for scratch burst data.
+
+Verification completed:
+- QSPI RTL simulation passed with scripts/run_qspi_ila_sys_sim.ps1.
+- Gowin implementation passed after license retry support in scripts/run_gowin_qspi_ila_sys_lq144.ps1.
+- Generated bitstream: integration/global_oversample_capture_verify_20260708/impl/pnr/fpga_qspi_ila_sys_lq144.fs.
+- Implementation summary: setup/hold violations 0; sys_clk Fmax 52.436 MHz against 20 MHz constraint; qspi_sck Fmax 36.655 MHz against 1 MHz bring-up constraint; one SDPB BSRAM used for internal capture.
+
+HBProbe / board status:
+- HBProbe firmware now uses ESP32-P4 GP-SPI3 hardware SPI/QSPI pins IO48/47/46/45/49/50 for CS/SCK/DQ0/DQ1/DQ2/DQ3; bitbang support was removed.
+- USB control protocol gained hardware SPI/QSPI transfer flags and qread/qwrite/qspi-smoke host commands.
+- DSLogic helper now supports CS falling-edge trigger pass-through and embeds sigrok/DSView SPI decoder setup for QSPI command-phase inspection.
+- Firmware build and flash completed, and FPGA SRAM programming through HBProbe completed.
+- Current board smoke test is not yet passing: qspi-smoke reads ID/version as 0x00 even though transaction count/IRQ activity indicate the FPGA is seeing CS/command activity. User confirmed SCK waveform is present after reconnecting the LA lead.
+
+Next step:
+- Capture with CS falling-edge trigger on CH8 and decode using sigrok SPI decoder, expecting MOSI 03 00 00 00 00 and MISO final read data A7 for read 0x00.
+- If CH5/DQ1 shows A7 but ESP reads 0x00, debug ESP32-P4 GP-SPI3 input/line-mode setup.
+- If CH5/DQ1 stays low while MOSI is correct and IRQ toggles, debug FPGA read-output timing/enable path.

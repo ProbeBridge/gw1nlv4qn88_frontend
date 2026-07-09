@@ -1,0 +1,33 @@
+// Stage-A QSPI + ILA_SYS LQ144 pinout.
+//
+// ESP32-P4 GP-SPI3 mapping:
+//   IO48 -> FPGA pin  3: qspi_cs_n
+//   IO47 -> FPGA pin  6: qspi_sck
+//   IO46 -> FPGA pin  8: qspi_dq[0]
+//   IO45 -> FPGA pin 10: qspi_dq[1]
+//   IO49 -> FPGA pin  9: qspi_dq[2] -> external LA CH15
+//   IO50 -> FPGA pin 11: qspi_dq[3] -> external LA CH14
+//
+// Pin 9 is QSPI DQ2 in this build, not a debug pin.
+// Pin 11 is QSPI DQ3 in this build, not a debug pin.
+// Pin 4/JTAGSEL_N, pin143/MODE1, and pin144/MODE0 are not used.
+
+IO_LOC "osc_20m" 56;
+
+IO_LOC "qspi_cs_n" 3;
+IO_LOC "qspi_sck" 6;
+IO_LOC "qspi_dq[0]" 8;
+IO_LOC "qspi_dq[1]" 10;
+IO_LOC "qspi_dq[2]" 9;
+IO_LOC "qspi_dq[3]" 11;
+IO_LOC "irq" 12;
+
+IO_PORT "osc_20m" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+
+IO_PORT "qspi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "qspi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "qspi_dq[0]" IO_TYPE=LVCMOS33 PULL_MODE=DOWN DRIVE=8;
+IO_PORT "qspi_dq[1]" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "qspi_dq[2]" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "qspi_dq[3]" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "irq" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
