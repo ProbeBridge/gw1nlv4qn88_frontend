@@ -10,12 +10,22 @@ module spi_stage_a_ila_lq144_top (
     output wire spi_miso,
     output wire irq,
 
-    output wire dbg_pin15,
-    output wire dbg_pin11,
-    output wire dbg_pin9,
-    output wire dbg_pin7,
-    output wire dbg_pin142,
-    output wire dbg_pin141
+    output wire dbg_pin23,
+    output wire dbg_pin24,
+    output wire dbg_pin25,
+    output wire dbg_pin26,
+    output wire dbg_pin27,
+    output wire dbg_pin28,
+    output wire dbg_pin29,
+    output wire dbg_pin30,
+    output wire dbg_pin38,
+    output wire dbg_pin39,
+    output wire dbg_pin40,
+    output wire dbg_pin41,
+    output wire dbg_pin42,
+    output wire dbg_pin43,
+    output wire dbg_pin44,
+    output wire dbg_pin45
 );
     wire sys_clk;
 
@@ -225,6 +235,111 @@ module spi_stage_a_ila_lq144_top (
         .sample_count(ila_sample_count)
     );
 
+    reg        dbg_stream_sck;
+    reg        dbg_stream_cs_n;
+    reg [13:0] dbg_stream_data;
+    reg [3:0]  dbg_stream_phase;
+    reg [9:0]  dbg_stream_frame;
+    reg [9:0]  dbg_raw_wr_count;
+    reg [9:0]  dbg_desc_wr_count;
+    reg [4:0]  dbg_desc_latch_count;
+    reg [4:0]  dbg_stage_start_count;
+    wire       dbg_stream_enable =
+        ila_armed || ila_triggered || ila_done ||
+        dbg_capture_active_pclk || desc_latched_valid || stage_error;
+    wire       dbg_counter_clear =
+        bus_wr_en && (bus_addr[7:0] == 8'h20) && bus_wdata[2];
+
+    function [13:0] dbg_stream_word;
+        input [2:0] word_index;
+        begin
+            case (word_index)
+                3'd0: dbg_stream_word = {4'h0, dbg_stream_frame};
+                3'd1: dbg_stream_word = {4'h1,
+                                          stage_error,
+                                          desc_full,
+                                          desc_empty,
+                                          desc_latched_valid,
+                                          desc_rd_valid,
+                                          dbg_desc_wr_en,
+                                          dbg_raw_wr_en,
+                                          ila_armed,
+                                          ila_done,
+                                          ila_triggered};
+                3'd2: dbg_stream_word = {4'h2,
+                                          dbg_capture_active_pclk,
+                                          dbg_byte_valid_to_ring,
+                                          dbg_wrq_level,
+                                          dbg_desc_emit_count[0]};
+                3'd3: dbg_stream_word = {4'h3, dbg_raw_wr_en, dbg_raw_wr_addr};
+                3'd4: dbg_stream_word = {4'h4, dbg_desc_wr_count};
+                3'd5: dbg_stream_word = {4'h5, dbg_raw_wr_count};
+                3'd6: dbg_stream_word = {4'h6, dbg_desc_latch_count, dbg_stage_start_count};
+                default: dbg_stream_word = {4'h7, dbg_slot_busy_mask[9:0]};
+            endcase
+        end
+    endfunction
+
+    always @(posedge sys_clk or posedge sys_reset) begin
+        if (sys_reset) begin
+            dbg_stream_sck <= 1'b0;
+            dbg_stream_cs_n <= 1'b1;
+            dbg_stream_data <= 14'h2aaa;
+            dbg_stream_phase <= 4'd0;
+            dbg_stream_frame <= 10'd0;
+            dbg_raw_wr_count <= 10'd0;
+            dbg_desc_wr_count <= 10'd0;
+            dbg_desc_latch_count <= 5'd0;
+            dbg_stage_start_count <= 5'd0;
+        end else begin
+            if (dbg_counter_clear) begin
+                dbg_stream_cs_n <= 1'b1;
+                dbg_stream_data <= 14'h2aaa;
+                dbg_stream_phase <= 4'd0;
+                dbg_stream_frame <= 10'd0;
+                dbg_raw_wr_count <= 10'd0;
+                dbg_desc_wr_count <= 10'd0;
+                dbg_desc_latch_count <= 5'd0;
+                dbg_stage_start_count <= 5'd0;
+            end else begin
+                if (dbg_raw_wr_en) begin
+                    dbg_raw_wr_count <= dbg_raw_wr_count + 10'd1;
+                end
+                if (dbg_desc_wr_en) begin
+                    dbg_desc_wr_count <= dbg_desc_wr_count + 10'd1;
+                end
+                if (desc_rd_valid) begin
+                    dbg_desc_latch_count <= dbg_desc_latch_count + 5'd1;
+                end
+                if (stage_reg_we && stage_reg_addr == 8'h00 && bus_wdata[0]) begin
+                    dbg_stage_start_count <= dbg_stage_start_count + 5'd1;
+                end
+            end
+            dbg_stream_sck <= ~dbg_stream_sck;
+            if (!dbg_counter_clear && dbg_stream_sck) begin
+                if (!dbg_stream_enable) begin
+                    dbg_stream_cs_n <= 1'b1;
+                    dbg_stream_data <= 14'h2aaa;
+                    dbg_stream_phase <= 4'd0;
+                end else if (dbg_stream_phase == 4'd0 || dbg_stream_phase == 4'd9) begin
+                    dbg_stream_cs_n <= 1'b1;
+                    dbg_stream_data <= 14'h2aaa;
+
+                    if (dbg_stream_phase == 4'd9) begin
+                        dbg_stream_phase <= 4'd0;
+                        dbg_stream_frame <= dbg_stream_frame + 10'd1;
+                    end else begin
+                        dbg_stream_phase <= dbg_stream_phase + 4'd1;
+                    end
+                end else begin
+                    dbg_stream_cs_n <= 1'b0;
+                    dbg_stream_data <= dbg_stream_word(dbg_stream_phase[2:0] - 3'd1);
+                    dbg_stream_phase <= dbg_stream_phase + 4'd1;
+                end
+            end
+        end
+    end
+
     function [7:0] desc_byte;
         input [63:0] value;
         input [2:0] index;
@@ -408,10 +523,20 @@ module spi_stage_a_ila_lq144_top (
         endcase
     end
 
-    assign dbg_pin15 = ila_armed;
-    assign dbg_pin11 = ila_triggered;
-    assign dbg_pin9 = ila_done;
-    assign dbg_pin7 = dbg_raw_wr_en;
-    assign dbg_pin142 = dbg_desc_wr_en;
-    assign dbg_pin141 = desc_latched_valid;
+    assign dbg_pin23 = dbg_stream_sck;
+    assign dbg_pin24 = dbg_stream_cs_n;
+    assign dbg_pin25 = dbg_stream_data[0];
+    assign dbg_pin26 = dbg_stream_data[1];
+    assign dbg_pin27 = dbg_stream_data[2];
+    assign dbg_pin28 = dbg_stream_data[3];
+    assign dbg_pin29 = dbg_stream_data[4];
+    assign dbg_pin30 = dbg_stream_data[5];
+    assign dbg_pin38 = dbg_stream_data[6];
+    assign dbg_pin39 = dbg_stream_data[7];
+    assign dbg_pin40 = dbg_stream_data[8];
+    assign dbg_pin41 = dbg_stream_data[9];
+    assign dbg_pin42 = dbg_stream_data[10];
+    assign dbg_pin43 = dbg_stream_data[11];
+    assign dbg_pin44 = dbg_stream_data[12];
+    assign dbg_pin45 = dbg_stream_data[13];
 endmodule

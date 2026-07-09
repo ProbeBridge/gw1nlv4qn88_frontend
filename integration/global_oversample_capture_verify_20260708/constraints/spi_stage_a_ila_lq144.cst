@@ -1,12 +1,9 @@
 // Stage-A SPI + ILA LQ144 debug pinout.
 //
-// Safe external debug header pins used in this build:
-//   pin 15: dbg_pin15  = ILA armed              -> external LA CH0
-//   pin 11: dbg_pin11  = ILA triggered          -> external LA CH1
-//   pin  9: dbg_pin9   = ILA done               -> external LA CH2
-//   pin  7: dbg_pin7   = Stage-A raw_wr_en      -> external LA CH3
-//   pin142: dbg_pin142 = Stage-A desc_wr_en     -> external LA CH9
-//   pin141: dbg_pin141 = Stage-A desc latched   -> external LA CH10
+// External LA CH0..CH15 carry one 14-lane SPI-like debug stream:
+//   CH0/pin23: dbg_stream_sck
+//   CH1/pin24: dbg_stream_cs_n, active low frame marker
+//   CH2..CH15: dbg_stream_data[13:0] on pin25..30 and pin38..45
 //
 // Deliberately not used:
 //   pin  4: JTAGSEL_N / LPLL_T_in
@@ -19,12 +16,22 @@ IO_LOC "spi_mosi" 8;
 IO_LOC "spi_miso" 10;
 IO_LOC "irq" 12;
 
-IO_LOC "dbg_pin15" 15;
-IO_LOC "dbg_pin11" 11;
-IO_LOC "dbg_pin9" 9;
-IO_LOC "dbg_pin7" 7;
-IO_LOC "dbg_pin142" 142;
-IO_LOC "dbg_pin141" 141;
+IO_LOC "dbg_pin23" 23;
+IO_LOC "dbg_pin24" 24;
+IO_LOC "dbg_pin25" 25;
+IO_LOC "dbg_pin26" 26;
+IO_LOC "dbg_pin27" 27;
+IO_LOC "dbg_pin28" 28;
+IO_LOC "dbg_pin29" 29;
+IO_LOC "dbg_pin30" 30;
+IO_LOC "dbg_pin38" 38;
+IO_LOC "dbg_pin39" 39;
+IO_LOC "dbg_pin40" 40;
+IO_LOC "dbg_pin41" 41;
+IO_LOC "dbg_pin42" 42;
+IO_LOC "dbg_pin43" 43;
+IO_LOC "dbg_pin44" 44;
+IO_LOC "dbg_pin45" 45;
 
 IO_PORT "spi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_PORT "spi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
@@ -32,9 +39,19 @@ IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
 IO_PORT "spi_miso" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
 IO_PORT "irq" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
 
-IO_PORT "dbg_pin15" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
-IO_PORT "dbg_pin11" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
-IO_PORT "dbg_pin9" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
-IO_PORT "dbg_pin7" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
-IO_PORT "dbg_pin142" IO_TYPE=LVCMOS18 PULL_MODE=NONE DRIVE=8;
-IO_PORT "dbg_pin141" IO_TYPE=LVCMOS18 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin23" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin24" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin25" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin26" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin27" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin28" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin29" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin30" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin38" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin39" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin40" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin41" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin42" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin43" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin44" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin45" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;

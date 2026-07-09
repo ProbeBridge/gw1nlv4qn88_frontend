@@ -7,12 +7,22 @@ module tb_spi_stage_a_ila;
     reg spi_mosi = 1'b0;
     wire spi_miso;
     wire irq;
-    wire dbg_pin15;
-    wire dbg_pin11;
-    wire dbg_pin9;
-    wire dbg_pin7;
-    wire dbg_pin142;
-    wire dbg_pin141;
+    wire dbg_pin23;
+    wire dbg_pin24;
+    wire dbg_pin25;
+    wire dbg_pin26;
+    wire dbg_pin27;
+    wire dbg_pin28;
+    wire dbg_pin29;
+    wire dbg_pin30;
+    wire dbg_pin38;
+    wire dbg_pin39;
+    wire dbg_pin40;
+    wire dbg_pin41;
+    wire dbg_pin42;
+    wire dbg_pin43;
+    wire dbg_pin44;
+    wire dbg_pin45;
 
     spi_stage_a_ila_lq144_top dut (
         .osc_20m(osc_20m),
@@ -21,12 +31,22 @@ module tb_spi_stage_a_ila;
         .spi_mosi(spi_mosi),
         .spi_miso(spi_miso),
         .irq(irq),
-        .dbg_pin15(dbg_pin15),
-        .dbg_pin11(dbg_pin11),
-        .dbg_pin9(dbg_pin9),
-        .dbg_pin7(dbg_pin7),
-        .dbg_pin142(dbg_pin142),
-        .dbg_pin141(dbg_pin141)
+        .dbg_pin23(dbg_pin23),
+        .dbg_pin24(dbg_pin24),
+        .dbg_pin25(dbg_pin25),
+        .dbg_pin26(dbg_pin26),
+        .dbg_pin27(dbg_pin27),
+        .dbg_pin28(dbg_pin28),
+        .dbg_pin29(dbg_pin29),
+        .dbg_pin30(dbg_pin30),
+        .dbg_pin38(dbg_pin38),
+        .dbg_pin39(dbg_pin39),
+        .dbg_pin40(dbg_pin40),
+        .dbg_pin41(dbg_pin41),
+        .dbg_pin42(dbg_pin42),
+        .dbg_pin43(dbg_pin43),
+        .dbg_pin44(dbg_pin44),
+        .dbg_pin45(dbg_pin45)
     );
 
     integer fail_count = 0;

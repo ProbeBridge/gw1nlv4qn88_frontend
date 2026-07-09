@@ -18,6 +18,7 @@
 | `constraints/spi_stage_a_ila_lq144.cst` | LQ144 引脚约束 |
 | `constraints/spi_stage_a_ila_lq144.sdc` | `sys_clk`/`spi_sck` 时序约束 |
 | `scripts/run_gowin_spi_stage_a_ila_lq144.ps1` | Gowin PR 脚本 |
+| `scripts/decode_stage_a_la5016_debug.py` | 外部 LA 14-lane 状态流解码脚本 |
 
 P4 host 工具：
 
@@ -74,11 +75,11 @@ integration\global_oversample_capture_verify_20260708\impl\pnr\fpga_spi_stage_a_
 | setup violated endpoints | 0 |
 | hold violated endpoints | 0 |
 | `sys_clk` constraint | 21.000 MHz |
-| `sys_clk` actual Fmax | 35.573 MHz |
+| `sys_clk` actual Fmax | 37.789 MHz |
 | `spi_sck` constraint | 1.000 MHz |
-| `spi_sck` actual Fmax | 79.893 MHz |
-| Logic | 3263/4608, 71% |
-| Register | 1646/3756, 44% |
+| `spi_sck` actual Fmax | 72.174 MHz |
+| Logic | 3419/4608, 75% |
+| Register | 1703/3756, 46% |
 | BSRAM | 4/10, 40% |
 
 这个资源占用包含 512x36 ILA、Stage A raw ring、descriptor FIFO 和 SPI 桥，是调试固件资源，不作为最终产品资源估算。
@@ -139,7 +140,7 @@ python tools\hbprobe_fpga_spi.py read 0x02
 | `0x00` | ID | `0xa9` |
 | `0x01` | version | `0x31` |
 | `0x02` | scratch | 可读写测试寄存器 |
-| `0x20` | ILA_CTRL | bit0 arm, bit1 disarm, bit2 clear done, bit3 force trigger |
+| `0x20` | ILA_CTRL | bit0 arm, bit1 disarm, bit2 clear done，同时清外部 LA 事件计数器，bit3 force trigger |
 | `0x21` | ILA_STATUS | bit3 armed, bit4 triggered, bit5 done |
 | `0x24..0x27` | TRIG_MASK | 低 32-bit trigger mask，小端写入 |
 | `0x28..0x2b` | TRIG_VALUE | 低 32-bit trigger value，小端写入 |
@@ -288,15 +289,105 @@ python tools\hbprobe_fpga_spi.py read 0x75
 
 ## 外部 LA debug pin
 
-| FPGA pin | probe 信号 | 说明 |
-| ---: | --- | --- |
-| 15 | `dbg_pin15` | ILA armed |
-| 11 | `dbg_pin11` | ILA triggered |
-| 9 | `dbg_pin9` | ILA done |
-| 7 | `dbg_pin7` | Stage A `raw_wr_en` |
-| 142 | `dbg_pin142` | Stage A `desc_wr_en` |
-| 141 | `dbg_pin141` | descriptor latched valid |
+当前外部 LA CH0..CH15 接 FPGA pin23..pin30 和 pin38..pin45，承载一组 14-lane SPI-like 同步状态流：
+
+| LA channel | FPGA pin | probe 信号 | 说明 |
+| ---: | ---: | --- | --- |
+| CH0 | 23 | `dbg_pin23` | debug SCK |
+| CH1 | 24 | `dbg_pin24` | debug CS_N / frame marker，低有效 |
+| CH2 | 25 | `dbg_pin25` | debug data bit0 |
+| CH3 | 26 | `dbg_pin26` | debug data bit1 |
+| CH4 | 27 | `dbg_pin27` | debug data bit2 |
+| CH5 | 28 | `dbg_pin28` | debug data bit3 |
+| CH6 | 29 | `dbg_pin29` | debug data bit4 |
+| CH7 | 30 | `dbg_pin30` | debug data bit5 |
+| CH8 | 38 | `dbg_pin38` | debug data bit6 |
+| CH9 | 39 | `dbg_pin39` | debug data bit7 |
+| CH10 | 40 | `dbg_pin40` | debug data bit8 |
+| CH11 | 41 | `dbg_pin41` | debug data bit9 |
+| CH12 | 42 | `dbg_pin42` | debug data bit10 |
+| CH13 | 43 | `dbg_pin43` | debug data bit11 |
+| CH14 | 44 | `dbg_pin44` | debug data bit12 |
+| CH15 | 45 | `dbg_pin45` | debug data bit13 |
+
+采样规则：
+
+- LA5016 用 16ch、500MHz 抓 CH0..CH15。
+- 在 CH0/SCK 上升沿采样。
+- CH1/CS_N 为低时有效。
+- 空闲时 CS_N 保持高；当 ILA armed/triggered/done、Stage A active、descriptor latched 或 Stage A error 任一条件成立时输出 frame。
+- 每个 frame 有 8 个 14-bit word。
+- 每个 word 的 bit13..bit10 是 word id，bit9..bit0 是 payload。
+
+word 定义：
+
+| word id | payload |
+| ---: | --- |
+| 0 | `frame_counter[9:0]` |
+| 1 | `{stage_error, desc_full, desc_empty, desc_latched_valid, desc_rd_valid, desc_wr_en, raw_wr_en, ila_armed, ila_done, ila_triggered}` |
+| 2 | `{capture_active_pclk, byte_valid_to_ring[3:0], wrq_level[3:0], desc_emit_count[0]}` |
+| 3 | `{raw_wr_en, raw_wr_addr[8:0]}` |
+| 4 | `desc_wr_count[9:0]`，累计 descriptor 写入事件 |
+| 5 | `raw_wr_count[9:0]`，累计 raw ring 写入事件 |
+| 6 | `{desc_latch_count[4:0], stage_start_count[4:0]}` |
+| 7 | `slot_busy_mask[9:0]` |
+
+抓取后可用脚本解码：
+
+```powershell
+cd G:\agent_test_project\gw1nlv4qn88_frontend
+python integration\global_oversample_capture_verify_20260708\scripts\decode_stage_a_la5016_debug.py capture\stage_a_la5016.sr
+```
+
+输出：
+
+```text
+capture\stage_a_la5016.stage_a_bus.csv
+capture\stage_a_la5016.stage_a_bus.json
+```
+
+如果只需要 CSV，避免生成较大的 JSON：
+
+```powershell
+python integration\global_oversample_capture_verify_20260708\scripts\decode_stage_a_la5016_debug.py `
+  capture\stage_a_la5016.sr `
+  --no-json
+```
+
+DSView 波形文件转换：
+
+```powershell
+python G:\agent_test_project\daplinkv2_hw\skill\sr_to_dsview_fast.py `
+  capture\stage_a_la5016.sr `
+  -o capture\stage_a_la5016.dsl `
+  --force `
+  --no-default-decoders
+```
+
+注意：这个 14-lane 并行状态协议不是 DSView 内置单 MOSI SPI decoder 能直接表达的协议。语义解码以 `decode_stage_a_la5016_debug.py` 生成的 CSV/JSON 为准，DSView `.dsl` 用于查看实际引脚波形。
+
+## 2026-07-09 上板结果
+
+本次验证目录：
+
+```text
+capture\stage_a_la5016_debug_20260709_134140
+```
+
+已完成：
+
+- OpenOCD SRAM 烧录通过：JTAG ID `0x1100381b`，final SRAM status `0x0001f020`，user code `0x00006a68`。
+- SPI smoke 通过：ID 第二次及后续稳定读回 `0xa9`，version `0x31`，scratch 写读 `0x3c` 正常。第一次 ID 读到一次 `0x77` transient，后续稳定。
+- 片上 ILA 抓 `desc_wr_en` 成功：`status=0x30`，`trigger_addr=0x136`，导出 `stage_a_internal_ila.vcd/.sr/.dsl`。
+- 外部 LA5016 抓波成功：500 MHz、16ch、`CH1=f`，导出 `stage_a_debug_stream.sr/.dsl`。
+- 外部 LA 解码成功：10693 frames，10692 valid。首个无效 frame 是触发点切入半帧导致，符合预期。
+- 外部 LA 事件顺序符合设计：`ila_armed` 后 `stage_start_count` 变 1，随后 `capture_active` 拉高、`raw_wr_count` 增长、`desc_wr_count` 增长、`desc_latch_count` 变 1，然后 ILA `triggered/done`。
+- SPI 读到 latched descriptor：`DESC_STATUS=0x09`，descriptor `0x00004022e2000000`。
+
+外部 LA 后段看到 `stage_error=1` 是 standalone probe 的预期现象：当前测试没有 encoder/release slot 消费 raw ring，slot 填满后会过载。正式集成 encoder/release 后需要重新验证该错误不出现或只在故意压测时出现。
 
 ## 当前结论
 
-这个 probe 已完成从 SPI 配置到 Stage A descriptor/raw ring 事件的闭环仿真和 Gowin PR。下一步上板应按本文命令烧录 `fpga_spi_stage_a_ila_lq144.fs`，先确认 `0x00=0xa9`，再抓 `desc_wr_en` 的 Stage A ILA 波形并保存 `.vcd/.sr/.dsl` 作为证据。
+这个 probe 已完成从 SPI 配置到 Stage A descriptor/raw ring 事件的闭环仿真、Gowin PR、OpenOCD SRAM 烧录、SPI smoke、片上 ILA 抓波和外部 LA5016 16ch 抓波。外部 LA 的 14-lane 状态流可以稳定给出事件计数，避免直接采 1 拍脉冲导致漏采。
+
+下一步应把该外部 LA debug port 继续保留到产品集成 probe 中，用同一套脚本验证 encoder/release slot 接入后 `stage_error` 不再因 raw ring 填满出现。
