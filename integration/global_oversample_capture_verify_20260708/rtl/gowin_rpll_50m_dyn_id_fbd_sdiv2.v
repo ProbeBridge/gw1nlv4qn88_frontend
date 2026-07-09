@@ -8,6 +8,7 @@ module gowin_rpll_50m_dyn_id_fbd_sdiv2 #(
     input  wire       reset,
     input  wire [5:0] idsel,
     input  wire [5:0] fbdsel,
+    input  wire [5:0] odsel,
     output wire       clkout,
     output wire       clkoutd,
     output wire       lock
@@ -49,7 +50,7 @@ module gowin_rpll_50m_dyn_id_fbd_sdiv2 #(
         .CLKFB(gw_gnd),
         .FBDSEL(fbdsel),
         .IDSEL(idsel),
-        .ODSEL({6{gw_gnd}}),
+        .ODSEL(odsel),
         .PSDA({4{gw_gnd}}),
         .DUTYDA({4{gw_gnd}}),
         .FDLY({4{gw_vcc}})
@@ -60,7 +61,7 @@ module gowin_rpll_50m_dyn_id_fbd_sdiv2 #(
     defparam rpll_inst.IDIV_SEL = 0;
     defparam rpll_inst.DYN_FBDIV_SEL = "true";
     defparam rpll_inst.FBDIV_SEL = 15;
-    defparam rpll_inst.DYN_ODIV_SEL = "false";
+    defparam rpll_inst.DYN_ODIV_SEL = "true";
     defparam rpll_inst.ODIV_SEL = 2;
     defparam rpll_inst.PSDA_SEL = "0000";
     defparam rpll_inst.DYN_DA_EN = "false";

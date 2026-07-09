@@ -16,23 +16,27 @@ DEFAULT_HBPROBE_TOOLS = Path("G:/agent_test_project/daplinkv2_hw/code/hbprobe/to
 
 PROFILE_TABLE = {
     2: [
-        {"tag": 0, "target": 800_000_000, "ides_fclk": 400_000_000, "pclk": 100_000_000, "idsel": 63, "fbdsel": 48, "path": 0, "path_k": 1},
-        {"tag": 1, "target": 600_000_000, "ides_fclk": 300_000_000, "pclk": 75_000_000, "idsel": 63, "fbdsel": 52, "path": 0, "path_k": 1},
-        {"tag": 2, "target": 500_000_000, "ides_fclk": 250_000_000, "pclk": 62_500_000, "idsel": 63, "fbdsel": 54, "path": 0, "path_k": 1},
-        {"tag": 3, "target": 400_000_000, "ides_fclk": 400_000_000, "pclk": 100_000_000, "idsel": 63, "fbdsel": 48, "path": 0, "path_k": 1},
-        {"tag": 4, "target": 300_000_000, "ides_fclk": 300_000_000, "pclk": 75_000_000, "idsel": 63, "fbdsel": 52, "path": 0, "path_k": 1},
-        {"tag": 5, "target": 200_000_000, "ides_fclk": 400_000_000, "pclk": 100_000_000, "idsel": 63, "fbdsel": 48, "path": 0, "path_k": 1},
-        {"tag": 6, "target": 100_000_000, "ides_fclk": 400_000_000, "pclk": 100_000_000, "idsel": 63, "fbdsel": 48, "path": 0, "path_k": 1},
-        {"tag": 7, "target": 80_000_000, "ides_fclk": 320_000_000, "pclk": 80_000_000, "idsel": 59, "fbdsel": 0, "path": 0, "path_k": 1},
-        {"tag": 8, "target": 60_000_000, "ides_fclk": 240_000_000, "pclk": 60_000_000, "idsel": 59, "fbdsel": 16, "path": 0, "path_k": 1},
-        {"tag": 9, "target": 50_000_000, "ides_fclk": 200_000_000, "pclk": 50_000_000, "idsel": 63, "fbdsel": 56, "path": 0, "path_k": 1},
-        {"tag": 10, "target": 40_000_000, "ides_fclk": 160_000_000, "pclk": 40_000_000, "idsel": 59, "fbdsel": 32, "path": 0, "path_k": 1},
-        {"tag": 11, "target": 30_000_000, "ides_fclk": 120_000_000, "pclk": 30_000_000, "idsel": 59, "fbdsel": 40, "path": 0, "path_k": 1},
-        {"tag": 12, "target": 20_000_000, "ides_fclk": 80_000_000, "pclk": 20_000_000, "idsel": 59, "fbdsel": 48, "path": 0, "path_k": 1},
-        {"tag": 13, "target": 10_000_000, "ides_fclk": 40_000_000, "pclk": 10_000_000, "idsel": 63, "fbdsel": 48, "path": 1, "path_k": 10},
-        {"tag": 14, "target": 5_000_000, "ides_fclk": 20_000_000, "pclk": 5_000_000, "idsel": 63, "fbdsel": 56, "path": 1, "path_k": 10},
-        {"tag": 15, "target": 2_000_000, "ides_fclk": 8_000_000, "pclk": 2_000_000, "idsel": 59, "fbdsel": 48, "path": 1, "path_k": 10},
-        {"tag": 16, "target": 1_000_000, "ides_fclk": 4_000_000, "pclk": 1_000_000, "idsel": 63, "fbdsel": 48, "path": 2, "path_k": 100},
+        {"tag": 0, "target": 800_000_000, "ides_fclk": 400_000_000, "pclk": 100_000_000, "idsel": 63, "fbdsel": 48, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 1, "target": 600_000_000, "ides_fclk": 300_000_000, "pclk": 75_000_000, "idsel": 63, "fbdsel": 52, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 2, "target": 500_000_000, "ides_fclk": 250_000_000, "pclk": 62_500_000, "idsel": 63, "fbdsel": 54, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 3, "target": 400_000_000, "ides_fclk": 400_000_000, "pclk": 100_000_000, "idsel": 63, "fbdsel": 48, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 4, "target": 300_000_000, "ides_fclk": 300_000_000, "pclk": 75_000_000, "idsel": 63, "fbdsel": 52, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 5, "target": 200_000_000, "ides_fclk": 400_000_000, "pclk": 100_000_000, "idsel": 63, "fbdsel": 48, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 6, "target": 100_000_000, "ides_fclk": 400_000_000, "pclk": 100_000_000, "idsel": 63, "fbdsel": 48, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 7, "target": 80_000_000, "ides_fclk": 320_000_000, "pclk": 80_000_000, "idsel": 59, "fbdsel": 0, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 8, "target": 60_000_000, "ides_fclk": 240_000_000, "pclk": 60_000_000, "idsel": 59, "fbdsel": 16, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 9, "target": 50_000_000, "ides_fclk": 200_000_000, "pclk": 50_000_000, "idsel": 63, "fbdsel": 56, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 10, "target": 40_000_000, "ides_fclk": 160_000_000, "pclk": 40_000_000, "idsel": 59, "fbdsel": 32, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 11, "target": 30_000_000, "ides_fclk": 120_000_000, "pclk": 30_000_000, "idsel": 59, "fbdsel": 40, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 12, "target": 20_000_000, "ides_fclk": 80_000_000, "pclk": 20_000_000, "idsel": 59, "fbdsel": 48, "odsel": 0b111111, "path": 0, "path_k": 1},
+        {"tag": 13, "target": 10_000_000, "ides_fclk": 40_000_000, "pclk": 10_000_000, "idsel": 63, "fbdsel": 48, "odsel": 0b111111, "path": 1, "path_k": 10},
+        {"tag": 14, "target": 5_000_000, "ides_fclk": 20_000_000, "pclk": 5_000_000, "idsel": 63, "fbdsel": 56, "odsel": 0b111111, "path": 1, "path_k": 10},
+        {"tag": 15, "target": 2_000_000, "ides_fclk": 8_000_000, "pclk": 2_000_000, "idsel": 59, "fbdsel": 48, "odsel": 0b111111, "path": 1, "path_k": 10},
+        {"tag": 16, "target": 1_000_000, "ides_fclk": 4_000_000, "pclk": 1_000_000, "idsel": 63, "fbdsel": 48, "odsel": 0b111111, "path": 2, "path_k": 100},
+        {"tag": 17, "target": 500_000, "ides_fclk": 2_000_000, "pclk": 500_000, "idsel": 63, "fbdsel": 56, "odsel": 0b111111, "path": 2, "path_k": 100},
+        {"tag": 18, "target": 200_000, "ides_fclk": 800_000, "pclk": 200_000, "idsel": 59, "fbdsel": 48, "odsel": 0b111111, "path": 2, "path_k": 100},
+        {"tag": 19, "target": 125_000, "ides_fclk": 500_000, "pclk": 125_000, "idsel": 59, "fbdsel": 44, "odsel": 0b111111, "path": 3, "path_k": 200},
+        {"tag": 20, "target": 100_000, "ides_fclk": 400_000, "pclk": 100_000, "idsel": 59, "fbdsel": 48, "odsel": 0b111111, "path": 3, "path_k": 200},
     ],
 }
 
@@ -109,6 +113,7 @@ def configure_profile(spi, dev, entry, timeout_s):
     write_u32_le(spi, dev, 0x2C, entry["pclk"], "pclk")
     spi.spi_reg_write8_checked(dev, 0x30, entry["idsel"], "pll idsel")
     spi.spi_reg_write8_checked(dev, 0x31, entry["fbdsel"], "pll fbdsel")
+    spi.spi_reg_write8_checked(dev, 0x33, entry["odsel"], "pll odsel")
     spi.spi_reg_write8_checked(dev, 0x35, entry["path"], "fclk path")
     spi.spi_reg_write8_checked(dev, 0x20, 0x01, "clock enable")
     status = wait_lock(spi, dev, timeout_s)
@@ -119,7 +124,7 @@ def configure_profile(spi, dev, entry, timeout_s):
     idsel = spi.spi_reg_read8_checked(dev, 0x30, "idsel")
     fbdsel = spi.spi_reg_read8_checked(dev, 0x31, "fbdsel")
     sdiv = spi.spi_reg_read8_checked(dev, 0x32, "sdiv")
-    odiv = spi.spi_reg_read8_checked(dev, 0x33, "odiv")
+    odsel = spi.spi_reg_read8_checked(dev, 0x33, "odsel")
     fclk_path = spi.spi_reg_read8_checked(dev, 0x35, "fclk path")
     fclk_path_k = spi.spi_reg_read8_checked(dev, 0x36, "fclk path k")
     if read_tag != entry["tag"]:
@@ -130,10 +135,10 @@ def configure_profile(spi, dev, entry, timeout_s):
         raise RuntimeError(f"IDES FCLK shadow mismatch: got {ides_fclk_hz}, expected {entry['ides_fclk']}")
     if pclk_hz != entry["pclk"]:
         raise RuntimeError(f"PCLK shadow mismatch: got {pclk_hz}, expected {entry['pclk']}")
-    if idsel != entry["idsel"] or fbdsel != entry["fbdsel"]:
+    if idsel != entry["idsel"] or fbdsel != entry["fbdsel"] or odsel != entry["odsel"]:
         raise RuntimeError(
-            f"PLL readback mismatch: idsel/fbdsel got {idsel}/{fbdsel}, "
-            f"expected {entry['idsel']}/{entry['fbdsel']}"
+            f"PLL readback mismatch: idsel/fbdsel/odsel got {idsel}/{fbdsel}/{odsel}, "
+            f"expected {entry['idsel']}/{entry['fbdsel']}/{entry['odsel']}"
         )
     if fclk_path != entry["path"] or fclk_path_k != entry["path_k"]:
         raise RuntimeError(
@@ -151,7 +156,7 @@ def configure_profile(spi, dev, entry, timeout_s):
         "idsel": idsel,
         "fbdsel": fbdsel,
         "sdiv": sdiv,
-        "odiv": odiv,
+        "odsel": odsel,
         "fclk_path": fclk_path,
         "fclk_path_k": fclk_path_k,
     }
@@ -270,7 +275,7 @@ def main():
     detected_sdiv = spi.spi_reg_read8_checked(dev, 0x32, "sdiv")
     if fw_id != 0xA9:
         raise RuntimeError(f"unexpected FPGA SPI ID: 0x{fw_id:02x}")
-    if fw_version != 0x61:
+    if fw_version != 0x62:
         raise RuntimeError(f"unexpected FPGA SPI/PLL dynamic version: 0x{fw_version:02x}")
     if args.sdiv is not None and detected_sdiv != args.sdiv:
         raise RuntimeError(f"SDIV bitstream mismatch: got {detected_sdiv}, expected {args.sdiv}")
@@ -327,6 +332,7 @@ def main():
         print(
             f"cfg {entry['tag']:02d} target={rate_text(entry['target'])} "
             f"K={reg['fclk_path_k']} "
+            f"ODSEL=0x{reg['odsel']:02x} "
             f"PCLK={rate_text(reg['pclk_hz'])} measured={measured_pclk:.3f}Hz "
             f"error={error_ppm:.2f}ppm pass={row['pass']}"
         )

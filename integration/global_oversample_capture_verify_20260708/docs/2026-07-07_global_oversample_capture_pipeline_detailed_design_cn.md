@@ -6,7 +6,7 @@
 
 ## 1. 设计目标
 
-16 路输入使用一个全局 capture 配置和一个 `channel_enable[15:0]`。所有启用通道同频采集，FPGA 硬件配置的是滤波/抽取后的有效采样率 `hardware_sample_rate`，最低 `1MS/s`；低于 `1MS/s` 的用户显示/导出采样率由 PC 端继续滤波降采样得到。FPGA 内部无需知道用户显示采样率，也不得硬编码采样率表或根据固定表自动推导 PLL/FCLK/PCLK。软件或控制寄存器负责写入 `PLL_SAMPLE` 参数、`fclk_div_path` 和 `osr_mode`。FPGA datapath 只按寄存器锁存后的配置工作，在 IDES8 后执行 `OSR1_BYPASS` 或 `OSR2/OSR4/OSR8` 过采样窗口滤波/抽取，然后按 4 路一组写入 4 块 raw block ring。后级 encoder 在独立 fast clock 域按 descriptor replay 读取 raw ring，生成 RAW/RLE frame payload。
+16 路输入使用一个全局 capture 配置和一个 `channel_enable[15:0]`。所有启用通道同频采集，FPGA 硬件配置的是滤波/抽取后的有效采样率 `hardware_sample_rate`；2026-07-09 低速修订后，当前单 bitstream 时钟路径目标覆盖到 `100KS/s`，其中 `125KS/s` 为必须验证档位。`50KS/s` 及以下在当前 `K=1/10/100/200` 路径下不能零误差覆盖，仍由 PC 端从更高硬件采样率继续滤波降采样，除非后续新增并验证更大的固定 K path。FPGA 内部无需知道用户显示采样率，也不得硬编码采样率表或根据固定表自动推导 PLL/FCLK/PCLK。软件或控制寄存器负责写入 `PLL_SAMPLE` 参数、`pll_odsel`、`fclk_div_path` 和 `osr_mode`。FPGA datapath 只按寄存器锁存后的配置工作，在 IDES8 后执行 `OSR1_BYPASS` 或 `OSR2/OSR4/OSR8` 过采样窗口滤波/抽取，然后按 4 路一组写入 4 块 raw block ring。后级 encoder 在独立 fast clock 域按 descriptor replay 读取 raw ring，生成 RAW/RLE frame payload。
 
 核心目标：
 
@@ -57,8 +57,8 @@ global FCLK/PCLK
 定义：
 
 ```text
-hardware_sample_rate = FPGA 输出给后级 encoder/PC 的有效采样率，最低 1MS/s
-user_output_rate     = PC 端显示/导出的用户采样率，可低于 1MS/s
+hardware_sample_rate = FPGA 输出给后级 encoder/PC 的有效采样率，当前目标最低 100KS/s
+user_output_rate     = PC 端显示/导出的用户采样率，可低于硬件采样率
 physical_rate        = IDES8 输入端物理采样率
 OSR                  = physical_rate / hardware_sample_rate
 FCLK                 = physical_rate / 2
@@ -78,7 +78,7 @@ PLL_SAMPLE:
   osc_50m
     -> register-programmed rPLL
     -> CLKOUTD, fixed SDIV=2
-    -> FCLK path selector: K=1 direct, K=10 CLKDIV chain, K=100 CLKDIV chain
+    -> FCLK path selector: K=1 direct, K=10/K100/K200 CLKDIV chain
     -> selected capture FCLK
     -> CLKDIV/4 = capture PCLK
 ```
@@ -91,42 +91,47 @@ PLL_SAMPLE:
 
 `IDES8` 使用 DDR 采样，所以下表中的 `FCLK` 是 `physical_rate/2`，不是 `physical_rate`。例如 `hardware_sample_rate=800M` 且 `OSR1_BYPASS` 时，`physical_rate=800M`，`IDES8 FCLK=400M`，`PCLK=100M`。
 
-产品采样时钟路线固定为 `PLL CLKOUT -> CLKOUTD(SDIV=2) -> FCLK path selector -> IDES8 FCLK -> CLKDIV/4 -> IDES8 PCLK`。`DYN_SDIV_SEL` 在当前 Gowin rPLL primitive 中是 defparam，不是运行时端口，因此 `SDIV` 不进入产品寄存器表。`FCLK path selector` 只在 stopped-capture 状态切换，候选路径为：
+产品采样时钟路线固定为 `PLL CLKOUT -> CLKOUTD(SDIV=2) -> FCLK path selector -> IDES8 FCLK -> CLKDIV/4 -> IDES8 PCLK`。`DYN_SDIV_SEL` 在当前 Gowin rPLL primitive 中是 defparam，不是运行时端口，因此 `SDIV` 不进入产品寄存器表。rPLL `IDSEL/FBDSEL/ODSEL` 必须进入配置寄存器；当前板测中动态 `ODSEL != 0x3f` 不能 lock，因此产品基线低速档不依赖运行时 ODIV 切换，而是保持 `ODSEL=0x3f` 并用更大的固定 K path。`FCLK path selector` 只在 stopped-capture 状态切换，候选路径为：
 
 ```text
 K=1:   CLKOUTD direct
 K=10:  CLKOUTD -> CLKDIV /2 -> CLKDIV /5
 K=100: CLKOUTD -> CLKDIV /2 -> CLKDIV /5 -> CLKDIV /2 -> CLKDIV /5
+K=200: K=100 -> CLKDIV /2
 ```
 
-`CLKDIV` 的 `DIV_MODE` 也是静态参数，不是运行时任意分频器。RTL 可以同时实例化上述固定路径，并用 Gowin DCS 或经过 PR 验证的 clock selector 在 stopped-capture 状态选择其中一路作为 active `FCLK`。`PCLK` 必须从被选中的 active `FCLK` 再经 `CLKDIV/4` 生成。
+`CLKDIV` 的 `DIV_MODE` 也是静态参数，不是运行时任意分频器。RTL 可以同时实例化上述固定路径，并用 Gowin DCS 或经过 PR 验证的 clock selector 在 stopped-capture 状态选择其中一路作为 active `FCLK`。`PCLK` 必须从被选中的 active `FCLK` 再经 `CLKDIV/4` 生成。加入 `K=200` 后，probe 会占满 GW1N-LV4 当前可用 `6/6` 个 CLKDIV，产品集成必须重新评估 clock resource 余量。
 
-产品硬件采样下限定义为 `1MS/s`。低于 `1MS/s` 的用户显示/导出档位由 PC 端基于 `1MS/s` 数据继续滤波降采样；协议和软件必须区分：
+产品硬件采样下限不再定义为 `1MS/s`。当前单 bitstream、固定 `SDIV=2`、`K=1/10/100/200` 路线目标覆盖到 `100KS/s`；其中 `125KS/s` 由 `PLL CLKOUT=200MHz`、`K=200` 产生。低于已验证硬件档位、或当前路径不能零误差覆盖的用户显示/导出档位由 PC 端基于更高硬件采样率继续滤波降采样；协议和软件必须区分：
 
 ```text
-hardware_sample_rate = FPGA 实际采集和传输的有效采样率，最低 1MS/s
-user_output_rate     = PC 端显示/导出的用户采样率，可低于 1MS/s
+hardware_sample_rate = FPGA 实际采集和传输的有效采样率，当前目标最低 100KS/s
+user_output_rate     = PC 端显示/导出的用户采样率，可低于硬件采样率
 ```
 
-| hardware_sample_rate | OSR | physical_rate | IDES8 FCLK | PCLK by CLKDIV/4 | FCLK path K | PLL CLKOUT | fixed SDIV | PLL actual IDIV/FBDIV | SPI dynamic IDSEL/FBDSEL | max enabled channels |
+| hardware_sample_rate | OSR | physical_rate | IDES8 FCLK | PCLK by CLKDIV/4 | FCLK path K | PLL CLKOUT | fixed SDIV | PLL actual IDIV/FBDIV/ODIV | SPI dynamic IDSEL/FBDSEL/ODSEL | max enabled channels |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: |
-| 800M | 1 | 800M | 400M | 100M | 1 | 800M | 2 | 1 / 16 | 63 / 48 | 2 |
-| 600M | 1 | 600M | 300M | 75M | 1 | 600M | 2 | 1 / 12 | 63 / 52 | 2 |
-| 500M | 1 | 500M | 250M | 62.5M | 1 | 500M | 2 | 1 / 10 | 63 / 54 | 3 |
-| 400M | 2 | 800M | 400M | 100M | 1 | 800M | 2 | 1 / 16 | 63 / 48 | 4 |
-| 300M | 2 | 600M | 300M | 75M | 1 | 600M | 2 | 1 / 12 | 63 / 52 | 5 |
-| 200M | 4 | 800M | 400M | 100M | 1 | 800M | 2 | 1 / 16 | 63 / 48 | 8 |
-| 100M | 8 | 800M | 400M | 100M | 1 | 800M | 2 | 1 / 16 | 63 / 48 | 16 |
-| 80M | 8 | 640M | 320M | 80M | 1 | 640M | 2 | 5 / 64 | 59 / 0 | 16 |
-| 60M | 8 | 480M | 240M | 60M | 1 | 480M | 2 | 5 / 48 | 59 / 16 | 16 |
-| 50M | 8 | 400M | 200M | 50M | 1 | 400M | 2 | 1 / 8 | 63 / 56 | 16 |
-| 40M | 8 | 320M | 160M | 40M | 1 | 320M | 2 | 5 / 32 | 59 / 32 | 16 |
-| 30M | 8 | 240M | 120M | 30M | 1 | 240M | 2 | 5 / 24 | 59 / 40 | 16 |
-| 20M | 8 | 160M | 80M | 20M | 1 | 160M | 2 | 5 / 16 | 59 / 48 | 16 |
-| 10M | 8 | 80M | 40M | 10M | 10 | 800M | 2 | 1 / 16 | 63 / 48 | 16 |
-| 5M | 8 | 40M | 20M | 5M | 10 | 400M | 2 | 1 / 8 | 63 / 56 | 16 |
-| 2M | 8 | 16M | 8M | 2M | 10 | 160M | 2 | 5 / 16 | 59 / 48 | 16 |
-| 1M | 8 | 8M | 4M | 1M | 100 | 800M | 2 | 1 / 16 | 63 / 48 | 16 |
+| 800M | 1 | 800M | 400M | 100M | 1 | 800M | 2 | 1 / 16 / 2 | 63 / 48 / 63 | 2 |
+| 600M | 1 | 600M | 300M | 75M | 1 | 600M | 2 | 1 / 12 / 2 | 63 / 52 / 63 | 2 |
+| 500M | 1 | 500M | 250M | 62.5M | 1 | 500M | 2 | 1 / 10 / 2 | 63 / 54 / 63 | 3 |
+| 400M | 2 | 800M | 400M | 100M | 1 | 800M | 2 | 1 / 16 / 2 | 63 / 48 / 63 | 4 |
+| 300M | 2 | 600M | 300M | 75M | 1 | 600M | 2 | 1 / 12 / 2 | 63 / 52 / 63 | 5 |
+| 200M | 4 | 800M | 400M | 100M | 1 | 800M | 2 | 1 / 16 / 2 | 63 / 48 / 63 | 8 |
+| 100M | 8 | 800M | 400M | 100M | 1 | 800M | 2 | 1 / 16 / 2 | 63 / 48 / 63 | 16 |
+| 80M | 8 | 640M | 320M | 80M | 1 | 640M | 2 | 5 / 64 / 2 | 59 / 0 / 63 | 16 |
+| 60M | 8 | 480M | 240M | 60M | 1 | 480M | 2 | 5 / 48 / 2 | 59 / 16 / 63 | 16 |
+| 50M | 8 | 400M | 200M | 50M | 1 | 400M | 2 | 1 / 8 / 2 | 63 / 56 / 63 | 16 |
+| 40M | 8 | 320M | 160M | 40M | 1 | 320M | 2 | 5 / 32 / 2 | 59 / 32 / 63 | 16 |
+| 30M | 8 | 240M | 120M | 30M | 1 | 240M | 2 | 5 / 24 / 2 | 59 / 40 / 63 | 16 |
+| 20M | 8 | 160M | 80M | 20M | 1 | 160M | 2 | 5 / 16 / 2 | 59 / 48 / 63 | 16 |
+| 10M | 8 | 80M | 40M | 10M | 10 | 800M | 2 | 1 / 16 / 2 | 63 / 48 / 63 | 16 |
+| 5M | 8 | 40M | 20M | 5M | 10 | 400M | 2 | 1 / 8 / 2 | 63 / 56 / 63 | 16 |
+| 2M | 8 | 16M | 8M | 2M | 10 | 160M | 2 | 5 / 16 / 2 | 59 / 48 / 63 | 16 |
+| 1M | 8 | 8M | 4M | 1M | 100 | 800M | 2 | 1 / 16 / 2 | 63 / 48 / 63 | 16 |
+| 500K | 8 | 4M | 2M | 500K | 100 | 400M | 2 | 1 / 8 / 2 | 63 / 56 / 63 | 16 |
+| 200K | 8 | 1.6M | 800K | 200K | 100 | 160M | 2 | 5 / 16 / 2 | 59 / 48 / 63 | 16 |
+| 125K | 8 | 1M | 500K | 125K | 200 | 200M | 2 | 5 / 20 / 2 | 59 / 44 / 63 | 16 |
+| 100K | 8 | 800K | 400K | 100K | 200 | 160M | 2 | 5 / 16 / 2 | 59 / 48 / 63 | 16 |
 
 有效配置判定：
 
@@ -136,15 +141,16 @@ total_hardware_sample_rate = enabled_channels * hardware_sample_rate
 valid = (enabled_channels > 0) && (total_hardware_sample_rate <= 1.6GS/s)
 ```
 
-软件必须在写寄存器前完成上述校验。`SPI dynamic IDSEL/FBDSEL` 是高云动态端口编码，关系为 `IDSEL=64-IDIV`、`FBDSEL=64-FBDIV`。软件不得把表中的实际 `IDIV/FBDIV` 数值直接写入动态端口字段。
+软件必须在写寄存器前完成上述校验。`SPI dynamic IDSEL/FBDSEL/ODSEL` 是高云动态端口编码，关系为 `IDSEL=64-IDIV`、`FBDSEL=64-FBDIV`；`ODSEL` 必须按 Gowin rPLL ODSEL comparison table 写入，例如 `2->0x3f`、`16->0x38`、`32->0x30`、`80->0x18`、`128->0x00`。软件不得把表中的实际 `IDIV/FBDIV/ODIV` 数值直接写入动态端口字段。
 
 上述行不得直接宣布为正式软件档位。必须先验证：
 
-- `CLKOUTD(SDIV=2) -> K=1/10/100 FCLK path -> CLKDIV/4 -> IDES8 PCLK` 的 clock resource、placement 和 timing 是否在 GW1N-LV4LQ144C6/I5 上通过 PR。
+- `CLKOUTD(SDIV=2) -> K=1/10/100/200 FCLK path -> CLKDIV/4 -> IDES8 PCLK` 的 clock resource、placement 和 timing 是否在 GW1N-LV4LQ144C6/I5 上通过 PR。
+- `125KS/s` 必须通过外部 LA 实测。当前目标配置为 `PLL CLKOUT=200MHz`、`CLKOUTD=100MHz`、`K=200`、`FCLK=500KHz`、`PCLK=125KHz`。
 - K path 选择必须只在 stopped-capture 状态发生；切换后必须重新 reset/re-lock/warmup capture datapath。
 - 外部 LA 实测 `PCLK`，并由 `FCLK=4*PCLK` 反推确认目标频率。
 
-不再使用低 PFD/低 CLKOUT 方案覆盖 `500K..10K`。这些用户档位由 PC 端从 `1MS/s` 硬件数据继续滤波降采样。
+不允许使用低 PFD 的非法 rPLL 组合覆盖低速档。动态 `ODSEL != 0x3f` 已在板测中观察到不 lock，不作为当前产品基线。`50KS/s` 及以下在当前 `K=1/10/100/200` 路径下没有零误差配置，暂由 PC 端从更高硬件采样率继续滤波降采样；若产品必须硬件支持这些档位，应新增更大的固定 K path 并重新做 PR/LA 验证。
 
 ## 4. 系统主时钟与输出时钟
 
@@ -194,8 +200,9 @@ tx_byteclk = 125MHz
 | `0x02` | `CH_EN1` | RW / guarded | `0x00` | `channel_enable[15:8]`. |
 | `0x03` | `PLL_CTRL0` | RW / guarded | `0x00` | Gowin rPLL dynamic `IDSEL`. |
 | `0x04` | `PLL_CTRL1` | RW / guarded | `0x00` | Gowin rPLL dynamic `FBDSEL`. |
-| `0x05` | `PLL_CTRL2` | RW / guarded | `0x00` | Fixed FCLK path select. |
-| `0x06` | `PLL_CTRL3` | RW / guarded | `0x00` | PLL control flags. |
+| `0x05` | `PLL_CTRL2` | RW / guarded | `0x3f` | Gowin rPLL dynamic `ODSEL`. |
+| `0x06` | `PLL_CTRL3` | RW / guarded | `0x00` | Fixed FCLK path select. |
+| `0x07` | `PLL_CTRL4` | RW / guarded | `0x00` | PLL control flags. |
 | `0x10` | `CAPTURE_STATUS0` | RO | `0x01` | Capture flow status. |
 | `0x11` | `CAPTURE_STATUS1` | W1C | `0x00` | Sticky error/status flags. |
 | `0x12` | `SLOT_BUSY0` | RO | `0x00` | `slot_busy_mask[7:0]`. |
@@ -219,7 +226,7 @@ Reset value: `0x00`
 
 Note 1: `osr_mode` encoding is `0=OSR1_BYPASS`，`1=OSR2_FILTER`，`2=OSR4_FILTER`，`3=OSR8_FILTER`。这里的 OSR 是过采样滤波窗口，不是 clock divider。
 
-Note 2: `capture_enable` 从 `0` 写 `1` 时，硬件锁存 `CAPTURE_CTRL0[2:1]`、`CH_EN0/1`、`PLL_CTRL0/1/2/3` 为 active profile，配置 `PLL_SAMPLE`，等待 lock/warmup 后开始写 raw ring。
+Note 2: `capture_enable` 从 `0` 写 `1` 时，硬件锁存 `CAPTURE_CTRL0[2:1]`、`CH_EN0/1`、`PLL_CTRL0/1/2/3/4` 为 active profile，配置 `PLL_SAMPLE`，等待 lock/warmup 后开始写 raw ring。
 
 Note 3: `capture_enable` 从 `1` 写 `0` 时请求停止采样。停止过程中硬件不接收新样本，完成必要 slot/release 安全处理后复位 capture datapath，并回到 idle。
 
@@ -267,6 +274,19 @@ Note 1: 软件必须按 Gowin rPLL dynamic `FBDSEL` 语义写入该字段。若�
 
 ### 5.7 `PLL_CTRL2` (`0x05`)
 
+Reset value: `0x3f`
+
+| Bits | Field | Access | Reset | Description |
+| ---: | --- | --- | --- | --- |
+| `[7:6]` | `reserved` | RW guarded | `0` | Reserved, write `0`. |
+| `[5:0]` | `pll_odsel[5:0]` | RW guarded | `0x3f` | Gowin rPLL dynamic `ODSEL`. |
+
+Note 1: 软件必须按 Gowin rPLL ODSEL comparison table 写入该字段。当前板测只验证 `ODIV=2 -> 0x3f` 可 lock；其它 ODSEL 编码在当前 probe 上观察到不 lock，不得作为产品配置使用，除非后续有新的板测报告覆盖。
+
+Note 2: `pll_odsel` 只能在 stopped-capture 状态切换。切换后必须 reset/re-lock `PLL_SAMPLE`，并重新 warmup capture datapath。
+
+### 5.8 `PLL_CTRL3` (`0x06`)
+
 Reset value: `0x00`
 
 | Bits | Field | Access | Reset | Description |
@@ -274,11 +294,11 @@ Reset value: `0x00`
 | `[7:2]` | `reserved` | RW guarded | `0` | Reserved, write `0`. |
 | `[1:0]` | `fclk_div_path[1:0]` | RW guarded | `0` | Selected fixed FCLK path. |
 
-Note 1: `fclk_div_path` 映射为 `0=K1_DIRECT`，`1=K10_CLKDIV_CHAIN`，`2=K100_CLKDIV_CHAIN`，`3=reserved/illegal`。K path 只能在 stopped-capture 状态切换。
+Note 1: `fclk_div_path` 映射为 `0=K1_DIRECT`，`1=K10_CLKDIV_CHAIN`，`2=K100_CLKDIV_CHAIN`，`3=K200_CLKDIV_CHAIN`。K path 只能在 stopped-capture 状态切换。
 
-Note 2: `K=10` 由固定 `/2 * /5` CLKDIV 级联生成；`K=100` 由固定 `/2 * /5 * /2 * /5` CLKDIV 级联生成。该字段不是任意分频寄存器。
+Note 2: `K=10` 由固定 `/2 * /5` CLKDIV 级联生成；`K=100` 由固定 `/2 * /5 * /2 * /5` CLKDIV 级联生成；`K=200` 由 `K=100` 后接 `/2` 生成。该字段不是任意分频寄存器。
 
-### 5.8 `PLL_CTRL3` (`0x06`)
+### 5.9 `PLL_CTRL4` (`0x07`)
 
 Reset value: `0x00`
 
@@ -291,7 +311,7 @@ Note 1: `pll_reset_req=1` requests `PLL_SAMPLE` reset/re-lock during the next st
 
 Note 2: capture `FCLK` 来自 `PLL_SAMPLE CLKOUTD(SDIV=2)` 后的 selected K path。capture `PCLK` 必须由 active `FCLK` 经 Gowin `CLKDIV/4` 生成。
 
-### 5.9 `CAPTURE_STATUS0` (`0x10`)
+### 5.10 `CAPTURE_STATUS0` (`0x10`)
 
 Reset value: `0x01`
 
@@ -322,7 +342,7 @@ Reset value: `0x00`
 | `[1]` | `invalid_start_cfg` | W1C | `0` | Invalid start config sticky flag. |
 | `[0]` | `cfg_write_blocked` | W1C | `0` | Blocked config write sticky flag. |
 
-Note 1: `invalid_start_cfg` 覆盖 `channel_enable=0`、`pll_odiv_code` 非法、`osr_mode` 非法或 PLL 参数未通过本地合法性检查等启动前错误。
+Note 1: `invalid_start_cfg` 覆盖 `channel_enable=0`、`pll_odsel` 非法、`fclk_div_path` 非法、`osr_mode` 非法或 PLL 参数未通过本地合法性检查等启动前错误。
 
 Note 2: `cfg_write_blocked` 表示 `capture_enable=1` 时软件尝试修改 guarded 字段，该写入必须被硬件忽略。
 
@@ -349,7 +369,7 @@ Note 1: `slot_busy_mask[15:0]` 是调试和流控可视状态，不参与正常�
 ### 5.13 Capture start/stop 流程
 
 1. 软件确认 `CAPTURE_STATUS0.idle=1` 且 `CAPTURE_CTRL0.capture_enable=0`。
-2. 软件写 guarded 配置寄存器：`CAPTURE_CTRL0.osr_mode`、`CH_EN0/1`、`PLL_CTRL0/1/2/3`。
+2. 软件写 guarded 配置寄存器：`CAPTURE_CTRL0.osr_mode`、`CH_EN0/1`、`PLL_CTRL0/1/2/3/4`。
 3. 软件写 `CAPTURE_CTRL0.capture_enable=1`。
 4. 硬件锁存 byte register bank 为 active profile，复位 capture datapath，配置/等待 `PLL_SAMPLE`，等待 PCLK warmup。
 5. `clock_ready=1` 且 `warmup_done=1` 后，硬件置 `capture_active=1` 并开始采样。
@@ -358,7 +378,7 @@ Note 1: `slot_busy_mask[15:0]` 是调试和流控可视状态，不参与正常�
 
 ## 6. Clock Selector
 
-clock selector 按 active profile 中锁存的 `PLL_CTRL0/1/2/3` 字段配置 `PLL_SAMPLE`。capture `FCLK` 来自 `PLL_SAMPLE CLKOUTD(SDIV=2)` 后的固定 K path selector；capture `PCLK` 必须由 active `FCLK` 经 Gowin `CLKDIV/4` 生成。RTL 不根据采样率枚举做固定 profile 查表。
+clock selector 按 active profile 中锁存的 `PLL_CTRL0/1/2/3/4` 字段配置 `PLL_SAMPLE`。capture `FCLK` 来自 `PLL_SAMPLE CLKOUTD(SDIV=2)` 后的固定 K path selector；capture `PCLK` 必须由 active `FCLK` 经 Gowin `CLKDIV/4` 生成。RTL 不根据采样率枚举做固定 profile 查表。
 
 推荐模块边界：
 
@@ -369,7 +389,8 @@ hb_global_sample_clock_select
   input  capture_disable
   input  pll_idsel_active[5:0]
   input  pll_fbdsel_active[5:0]
-  input  fclk_div_path_active[1:0]     // 0=K1, 1=K10, 2=K100
+  input  pll_odsel_active[5:0]
+  input  fclk_div_path_active[1:0]     // 0=K1, 1=K10, 2=K100, 3=K200
   input  pll_reset_req_active
   input  osr_mode_active[1:0]
   output capture_fclk
@@ -383,10 +404,10 @@ hb_global_sample_clock_select
 - capture FCLK 必须来自 `PLL_SAMPLE CLKOUTD(SDIV=2)` 后的 fixed K path selector。
 - capture PCLK 必须来自 active `capture_fclk` 的 Gowin `CLKDIV/4`，不得直接使用 `CLKOUTD` 替代 `PCLK`。
 - `DYN_SDIV_SEL` 不进入产品寄存器表；当前产品基线固定为 `SDIV=2`。
-- `fclk_div_path_active=3` 为非法配置，启动时必须拒绝并置位 `invalid_start_cfg`。
+- `fclk_div_path_active` 四个编码均为有效配置；其它 clock profile 合法性由软件在写寄存器前校验。
 - `sys_clk` 来源必须来自独立 `PLL_SYS_FIXED`，不得经过 `hb_global_sample_clock_select`。
 - 底层使用 Gowin rPLL、CLKDIV primitive 或已验证 wrapper。
-- PLL 参数来自 start 时锁存的 active `PLL_CTRL0/1/2/3` 字段。
+- PLL 参数来自 start 时锁存的 active `PLL_CTRL0/1/2/3/4` 字段。
 - `osr_mode_active` 只传递给 datapath，不反向推导 clock 参数。
 - clock switch 控制路径按 stopped-state control path 约束。
 - PR 报告必须单独列出 `PLL_SYS_FIXED`、`PLL_SAMPLE`、`CLKDIV`、`DHCEN`、`PRIMARY/GCLK` 占用；若实现额外使用 DCS，也必须单独列出并说明用途。
