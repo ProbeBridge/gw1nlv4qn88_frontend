@@ -13,8 +13,6 @@
 //   pin143: MODE1
 //   pin144: MODE0
 
-IO_LOC "osc_20m" 56;
-
 IO_LOC "spi_cs_n" 3;
 IO_LOC "spi_sck" 6;
 IO_LOC "spi_mosi" 8;
@@ -27,8 +25,6 @@ IO_LOC "dbg_pin9" 9;
 IO_LOC "dbg_pin7" 7;
 IO_LOC "dbg_pin142" 142;
 IO_LOC "dbg_pin141" 141;
-
-IO_PORT "osc_20m" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
 
 IO_PORT "spi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_PORT "spi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;

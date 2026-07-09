@@ -11,7 +11,7 @@ not depend on the root `src/rtl` tree.
 The build proves the control/debug base for later 4-channel Stage A capture:
 
 - ESP32-P4 compatible 6-byte SPI read/write protocol.
-- SPI request crossing into the `osc_20m`/`sys_clk` domain.
+- SPI request crossing into the internal OSC `sys_clk` domain.
 - One internal 512 x 36-bit ILA implemented as inferred SDPB BSRAM.
 - ILA arm, force-trigger, done status, trigger address, and SPI readback.
 - Six external debug pins limited to currently headered safe pins.
@@ -49,7 +49,6 @@ SPI/control pins stay on the already validated LQ144 wiring:
 | `spi_mosi` | 8 |
 | `spi_miso` | 10 |
 | `irq` | 12 |
-| `osc_20m` | 56 |
 
 ## Register map subset
 
@@ -69,6 +68,10 @@ SPI/control pins stay on the already validated LQ144 wiring:
 For this first implementation, keep SPI SCK at or below 1 MHz. The readback byte
 is returned in the same 6-byte transaction, and the sys-clock response must
 arrive before the response byte is shifted out.
+
+The board build now uses the GW1N-4B internal `OSC` primitive for `sys_clk`.
+`FREQ_DIV=10` gives an expected debug-domain clock of about 21 MHz, so the
+build no longer depends on an external clock at pin 56.
 
 ## Simulation
 
@@ -113,15 +116,16 @@ Result:
 - Setup violated endpoints: `0`
 - Hold violated endpoints: `0`
 - Actual Fmax:
-  - `sys_clk` constraint `20.000MHz`, actual `58.016MHz`
-  - `spi_sck` constraint `1.000MHz`, actual `99.746MHz`
+  - `sys_clk` constraint `21.000MHz`, actual `66.026MHz`
+  - `spi_sck` constraint `1.000MHz`, actual `68.914MHz`
 - Resource:
   - Logic `484/4608` (`11%`)
   - Registers `326/3756` (`9%`)
-  - CLS `355/2304` (`16%`)
-  - I/O ports `12/120` (`10%`)
+  - CLS `367/2304` (`16%`)
+  - I/O ports `11/120` (`10%`)
   - BSRAM `1/10`, one `SDPB`
   - PRIMARY clocks `2/8`
+  - OSC `1/1`
 
 Known warning:
 
@@ -160,6 +164,81 @@ Known warning:
    - pin 15 is high while ILA is armed.
    - pin 11 goes high after trigger.
    - pin 9 goes high after capture completes.
+
+## Board result, 2026-07-09
+
+The updated internal-OSC build was programmed through ESP32-P4/OpenOCD:
+
+```text
+JTAG IDCODE: 0x1100381b
+final user code: 0x00002e1d
+final SRAM status: 0x0001f020
+DONE/READY/POR: asserted
+```
+
+After programming, P4 SPI register access passed:
+
+```text
+read 0x00 -> 0xa6
+read 0x01 -> 0x10
+read 0x02 -> 0x5a
+write 0x02 = 0x3c
+read 0x02 -> 0x3c
+```
+
+Online ILA export is implemented in:
+
+```text
+G:\agent_test_project\daplinkv2_hw\code\hbprobe\tools\hbprobe_fpga_spi.py
+```
+
+Example force-trigger capture:
+
+```powershell
+python tools\hbprobe_fpga_spi.py ila-capture `
+  --clock 1000000 --mode 0 `
+  --post-depth 8 `
+  --force-trigger `
+  --out-prefix capture\fpga_spi_ila_internal_osc_20260709_1131
+```
+
+Example internal signal trigger on `bus_rd_en`:
+
+```powershell
+python tools\hbprobe_fpga_spi.py ila-capture `
+  --clock 1000000 --mode 0 `
+  --post-depth 8 `
+  --trigger-mask 0x00020000 `
+  --trigger-value 0x00020000 `
+  --no-force-trigger `
+  --out-prefix capture\fpga_spi_ila_bus_rd_trigger_20260709_1131
+```
+
+Generated files:
+
+- `capture\fpga_spi_ila_internal_osc_20260709_1131.vcd`
+- `capture\fpga_spi_ila_internal_osc_20260709_1131.sr`
+- `capture\fpga_spi_ila_internal_osc_20260709_1131.dsl`
+- `capture\fpga_spi_ila_bus_rd_trigger_20260709_1131.vcd`
+- `capture\fpga_spi_ila_bus_rd_trigger_20260709_1131.sr`
+- `capture\fpga_spi_ila_bus_rd_trigger_20260709_1131.dsl`
+
+The non-force-trigger capture reported:
+
+```text
+samples=512 status=0x30 trigger_addr=0x032 trigger_index=502
+final_wr_addr=0x03b wr_addr=0x03c sample_count=511
+trigger sample word=0xc3120120, bus_rd_en=1, force=0
+```
+
+`sigrok-cli` successfully opened the generated `.sr` file:
+
+```text
+Samplerate: 21000000
+Channels: 32
+Logic unitsize: 4
+Logic sample count: 512
+```
 
 ## Next integration step
 

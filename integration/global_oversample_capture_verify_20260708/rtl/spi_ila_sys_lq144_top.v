@@ -1,7 +1,9 @@
 `timescale 1ns / 1ps
 
 module spi_ila_sys_lq144_top (
+`ifdef SIM
     input  wire osc_20m,
+`endif
     input  wire spi_cs_n,
     input  wire spi_sck,
     input  wire spi_mosi,
@@ -15,12 +17,23 @@ module spi_ila_sys_lq144_top (
     output wire dbg_pin142,
     output wire dbg_pin141
 );
+    wire sys_clk;
+
+`ifdef SIM
+    assign sys_clk = osc_20m;
+`else
+    OSC u_sys_osc (
+        .OSCOUT(sys_clk)
+    );
+    defparam u_sys_osc.FREQ_DIV = 10;
+    defparam u_sys_osc.DEVICE = "GW1N-4B";
+`endif
+
     reg [7:0] por_shift = 8'hff;
-    always @(posedge osc_20m) begin
+    always @(posedge sys_clk) begin
         por_shift <= {por_shift[6:0], 1'b0};
     end
 
-    wire sys_clk = osc_20m;
     wire sys_reset = |por_shift;
 
     wire        bus_wr_en;
