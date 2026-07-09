@@ -4,13 +4,15 @@
 //   CH0/pin23: capture PCLK = active IDES8 FCLK / 4
 //   CH1/pin24: clock enable
 //   CH2/pin25: PLL lock
-//   CH3..CH7/pin26..30: profile index bits[4:0]
+//   CH3/pin26: FCLK path bit0
+//   CH4/pin27: FCLK path bit1
+//   CH5..CH7/pin28..30: profile index bits[2:0]
 //   CH8/pin38: SPI MISO debug
 //   CH9/pin39: IRQ
 //   CH10/pin40: PLL reset
-//   CH11..CH12/pin41..42: OSR code
-//   CH13/pin43: PLL CLKOUT debug, only useful at low profiles
-//   CH14/pin44: IDES8 FCLK debug, only useful at low profiles
+//   CH11..CH12/pin41..42: fixed SDIV low bits
+//   CH13/pin43: K=10 FCLK debug, only useful at low profiles
+//   CH14/pin44: K=100 FCLK debug, only useful at low profiles
 //   CH15/pin45: sys_clk/4 heartbeat
 
 IO_LOC "osc_50m" 98;

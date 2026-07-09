@@ -41,9 +41,15 @@ module spi_pll_clock_la_lq144_top #(
     reg [15:0] pll_reset_shift;
     reg [5:0]  pll_idsel;
     reg [5:0]  pll_fbdsel;
+    reg [1:0]  fclk_path_sel;
 
     wire pll_reset = sys_reset || !clk_enable || (|pll_reset_shift);
     wire pll_clkout;
+    wire capture_fclk_base;
+    wire capture_fclk_k10_div2;
+    wire capture_fclk_k10;
+    wire capture_fclk_k100_div2;
+    wire capture_fclk_k100;
     wire capture_fclk;
     wire capture_pclk_raw;
     wire pll_lock;
@@ -57,9 +63,67 @@ module spi_pll_clock_la_lq144_top #(
         .idsel(pll_idsel),
         .fbdsel(pll_fbdsel),
         .clkout(pll_clkout),
-        .clkoutd(capture_fclk),
+        .clkoutd(capture_fclk_base),
         .lock(pll_lock)
     );
+
+    gowin_clkdiv_local #(
+        .DIV_MODE("2")
+    ) u_fclk_k10_div2 (
+        .hclkin(capture_fclk_base),
+        .reset(pll_reset || !pll_lock),
+        .clkout(capture_fclk_k10_div2)
+    );
+
+    gowin_clkdiv_local #(
+        .DIV_MODE("5")
+    ) u_fclk_k10_div5 (
+        .hclkin(capture_fclk_k10_div2),
+        .reset(pll_reset || !pll_lock),
+        .clkout(capture_fclk_k10)
+    );
+
+    gowin_clkdiv_local #(
+        .DIV_MODE("2")
+    ) u_fclk_k100_div2 (
+        .hclkin(capture_fclk_k10),
+        .reset(pll_reset || !pll_lock),
+        .clkout(capture_fclk_k100_div2)
+    );
+
+    gowin_clkdiv_local #(
+        .DIV_MODE("5")
+    ) u_fclk_k100_div5 (
+        .hclkin(capture_fclk_k100_div2),
+        .reset(pll_reset || !pll_lock),
+        .clkout(capture_fclk_k100)
+    );
+
+    wire [3:0] fclk_dcs_sel =
+        (fclk_path_sel == 2'd0) ? 4'b0001 :
+        (fclk_path_sel == 2'd1) ? 4'b0010 :
+        (fclk_path_sel == 2'd2) ? 4'b0100 :
+                                  4'b0001;
+
+`ifdef SIM
+    assign capture_fclk =
+        (fclk_path_sel == 2'd0) ? capture_fclk_base :
+        (fclk_path_sel == 2'd1) ? capture_fclk_k10 :
+        (fclk_path_sel == 2'd2) ? capture_fclk_k100 :
+                                  capture_fclk_base;
+`else
+    wire gw_gnd_dcs = 1'b0;
+    DCS u_capture_fclk_dcs (
+        .CLKOUT(capture_fclk),
+        .CLK0(capture_fclk_base),
+        .CLK1(capture_fclk_k10),
+        .CLK2(capture_fclk_k100),
+        .CLK3(gw_gnd_dcs),
+        .CLKSEL(fclk_dcs_sel),
+        .SELFORCE(gw_gnd_dcs)
+    );
+    defparam u_capture_fclk_dcs.DCS_MODE = "RISING";
+`endif
 
     gowin_clkdiv4_local u_capture_pclk_div4 (
         .hclkin(capture_fclk),
@@ -114,6 +178,7 @@ module spi_pll_clock_la_lq144_top #(
             clk_enable <= 1'b0;
             pll_idsel <= 6'd63;
             pll_fbdsel <= 6'd48;
+            fclk_path_sel <= 2'd0;
             pll_reset_shift <= 16'hffff;
             scratch <= 8'h5a;
             write_count <= 8'd0;
@@ -165,6 +230,10 @@ module spi_pll_clock_la_lq144_top #(
                         pll_fbdsel <= bus_wdata[5:0];
                         pll_reset_shift <= 16'hffff;
                     end
+                    8'h35: begin
+                        fclk_path_sel <= (bus_wdata[1:0] <= 2'd2) ? bus_wdata[1:0] : 2'd0;
+                        pll_reset_shift <= 16'hffff;
+                    end
                     8'h34: begin
                         if (bus_wdata[0]) begin
                             pll_reset_shift <= 16'hffff;
@@ -180,7 +249,7 @@ module spi_pll_clock_la_lq144_top #(
     always @* begin
         case (bus_addr)
             8'h00: bus_rdata = 8'ha9;
-            8'h01: bus_rdata = 8'h60;
+            8'h01: bus_rdata = 8'h61;
             8'h02: bus_rdata = scratch;
             8'h03: bus_rdata = write_count;
             8'h04: bus_rdata = read_count;
@@ -208,6 +277,15 @@ module spi_pll_clock_la_lq144_top #(
             8'h32: bus_rdata = CLKOUTD_SDIV_U8;
             8'h33: bus_rdata = 8'd2;
             8'h34: bus_rdata = 8'd0;
+            8'h35: bus_rdata = {6'd0, fclk_path_sel};
+            8'h36: begin
+                case (fclk_path_sel)
+                    2'd0: bus_rdata = 8'd1;
+                    2'd1: bus_rdata = 8'd10;
+                    2'd2: bus_rdata = 8'd100;
+                    default: bus_rdata = 8'd0;
+                endcase
+            end
             default: bus_rdata = 8'd0;
         endcase
     end
@@ -215,17 +293,17 @@ module spi_pll_clock_la_lq144_top #(
     assign dbg_pin23 = capture_pclk;
     assign dbg_pin24 = clk_enable;
     assign dbg_pin25 = pll_lock;
-    assign dbg_pin26 = config_tag[0];
-    assign dbg_pin27 = config_tag[1];
-    assign dbg_pin28 = config_tag[2];
-    assign dbg_pin29 = config_tag[3];
-    assign dbg_pin30 = config_tag[4];
+    assign dbg_pin26 = fclk_path_sel[0];
+    assign dbg_pin27 = fclk_path_sel[1];
+    assign dbg_pin28 = config_tag[0];
+    assign dbg_pin29 = config_tag[1];
+    assign dbg_pin30 = config_tag[2];
     assign dbg_pin38 = spi_miso_dbg;
     assign dbg_pin39 = irq;
     assign dbg_pin40 = pll_reset;
     assign dbg_pin41 = CLKOUTD_SDIV_U8[0];
     assign dbg_pin42 = CLKOUTD_SDIV_U8[1];
-    assign dbg_pin43 = 1'b0;
-    assign dbg_pin44 = 1'b0;
+    assign dbg_pin43 = capture_fclk_k10;
+    assign dbg_pin44 = capture_fclk_k100;
     assign dbg_pin45 = sys_div_count[1];
 endmodule

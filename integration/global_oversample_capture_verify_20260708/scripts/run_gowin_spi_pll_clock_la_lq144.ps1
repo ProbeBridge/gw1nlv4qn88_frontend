@@ -1,6 +1,4 @@
 param(
-    [ValidateSet(2, 10, 20)]
-    [int] $Sdiv = 2,
     [int] $LicenseRetryCount = 5,
     [int] $LicenseRetryDelaySeconds = 10
 )
@@ -13,15 +11,11 @@ Remove-Item Env:QT_QPA_PLATFORM -ErrorAction SilentlyContinue
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Resolve-Path (Join-Path $scriptDir "..")
 $project = Join-Path $root "fpga_spi_pll_clock_la_lq144.gprj"
-$topModule = @{
-    2 = "spi_pll_clock_la_lq144_top"
-    10 = "spi_pll_clock_la_sdiv10_lq144_top"
-    20 = "spi_pll_clock_la_sdiv20_lq144_top"
-}[$Sdiv]
-$outBase = if ($Sdiv -eq 2) { "fpga_spi_pll_clock_la_lq144" } else { "fpga_spi_pll_clock_la_lq144_sdiv$Sdiv" }
+$topModule = "spi_pll_clock_la_lq144_top"
+$outBase = "fpga_spi_pll_clock_la_lq144"
 $logDir = Join-Path $root "reports\gowin_spi_pll_clock_la_lq144"
-$log = Join-Path $logDir "gw_sh_sdiv$Sdiv.log"
-$tcl = Join-Path $logDir "run_sdiv$Sdiv.tcl"
+$log = Join-Path $logDir "gw_sh_sdiv2_kpath.log"
+$tcl = Join-Path $logDir "run_sdiv2_kpath.tcl"
 
 $gowinCandidates = @(
     "C:\Gowin\Gowin_V1.9.12.03_x64\IDE\bin\gw_sh.exe",
