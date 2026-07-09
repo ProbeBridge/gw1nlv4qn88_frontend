@@ -200,6 +200,13 @@ tx_byteclk = 125MHz
 
 全局 capture 使用 8-bit register bank。宽字段必须拆成多个 8-bit 寄存器，RTL 不再定义 32-bit/64-bit 逻辑寄存器接口。
 
+2026-07-09 的 SDIV=4 direct 板测收敛出以下寄存器边界：
+
+- 产品寄存器只保存当前 start 所需的 active profile：`osr_mode`、`channel_enable`、`IDSEL/FBDSEL/ODSEL`、`pll_reset_req`。`SDIV=4` 是 bitstream/static defparam，不是运行时寄存器。
+- 产品寄存器不保存 `hardware_sample_rate` 或 `user_output_rate`。`hardware_sample_rate` 是软件根据 PLL profile 和 `osr_mode` 计算出的 FPGA 实际采样率；`user_output_rate` 属于 PC/上层元数据，可通过 PC 端重采样低于硬件采样率。
+- 当前产品主线不使用 `fclk_div_path`，该字段必须为 `0`。非零写入只能作为非法配置处理，不能在 RTL 内部解释为隐藏分频表。
+- 本章 5.1 到 5.14 是产品寄存器边界。5.15 只记录 `spi_pll_sdiv4_direct_la_lq144_top` 验证 probe 的调试寄存器，不能原样复制为最终产品 register map。
+
 ### 5.1 寄存器列表
 
 | Offset | Register | Access | Reset | Function |
@@ -222,6 +229,8 @@ Note 1: `guarded` 字段只能在 `CAPTURE_CTRL0.capture_enable=0` 时修改。�
 Note 2: `mixed` 表示同一个 8-bit 寄存器内既有普通 RW 位，也有 guarded 位，具体以 bit 展开表为准。
 
 Note 3: W1C 位写 `1` 清除，写 `0` 保持；RO 位由硬件维护，软件写入无效。
+
+Note 4: `0x20..0x3b` 在 SDIV=4 direct 验证 bitstream 中存在，但属于 5.15 的 validation-probe-only 调试寄存器；产品寄存器表不得依赖这些地址保存采样率元数据。
 
 ### 5.2 `CAPTURE_CTRL0` (`0x00`)
 
@@ -270,6 +279,8 @@ Reset value: `0x00`
 
 Note 1: 软件必须按 Gowin rPLL dynamic `IDSEL` 语义写入该字段。若目标实际分频值为 `IDIV`，则动态端口编码为 `IDSEL=64-IDIV`。RTL 不用采样率表反向推导。
 
+Note 2: 软件只能写入已按官方 PLL 范围和板测结果确认的 profile。精确 `4MS/s/2MS/s/1MS/s/500KS/s` 等用户显示档位不能从该字段反推或承诺；若没有精确合法 profile，应由 PC 端从更高合法硬件采样率重采样。
+
 ### 5.6 `PLL_CTRL1` (`0x04`)
 
 Reset value: `0x00`
@@ -281,6 +292,8 @@ Reset value: `0x00`
 
 Note 1: 软件必须按 Gowin rPLL dynamic `FBDSEL` 语义写入该字段。若目标实际反馈倍频值为 `FBDIV`，则动态端口编码为 `FBDSEL=64-FBDIV`，并保证 PFD/VCO 范围合法。
 
+Note 2: 对当前 50MHz 输入约束，软件必须保持 `FPFD=50MHz/IDIV >= 3MHz`、`FVCO=CLKOUT*ODIV` 落在官方范围内，并检查 `CLKOUT` 输出范围。RTL 不做浮点/分数频率计算。
+
 ### 5.7 `PLL_CTRL2` (`0x05`)
 
 Reset value: `0x3f`
@@ -290,7 +303,7 @@ Reset value: `0x3f`
 | `[7:6]` | `reserved` | RW guarded | `0` | Reserved, write `0`. |
 | `[5:0]` | `pll_odsel[5:0]` | RW guarded | `0x3f` | Gowin rPLL dynamic `ODSEL`. |
 
-Note 1: 软件必须按 Gowin rPLL ODSEL comparison table 写入该字段。当前 `SDIV=4 direct` 板测已验证 `ODIV=2/4/8/16/32` 可在 stopped-state 通过 USB-SPI 配置并重新 lock；历史动态低频 probe 另验证 `ODIV=128 -> 0x00` 可用。未验证编码不得作为产品配置使用。
+Note 1: 软件必须按 Gowin rPLL ODSEL comparison table 写入该字段。当前 `SDIV=4 direct` 板测已验证 `ODIV=2/4/8/16/32` 可在 stopped-state 通过 USB-SPI 配置并重新 lock；历史动态低频 probe 另验证 `ODIV=128 -> 0x00` 可用，但它不是 SDIV=4 direct 主线的验收结果。`ODIV=64/128` 若要进入 SDIV=4 direct 产品 profile，必须补做对应 bitstream 的 USB-SPI + DSLogic 验证。未验证编码不得作为产品配置使用。
 
 Note 2: `pll_odsel` 只能在 stopped-capture 状态切换。切换后必须 reset/re-lock `PLL_SAMPLE`，并重新 warmup capture datapath。
 
@@ -305,7 +318,7 @@ Reset value: `0x00`
 
 Note 1: 当前产品基线不使用 FCLK predivider，`fclk_div_path` 必须写 `0` 并在 RTL 中按 reserved 处理。LV4 产品基线不得使用会占满 `CLKDIV` 的 `K10/K100/K200` 多级链。
 
-Note 2: 2026-07-09 历史低频 probe 验证过单级 FCLK predivider `/5` 和 `/4`，再接固定 `PCLK /4`，总计 `CLKDIV 2/6`。这些结果不进入当前 `800MS/s..5MS/s` 主线；若后续恢复 predivider/profile，必须重新做 PR、USB-SPI 和 LA 验证。
+Note 2: 2026-07-09 历史低频 probe 验证过单级 FCLK predivider `/5` 和 `/4`，再接固定 `PCLK /4`，总计 `CLKDIV 2/6`。这些结果不进入当前 `800MS/s..5MS/s` 主线；若后续恢复 predivider/profile，必须作为新的 clock selector 方案重新做 PR、USB-SPI 和 LA 验证。
 
 ### 5.9 `PLL_CTRL4` (`0x07`)
 
@@ -337,7 +350,7 @@ Reset value: `0x01`
 
 Note 1: `starting/capture_active/stopping/idle` 是互斥流程状态。复位后 `idle=1`；启动过程中 `starting=1`；进入采样后 `capture_active=1`；停止过程中 `stopping=1`。
 
-### 5.10 `CAPTURE_STATUS1` (`0x11`)
+### 5.11 `CAPTURE_STATUS1` (`0x11`)
 
 Reset value: `0x00`
 
@@ -355,7 +368,7 @@ Note 1: `invalid_start_cfg` 覆盖 `channel_enable=0`、`pll_odsel` 非法、`fc
 
 Note 2: `cfg_write_blocked` 表示 `capture_enable=1` 时软件尝试修改 guarded 字段，该写入必须被硬件忽略。
 
-### 5.11 `SLOT_BUSY0` (`0x12`)
+### 5.12 `SLOT_BUSY0` (`0x12`)
 
 Reset value: `0x00`
 
@@ -365,7 +378,7 @@ Reset value: `0x00`
 
 Note 1: `slot_busy_mask[group_id*4 + slot]=1` 表示该 group/slot 已提交 descriptor 且尚未 release。
 
-### 5.12 `SLOT_BUSY1` (`0x13`)
+### 5.13 `SLOT_BUSY1` (`0x13`)
 
 Reset value: `0x00`
 
@@ -375,15 +388,46 @@ Reset value: `0x00`
 
 Note 1: `slot_busy_mask[15:0]` 是调试和流控可视状态，不参与正常采样率推导。
 
-### 5.13 Capture start/stop 流程
+### 5.14 Capture start/stop 流程
 
 1. 软件确认 `CAPTURE_STATUS0.idle=1` 且 `CAPTURE_CTRL0.capture_enable=0`。
-2. 软件写 guarded 配置寄存器：`CAPTURE_CTRL0.osr_mode`、`CH_EN0/1`、`PLL_CTRL0/1/2/3/4`。
+2. 软件写 guarded 配置寄存器：`CAPTURE_CTRL0.osr_mode`、`CH_EN0/1`、`PLL_CTRL0/1/2/3/4`，并保证 `PLL_CTRL3.fclk_div_path=0`。
 3. 软件写 `CAPTURE_CTRL0.capture_enable=1`。
 4. 硬件锁存 byte register bank 为 active profile，复位 capture datapath，配置/等待 `PLL_SAMPLE`，等待 PCLK warmup。
 5. `clock_ready=1` 且 `warmup_done=1` 后，硬件置 `capture_active=1` 并开始采样。
 6. 软件写 `CAPTURE_CTRL0.capture_enable=0` 请求停止。
 7. 硬件停止接收新样本，等待必要 slot/release 安全点，复位 capture datapath，最终置 `idle=1`。
+
+### 5.15 SDIV=4 direct validation probe 寄存器
+
+本节只记录 `spi_pll_sdiv4_direct_la_lq144_top` 的验证寄存器，目的是让 USB-SPI 脚本和外部 LA 结果可复现。该 probe 直接使用当前 raw 8-bit SPI protocol：`read8 = 0x03, addr, 0x00`，`write8 = 0x02, addr, data`。这些地址不是产品寄存器分配承诺。
+
+| Offset | Access | Function |
+| ---: | --- | --- |
+| `0x00` | RO | probe ID，固定 `0xa9`。 |
+| `0x01` | RO | probe firmware version，SDIV=4 direct 验证版本为 `0x65`。 |
+| `0x02` | RW | scratch register，用于 SPI read/write smoke。 |
+| `0x03` | RO | write transaction counter。 |
+| `0x04` | RO | read transaction counter。 |
+| `0x05` | RO | last accessed address。 |
+| `0x06` | RO | last write data。 |
+| `0x08` | RO | IRQ debug bit。 |
+| `0x20` | RW | probe clock enable，bit0 有效；写入会触发 PLL reset hold。 |
+| `0x21` | RO | probe status：`{4'd0, pll_reset, lock_stable, pll_lock, clk_enable}`；脚本以低 3 bit 为 `0x7` 判定 ready。 |
+| `0x22` | RW | config tag，LA CH5..CH7 输出低 3 bit。 |
+| `0x23` | RO | topology marker，SDIV=4 direct 固定 `0xd4`。 |
+| `0x24..0x27` | RW/RO shadow | target hardware sample rate，little-endian，仅用于脚本回读校验。 |
+| `0x28..0x2b` | RW/RO shadow | expected IDES8 `FCLK`，little-endian，仅用于脚本回读校验。 |
+| `0x2c..0x2f` | RW/RO shadow | expected `PCLK`，little-endian，仅用于脚本回读校验。 |
+| `0x30` | RW/RO | dynamic `IDSEL[5:0]`，写入会触发 PLL reset hold。 |
+| `0x31` | RW/RO | dynamic `FBDSEL[5:0]`，写入会触发 PLL reset hold。 |
+| `0x32` | RO | static `SDIV` readback，当前为 `4`。 |
+| `0x33` | RW/RO | dynamic `ODSEL[5:0]`，写入会触发 PLL reset hold。 |
+| `0x34` | WO | bit0 写 `1` 请求 PLL reset hold；读回固定 `0`。 |
+| `0x35..0x37` | RO | lock stable counter，little-endian 17-bit。 |
+| `0x38..0x3b` | RW/RO shadow | expected PLL `CLKOUT/FCLK`，little-endian，仅用于脚本回读校验。 |
+
+probe 中 `0x24..0x2f` 和 `0x38..0x3b` 都是 host-side 验证 shadow，不参与 RTL 频率生成。正式产品若需要保存 profile ID、用户显示采样率或 PC 重采样目标，应放在上层协议或另行设计的产品寄存器中，不能沿用这些 probe shadow 地址。
 
 ## 6. Clock Selector
 

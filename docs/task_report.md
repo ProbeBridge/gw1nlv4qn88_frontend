@@ -6043,3 +6043,10 @@ Implemented a focused SPI dynamic-ODIV rPLL probe under integration/global_overs
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Built fpga_spi_pll_sdiv4_direct_la_lq144, programmed via OpenOCD/JTAG, verified USB-SPI dynamic PLL profiles and DSLogic CH0 PCLK capture for 800MS/s..5MS/s. Updated the global oversample design baseline to CLKOUT->FCLK and CLKOUTD(SDIV=4)->PCLK, with <5MS/s deferred to PC-side downsampling.
+
+## Register chapter SDIV4 direct revision
+
+- Time: 2026-07-10 07:10:33
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Revised the global oversample design register section after SDIV=4 direct board validation. Product registers now explicitly exclude hardware_sample_rate/user_output_rate metadata, require fclk_div_path=0, keep SDIV as a static bitstream parameter, constrain ODIV64/128 until SDIV4 direct board validation, and document the spi_pll_sdiv4_direct_la_lq144_top 0x20..0x3b registers as validation-probe-only.
