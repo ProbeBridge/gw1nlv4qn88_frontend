@@ -5975,3 +5975,71 @@ Next step:
 - Capture with CS falling-edge trigger on CH8 and decode using sigrok SPI decoder, expecting MOSI 03 00 00 00 00 and MISO final read data A7 for read 0x00.
 - If CH5/DQ1 shows A7 but ESP reads 0x00, debug ESP32-P4 GP-SPI3 input/line-mode setup.
 - If CH5/DQ1 stays low while MOSI is correct and IRQ toggles, debug FPGA read-output timing/enable path.
+
+## Archive QSPI and ILA debug paths
+
+- Time: 2026-07-09 20:19:59
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Decision:
+- QSPI and on-chip ILA paths are no longer considered for the near-term GW1N-LV4 implementation because they consume too much logic/BSRAM resource.
+
+Action:
+- Created repository-root archive directory abandoned_qspi_ila_20260709.
+- Moved QSPI register bridge, QSPI ILA_SYS top, constraints, projects, scripts, simulations, and docs into the archive.
+- Moved SPI ILA_SYS and Stage-A SPI ILA probe files plus their capture evidence into the archive.
+- Moved already-ignored Gowin/simulation generated artifacts under abandoned_qspi_ila_20260709/ignored_generated and kept that subtree ignored.
+- Updated integration/global_oversample_capture_verify_20260708/BASELINE.md so the active baseline no longer lists QSPI or on-chip ILA debug routes as current work.
+
+Active direction:
+- Continue with resource-aware SPI-controlled PLL/Stage-A/product integration paths.
+- Do not reintroduce QSPI or on-chip ILA unless the resource budget decision changes.
+
+## JTAG SRAM programming retest after rewiring
+
+- Time: 2026-07-09 20:59:28
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Retested ESP32-P4 CMSIS-DAP/OpenOCD JTAG after reverting the temporary local TMS/TDI source diff. Commands used OpenOCD 0.12.0+dev with interface/cmsis-dap.cfg, transport select jtag, fpga/gowin_gw1n.cfg, and adapter speed 100 kHz for scan_chain; 1000 kHz SRAM load had the same symptom. Current local hbprobe source remains clean and defines TCK=IO32, TMS=IO27, TDI=IO26, TDO=IO23. OpenOCD initializes CMSIS-DAP JTAG but reports SWCLK/TCK=1, SWDIO/TMS=1, TDI=1, TDO=0 and scan_chain fails all zeroes with gw1n.tap IR capture saw 0x0 not 0x1. A non-DAP hbprobe GPIO read with pins reset to plain input reads IO23/26/27/32 all high, so the ordinary pad level does not match the CMSIS-DAP dedicated TDO read. Historical reports in the archived SPI ILA path show the same OpenOCD/Gowin path previously detected JTAG ID 0x1100381b and completed SRAM programming with final status 0x0001f020. Treat the physical wire order as correct per operator statement; next board checks are DSLogic capture on JTAG pins during scan_chain, FPGA pin4 JTAGSEL_N level/state, target power/VCCIO/GND, and whether the flashed HBProbe firmware pin map matches the intended wiring.
+
+## HBProbe firmware reflashed with current JTAG pin map
+
+- Time: 2026-07-09 21:07:31
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated and built HBProbe firmware in D:/hbpn/probebridge/code/hbprobe so JTAG matches current wiring: TCK=IO32, TMS=IO26, TDI=IO27, TDO=IO23. Built with D:/hbpn/esp-idf/export.ps1 and idf.py build; flashed over COM4 (ESP32-P4 USB-Serial/JTAG, MAC 30:ed:a0:e3:49:09). OpenOCD scan_chain after reflash changed from the previous all-zero failure to all-ones: initial levels SWCLK/TCK=1, SWDIO/TMS=1, TDI=1, TDO=1; scan_chain fails 'all ones' and gw1n.tap IR capture saw 0xff not 0x1 at both 100 kHz and 1000 kHz. This confirms the P4 firmware pin map mattered and is now aligned to the current wiring, but the FPGA TAP still does not respond. Next checks: DSLogic capture of TCK/TMS/TDI/TDO during scan_chain, FPGA pin4 JTAGSEL_N voltage/state, FPGA target power/VCCIO/common ground, and TDO continuity/drive at FPGA pin18 versus P4 IO23.
+
+## DSLogic capture of P4-side JTAG scan
+
+- Time: 2026-07-09 21:18:05
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Captured ESP32-P4-side JTAG with DSLogic U2Pro16 after reflashing HBProbe to current wiring. LA mapping: CH12=IO32/TCK, CH13=IO26/TMS, CH14=IO27/TDI, CH15=IO23/TDO. Capture command used D:/hbpn/probebridge/skill/capture_dslogic_u2pro16.py with trigger CH12=f and embedded JTAG decoder mapping tck=CH12, tms=CH13, tdi=CH14, tdo=CH15. Long capture artifacts: capture/ds_jtag_p4_io_scan_long_20260709_211708.sr, .dsl, and .jtag_sigrok.txt. OpenOCD still reports initial TDO=1 and scan_chain all ones. Edge/timing analysis of the 250 ms capture shows TCK has 1452 edges, TMS has 14 edges, TDI has 8 edges, and TDO is high during JTAG shift activity; sigrok JTAG decoder reports TAP reset/run/DR/IR states, with shifted DR/IR TDO bits all 1 and IR TDO 1111111111. This proves the P4 side is emitting JTAG sequences and the failure is not a missing P4 TCK/TMS/TDI waveform. Remaining likely causes are FPGA-side JTAG mode/target power, TDO path open or pulled high, TCK/TMS/TDI not reaching the FPGA pins, or FPGA pin18 not driving back to P4 IO23. Next board checks: probe FPGA-side pins TCK/TMS/TDI/TDO directly, measure JTAGSEL_N pin4, and verify continuity/level on FPGA TDO pin18 to P4 IO23.
+
+## JTAG program and SPI raw register retest
+
+- Time: 2026-07-09 21:49:06
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+After correcting IO26/IO27 wiring and reflashing HBProbe with TCK=IO32, TMS=IO26, TDI=IO27, TDO=IO23, OpenOCD SRAM programming was retested with integration/global_oversample_capture_verify_20260708/scripts/run_openocd_jtag_capture_target.ps1 -Mode program -AdapterKhz 100. Result: JTAG ID 0x1100381b detected, transferred 145848 bytes, final user code 0x00004f49, final SRAM status 0x0001f020 with done=1. Then tested the programmed fpga_spi_pll_clock_la_lq144 bitstream over HBProbe SPI. The hbprobe_fpga_spi.py read/write subcommands currently use the 32-bit-address SPI_READ/SPI_WRITE path and returned zeros against this minimal spi_reg_bridge, so they are not valid for this bitstream as-is. Raw 3-byte register transfers work: xfer 0x03 0x00 0x00 returns rx third byte 0xa9, xfer 0x03 0x01 0x00 returns 0x62, xfer 0x03 0x32 0x00 returns 0x02, and scratch write xfer 0x02 0x02 0xc3 followed by xfer 0x03 0x02 0x00 returns 0xc3. Next verification should either add a legacy/raw register helper to the host tool or use raw xfer wrappers before sweeping SPI-written PLL settings.
+
+## DSLogic-based SPI PLL verification helper
+
+- Time: 2026-07-09 21:55:23
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added integration/global_oversample_capture_verify_20260708/scripts/verify_spi_pll_dslogic.py. The script uses the current FPGA spi_reg_bridge raw protocol directly: read8 is bytes 0x03,addr,0x00 and write8 is bytes 0x02,addr,data; this avoids hbprobe_fpga_spi.py's newer 32-bit-address read/write path, which is not valid for this bitstream. Smoke test passed with ID=0xa9, version=0x62, SDIV=2, scratch write/read 0xc3. SPI-only profile verification passed for the full SDIV=2 table, all tags 00..20 reporting status 0x03, including low rates 125K and 100K. DSLogic captures on CH0..CH7 / FPGA pins 23..30 passed representative points: 1M PCLK measured 999994.992 Hz (-5.01 ppm), 10M PCLK measured 9999949.918 Hz (-5.01 ppm), 50M PCLK measured 49999749.588 Hz (-5.01 ppm). Capture artifacts are under capture/spi_pll_dslogic_sdiv2_20260709_215435, _215444, and _215457. This validates the current resource-heavy SDIV=2 + K path control chain and provides the baseline before replacing it with the scheme-3 dynamic PLL operation sequence.
+
+## SPI dynamic ODIV PLL validation
+
+- Time: 2026-07-09 22:07:37
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented a focused SPI dynamic-ODIV rPLL probe under integration/global_oversample_capture_verify_20260708. Added rtl/spi_pll_dynodiv_la_lq144_top.v, separate CST/SDC/GPRJ, Gowin build script, and DSLogic verification script. Official basis from UG286: dynamic IDSEL/FBDSEL use 64-N encoding, ODSEL table maps ODIV=2 to 0x3f and ODIV=128 to 0x00, LOCK must be monitored for at least 2ms, and rPLL/PLLO to CLKDIV must pass through DHCEN. Gowin PR passed and generated impl/pnr/fpga_spi_pll_dynodiv_la_lq144.fs. Resource summary: Logic 384/4608, Register 294/3756, CLS 320/2304, PRIMARY 6/8, GCLK_PIN 2/6, CLKDIV 2/6, DHCEN 1/12, rPLL 1/2; timing report shows 0 setup and 0 hold violated endpoints, with known CLKDIV generated-clock and SPI SCK routing warnings. Programmed SRAM through OpenOCD successfully: JTAG ID 0x1100381b, transfer 145848 bytes, final user 0x00009010, final status 0x0001f020. SPI smoke passed after warmup read: id 0xa9, version 0x64, status 0x07, scratch 0xc4. SPI-only sweep passed high20m ODIV=2 ODSEL=0x3f and low125k ODIV=128 ODSEL=0x00, both status 0x07; low->high->low return sweep also passed. DSLogic CH0..7 capture passed: high20m measured 19999899.835 Hz (-5.01 ppm), low125k measured 124999.374 Hz (-5.01 ppm). Evidence is in capture/spi_pll_dynodiv_dslogic_20260709_220521 and report integration/global_oversample_capture_verify_20260708/docs/spi_pll_dynodiv_dslogic_validation_20260709.md. Remaining issues: this probe fixes dynamic ODIV root cause but only covers ODIV=2 and ODIV=128 with fixed /5 FCLK predivider; full product clock selector, other ODSEL values, generated-clock constraints, and capture datapath startup still need integration validation.
+
+## SDIV4 direct PLL validation
+
+- Time: 2026-07-09 22:50:45
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Built fpga_spi_pll_sdiv4_direct_la_lq144, programmed via OpenOCD/JTAG, verified USB-SPI dynamic PLL profiles and DSLogic CH0 PCLK capture for 800MS/s..5MS/s. Updated the global oversample design baseline to CLKOUT->FCLK and CLKOUTD(SDIV=4)->PCLK, with <5MS/s deferred to PC-side downsampling.
