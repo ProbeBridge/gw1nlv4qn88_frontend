@@ -33,6 +33,7 @@ module gowin_clkdiv4_local (
         .HCLKIN(hclkin),
         .RESETN(resetn)
     );
+    defparam clkdiv_inst.GSREN = "false";
     defparam clkdiv_inst.DIV_MODE = "4";
 `endif
 endmodule

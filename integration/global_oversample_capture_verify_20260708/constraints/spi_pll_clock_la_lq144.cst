@@ -1,0 +1,62 @@
+// Clock-only SPI PLL probe for external LA5016.
+//
+// External LA:
+//   CH0/pin23: capture PCLK = active IDES8 FCLK / 4
+//   CH1/pin24: clock enable
+//   CH2/pin25: PLL lock
+//   CH3..CH7/pin26..30: profile index bits[4:0]
+//   CH8/pin38: SPI MISO debug
+//   CH9/pin39: IRQ
+//   CH10/pin40: PLL reset
+//   CH11..CH12/pin41..42: OSR code
+//   CH13/pin43: PLL CLKOUT debug, only useful at low profiles
+//   CH14/pin44: IDES8 FCLK debug, only useful at low profiles
+//   CH15/pin45: sys_clk/4 heartbeat
+
+IO_LOC "osc_50m" 98;
+IO_LOC "spi_cs_n" 3;
+IO_LOC "spi_sck" 6;
+IO_LOC "spi_mosi" 8;
+IO_LOC "spi_miso" 10;
+IO_LOC "irq" 12;
+
+IO_LOC "dbg_pin23" 23;
+IO_LOC "dbg_pin24" 24;
+IO_LOC "dbg_pin25" 25;
+IO_LOC "dbg_pin26" 26;
+IO_LOC "dbg_pin27" 27;
+IO_LOC "dbg_pin28" 28;
+IO_LOC "dbg_pin29" 29;
+IO_LOC "dbg_pin30" 30;
+IO_LOC "dbg_pin38" 38;
+IO_LOC "dbg_pin39" 39;
+IO_LOC "dbg_pin40" 40;
+IO_LOC "dbg_pin41" 41;
+IO_LOC "dbg_pin42" 42;
+IO_LOC "dbg_pin43" 43;
+IO_LOC "dbg_pin44" 44;
+IO_LOC "dbg_pin45" 45;
+
+IO_PORT "osc_50m" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+IO_PORT "spi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "spi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_miso" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "irq" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+
+IO_PORT "dbg_pin23" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin24" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin25" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin26" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin27" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin28" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin29" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin30" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin38" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin39" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin40" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin41" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin42" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin43" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=4;
+IO_PORT "dbg_pin44" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=4;
+IO_PORT "dbg_pin45" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
