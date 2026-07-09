@@ -2,6 +2,9 @@
 
 Date: 2026-07-09
 
+操作手册见：
+`integration/global_oversample_capture_verify_20260708/docs/spi_ila_openocd_spi_usage_20260709.md`。
+
 This is the first board-verifiable debug baseline under
 `integration/global_oversample_capture_verify_20260708`. It intentionally does
 not depend on the root `src/rtl` tree.
