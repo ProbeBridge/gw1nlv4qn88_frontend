@@ -60,4 +60,17 @@ Stage A 只验证一个 4ch 采集组，目标是把采样前端、OSR 滤波、
 
 - `rtl/hb_global_oversample_stage_a_20260708.v`
 
+本目录新增 Stage A + SPI ILA 调试 probe：
+
+- `rtl/spi_stage_a_ila_lq144_top.v`
+- `sim/tb_spi_stage_a_ila.v`
+- `scripts/run_spi_stage_a_ila_sim.ps1`
+- `scripts/run_gowin_spi_stage_a_ila_lq144.ps1`
+- `fpga_spi_stage_a_ila_lq144.gprj`
+- `constraints/spi_stage_a_ila_lq144.cst`
+- `constraints/spi_stage_a_ila_lq144.sdc`
+- `docs/spi_stage_a_ila_probe_20260709.md`
+
+说明：`spi_stage_a_ila_lq144_top` 是上板调试固件，内部临时使用 `sys_clk` 作为 `capture_pclk` 并生成合成 IDES 字节流，只用于验证 SPI 配置、raw ring、descriptor 和 ILA 观测链路。它不修改产品约束，最终产品仍必须使用独立的采样时钟树。
+
 后续新增 testbench、脚本、报告必须继续放在本目录下，避免与历史实验目录混淆。

@@ -383,6 +383,13 @@ module hb_stage_a_raw_ring4_20260708 #(
     input  wire [8:0]  raw_rd_addr,
     output wire [35:0] raw_rd_data,
     output wire [15:0] slot_busy_mask,
+    output wire        dbg_raw_wr_en,
+    output wire [8:0]  dbg_raw_wr_addr,
+    output wire [35:0] dbg_raw_wr_data,
+    output wire        dbg_desc_wr_en,
+    output wire [63:0] dbg_desc_wr_data,
+    output wire [3:0]  dbg_wrq_level,
+    output wire [2:0]  dbg_desc_emit_count,
     output reg         desc_overflow,
     output reg         release_overflow,
     output reg         slot_overrun
@@ -493,6 +500,11 @@ module hb_stage_a_raw_ring4_20260708 #(
     reg [3:0] busy2;
     reg [3:0] busy3;
     assign slot_busy_mask = {busy3, busy2, busy1, busy0};
+    assign dbg_raw_wr_en = raw_wr_en;
+    assign dbg_raw_wr_addr = raw_wr_addr;
+    assign dbg_raw_wr_data = raw_wr_data;
+    assign dbg_desc_wr_en = desc_wr_en;
+    assign dbg_desc_wr_data = desc_wr_data;
 
     reg [1:0] phase0;
     reg [1:0] phase1;
@@ -543,6 +555,8 @@ module hb_stage_a_raw_ring4_20260708 #(
     reg [63:0] desc_pending3;
     reg [2:0]  desc_emit_count;
     reg [1:0]  desc_emit_index;
+    assign dbg_wrq_level = wrq_level;
+    assign dbg_desc_emit_count = desc_emit_count;
 
     integer enq_count;
     integer desc_new_count;
@@ -907,7 +921,20 @@ module hb_global_oversample_stage_a_20260708 (
     output wire [15:0] channel_enable_active_dbg,
     output wire [5:0]  pll_idiv_sel_active_dbg,
     output wire [5:0]  pll_fbdiv_sel_active_dbg,
-    output wire [3:0]  pll_odiv_code_active_dbg
+    output wire [3:0]  pll_odiv_code_active_dbg,
+    output wire        dbg_capture_active_pclk,
+    output wire [3:0]  dbg_byte_valid_to_ring,
+    output wire [15:0] dbg_slot_busy_mask,
+    output wire        dbg_raw_wr_en,
+    output wire [8:0]  dbg_raw_wr_addr,
+    output wire [35:0] dbg_raw_wr_data,
+    output wire        dbg_desc_wr_en,
+    output wire [63:0] dbg_desc_wr_data,
+    output wire [3:0]  dbg_wrq_level,
+    output wire [2:0]  dbg_desc_emit_count,
+    output wire        dbg_desc_overflow,
+    output wire        dbg_release_overflow,
+    output wire        dbg_slot_overrun
 );
     wire capture_active_sys;
     wire [1:0] osr_mode_active;
@@ -954,6 +981,10 @@ module hb_global_oversample_stage_a_20260708 (
     assign pll_idiv_sel_active_dbg = pll_idiv_sel_active;
     assign pll_fbdiv_sel_active_dbg = pll_fbdiv_sel_active;
     assign pll_odiv_code_active_dbg = pll_odiv_code_active;
+    assign dbg_slot_busy_mask = slot_busy_mask;
+    assign dbg_desc_overflow = desc_overflow;
+    assign dbg_release_overflow = release_overflow;
+    assign dbg_slot_overrun = slot_overrun;
 
     reg capture_active_meta;
     reg capture_active_pclk;
@@ -1034,6 +1065,8 @@ module hb_global_oversample_stage_a_20260708 (
     wire [7:0] byte1_to_ring = (osr_mode_active == 2'd0) ? ides_ch1 : f1_byte;
     wire [7:0] byte2_to_ring = (osr_mode_active == 2'd0) ? ides_ch2 : f2_byte;
     wire [7:0] byte3_to_ring = (osr_mode_active == 2'd0) ? ides_ch3 : f3_byte;
+    assign dbg_capture_active_pclk = capture_active_pclk;
+    assign dbg_byte_valid_to_ring = byte_valid_to_ring;
 
     hb_stage_a_raw_ring4_20260708 #(
         .GROUP_ID(0)
@@ -1061,6 +1094,13 @@ module hb_global_oversample_stage_a_20260708 (
         .raw_rd_addr(raw_rd_addr),
         .raw_rd_data(raw_rd_data),
         .slot_busy_mask(slot_busy_mask),
+        .dbg_raw_wr_en(dbg_raw_wr_en),
+        .dbg_raw_wr_addr(dbg_raw_wr_addr),
+        .dbg_raw_wr_data(dbg_raw_wr_data),
+        .dbg_desc_wr_en(dbg_desc_wr_en),
+        .dbg_desc_wr_data(dbg_desc_wr_data),
+        .dbg_wrq_level(dbg_wrq_level),
+        .dbg_desc_emit_count(dbg_desc_emit_count),
         .desc_overflow(desc_overflow),
         .release_overflow(release_overflow),
         .slot_overrun(slot_overrun)
