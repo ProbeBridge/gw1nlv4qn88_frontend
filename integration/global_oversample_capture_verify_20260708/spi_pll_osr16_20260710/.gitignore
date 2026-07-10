@@ -1,0 +1,5 @@
+/impl/
+/reports/
+*.gprj.user
+__pycache__/
+*/__pycache__/

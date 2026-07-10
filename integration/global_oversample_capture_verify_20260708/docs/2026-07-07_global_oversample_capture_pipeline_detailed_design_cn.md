@@ -101,6 +101,8 @@ extra CLKDIV  = 0
 
 `SDIV=4 direct` 计算约束为：50MHz 输入；`CLKOUT=CLKIN*FBDIV/IDIV`；`CLKOUTD=CLKOUT/4`；`FVCO=CLKOUT*ODIV`；并按 DS100-3.3.3E Table 3-21 的 GW1N-4 C6/I5 列限制为 `FPFD>=3MHz`、`FVCO=400..1000MHz`、`CLKOUT=3.125..500MHz`。验证 bitstream 为 `fpga_spi_pll_sdiv4_direct_la_lq144.fs`，2026-07-10 按产品 `OSR1_BYPASS/OSR8_FILTER` profile 重新用 LA5016 验证，原始结果在 `capture/spi_pll_sdiv4_direct_la5016_20260710_162304/results.csv`。
 
+2026-07-10 追加完成 `SPI 设置 PLL + 16 路 OSR1_BYPASS/OSR8_FILTER` 最小集成验证，固定目录为 `integration/global_oversample_capture_verify_20260708/spi_pll_osr16_20260710`。该 probe 复用 `0x20..0x3b` SPI 动态 PLL 协议，新增 `0x40..0x7f` OSR 控制/状态/last-byte 读回；PR 资源为 `Logic 707/4608=16%`、`Register 470/3756=13%`、`CLS 549/2304=24%`、`rPLL 1/2`、`CLKDIV/DCS/DHCEN/BSRAM/SSRAM=0`。`capture_pclk_130_margin` 约束 `130.005MHz`，Actual Fmax `147.565MHz`，setup/hold violated endpoints 均为 0。板级 LA5016 最高 PCLK 100MHz 验证结果在 `capture/spi_pll_osr16_la5016_20260710_165004/results.csv`：`OSR1_BYPASS` 用 `800m` profile，CH1 输出节拍为 PCLK/2；`OSR8_FILTER` 用 `100m` profile，CH1 输出节拍为 PCLK/16；16 路 last-byte 分别符合 `ff 00 0f f0` 重复和 `ff 00 ff 00` 重复。详细记录见 `spi_pll_osr16_20260710/docs/README.md`。
+
 时钟链路和 LA5016 验证结果：
 
 | hardware_sample_rate | OSR | physical_rate | FCLK = CLKOUT | PCLK = CLKOUTD | SDIV | max enabled channels | LA measured PCLK |
@@ -477,7 +479,7 @@ osr_mode=OSR8:
   每 8 个 sample 输出 1bit。
   ones >= 5 -> 1
   ones <= 3 -> 0
-  ones = 4 -> 取窗口最后一个 sample。
+  ones = 4 -> 保持上一 filtered bit。
 ```
 
 `OSR2/OSR4` 不在产品 RTL 中实现；对应目标频率由软件降低 PLL `FCLK/PCLK` 后选择 `OSR1_BYPASS`。滤波后按 channel byte 打包。`OSR1_BYPASS` 每个 PCLK 每通道直接产生 1 个 channel byte；`OSR8_FILTER` 需要跨 8 个 PCLK 累计 filtered bit 后产生 1 个 channel byte。4 个通道并行输出：
@@ -641,7 +643,7 @@ frame FIFO
 
 - 仿真通过至少 4 组代表性 `PLL_SAMPLE/CLKDIV/osr_mode` 寄存器配置，不依赖 RTL 内部采样率表。
 - `OSR1_BYPASS` 直通路径必须覆盖当前合法最高候选 `800M` 示例配置，并覆盖 `640M/600M/500M/400M/320M/300M/200M/160M` 等 SDIV=4 direct 配置。
-- `OSR8_FILTER` majority8 规则必须覆盖 `ones>=5`、`ones<=3` 和 `ones=4` 取窗口最后 sample。
+- `OSR8_FILTER` majority8 规则必须覆盖 `ones>=5`、`ones<=3` 和 `ones=4` 保持上一 filtered bit。
 - `OSR2/OSR4` 写入必须在 start 前被判为非法配置，不得进入 capture datapath。
 - `PLL_SYS_FIXED` 与 `PLL_SAMPLE` 分离后，CDC/descriptor/release 路径必须保持稳定。
 - block sequence、slot release、descriptor 顺序正确。

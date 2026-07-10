@@ -1,0 +1,44 @@
+{
+  "created_at": "20260710_164919",
+  "fw_id": 169,
+  "fw_version": 102,
+  "probe_id": 22,
+  "rows": [
+    {
+      "case": "osr1_bypass",
+      "profile": "160m",
+      "mode": 0,
+      "target_pclk_hz": 20000000,
+      "pclk_count": 85,
+      "ch0_count": 85,
+      "total_count": 1360,
+      "last_bytes": "ff 00 0f f0 ff 00 0f f0 ff 00 0f f0 ff 00 0f f0",
+      "capture_sr": "G:\\agent_test_project\\gw1nlv4qn88_frontend\\capture\\spi_pll_osr16_la5016_20260710_164919\\osr1_bypass_pclk_20M.sr",
+      "capture_dsl": "G:\\agent_test_project\\gw1nlv4qn88_frontend\\capture\\spi_pll_osr16_la5016_20260710_164919\\osr1_bypass_pclk_20M.dsl",
+      "pass": true,
+      "measured_pclk_hz": 19995055.22003274,
+      "pclk_error_ppm": -247.2389983629808,
+      "measured_valid_toggle_hz": 9997547.519305808,
+      "expected_valid_toggle_hz": 9997527.61001637,
+      "valid_error_ppm": 1.9914213008354855
+    },
+    {
+      "case": "osr8_filter",
+      "profile": "20m",
+      "mode": 3,
+      "target_pclk_hz": 20000000,
+      "pclk_count": 166,
+      "ch0_count": 21,
+      "total_count": 336,
+      "last_bytes": "ff 00 ff 00 ff 00 ff 00 ff 00 ff 00 ff 00 ff 00",
+      "capture_sr": "G:\\agent_test_project\\gw1nlv4qn88_frontend\\capture\\spi_pll_osr16_la5016_20260710_164919\\osr8_filter_pclk_20M.sr",
+      "capture_dsl": "G:\\agent_test_project\\gw1nlv4qn88_frontend\\capture\\spi_pll_osr16_la5016_20260710_164919\\osr8_filter_pclk_20M.dsl",
+      "pass": true,
+      "measured_pclk_hz": 19995055.22003274,
+      "pclk_error_ppm": -247.2389983629808,
+      "measured_valid_toggle_hz": 1249690.9173572836,
+      "expected_valid_toggle_hz": 1249690.9512520463,
+      "valid_error_ppm": -0.027122515847365653
+    }
+  ]
+}
