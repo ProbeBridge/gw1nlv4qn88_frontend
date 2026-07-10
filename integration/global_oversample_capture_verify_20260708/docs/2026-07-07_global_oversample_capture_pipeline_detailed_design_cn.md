@@ -6,7 +6,7 @@
 
 ## 1. 设计目标
 
-16 路输入使用一个全局 capture 配置和一个 `channel_enable[15:0]`。所有启用通道同频采集，FPGA 硬件配置的是滤波/抽取后的有效采样率 `hardware_sample_rate`。2026-07-09 板测结论：GW1N-LV4 当前产品采样时钟主线改为 `SDIV=4 direct`，即 `PLL_SAMPLE CLKOUT` 直接作为 IDES8 `FCLK`，`PLL_SAMPLE CLKOUTD(SDIV=4)` 直接作为 capture `PCLK`。该路线不额外消耗 `CLKDIV/DCS/DHCEN`，已通过 USB-SPI 动态写入 PLL 参数并由外部 DSLogic 在 CH0/FPGA pin23 抓取 `PCLK` 验证 `800MS/s` 到 `5MS/s` 全部 lock。`5MS/s` 以下暂不纳入硬件 profile，用户显示/导出低频由 PC 端基于 `5MS/s` 或更高硬件采样率继续处理。历史 `K=200` 多级 `CLKDIV` 路线虽然能产生 `125KS/s`，但会占满 `CLKDIV 6/6`，不得作为 GW1N-LV4 产品路线；独立 `2-CLKDIV` 静态低频 probe 和动态 ODIV probe 仅保留为低频 PLL 可 lock 的实验依据。FPGA 内部无需知道用户显示采样率，也不得硬编码采样率表或根据固定表自动推导 PLL/FCLK/PCLK。软件或控制寄存器负责写入 `PLL_SAMPLE` 参数、`pll_odsel` 和 `osr_mode`。FPGA datapath 只按寄存器锁存后的配置工作，在 IDES8 后执行 `OSR1_BYPASS` 或 `OSR2/OSR4/OSR8` 过采样窗口滤波/抽取，然后按 4 路一组写入 4 块 raw block ring。后级 encoder 在独立 fast clock 域按 descriptor replay 读取 raw ring，生成 RAW/RLE frame payload。
+16 路输入使用一个全局 capture 配置和一个 `channel_enable[15:0]`。所有启用通道同频采集，FPGA 硬件配置的是滤波/抽取后的有效采样率 `hardware_sample_rate`。2026-07-09 板测结论：GW1N-LV4 当前产品采样时钟主线改为 `SDIV=4 direct`，即 `PLL_SAMPLE CLKOUT` 直接作为 IDES8 `FCLK`，`PLL_SAMPLE CLKOUTD(SDIV=4)` 直接作为 capture `PCLK`。该路线不额外消耗 `CLKDIV/DCS/DHCEN`，已通过 USB-SPI 动态写入 PLL 参数并由外部 DSLogic/LA5016 在 CH0/FPGA pin23 抓取 `PCLK` 验证 `800MS/s` 到 `5MS/s` 全部 lock。`5MS/s` 以下暂不纳入硬件 profile，用户显示/导出低频由 PC 端基于 `5MS/s` 或更高硬件采样率继续处理。历史 `K=200` 多级 `CLKDIV` 路线虽然能产生 `125KS/s`，但会占满 `CLKDIV 6/6`，不得作为 GW1N-LV4 产品路线；独立 `2-CLKDIV` 静态低频 probe 和动态 ODIV probe 仅保留为低频 PLL 可 lock 的实验依据。FPGA 内部无需知道用户显示采样率，也不得硬编码采样率表或根据固定表自动推导 PLL/FCLK/PCLK。软件或控制寄存器负责写入 `PLL_SAMPLE` 参数、`pll_odsel` 和 `osr_mode`。产品 datapath 只保留 `OSR1_BYPASS` 与 `OSR8_FILTER` 两种模式；此前使用 `OSR2/OSR4` 的采样率必须通过降低 PLL `FCLK/PCLK` 并切到 `OSR1_BYPASS` 实现，不再进入 OSR2/4 filter。FPGA datapath 按寄存器锁存后的配置工作，在 IDES8 后输出 bypass byte 或 OSR8 majority filtered byte，然后按 4 路一组写入 4 块 raw block ring。后级 encoder 在独立 fast clock 域按 descriptor replay 读取 raw ring，生成 RAW/RLE frame payload。
 
 核心目标：
 
@@ -14,8 +14,8 @@
 - 所有启用通道使用同一个 `hardware_sample_rate`，不支持同一帧内不同通道不同硬件采样率。
 - 配置切换是 stopped-capture 操作。
 - 采样前端用寄存器配置的 `PLL_SAMPLE` 控制 capture `FCLK/PCLK`：`CLKOUT` 直接输出 `FCLK`，`CLKOUTD(SDIV=4)` 直接输出 `PCLK=FCLK/4`。`DYN_SDIV_SEL` 固定为 defparam `4`，不作为运行时寄存器；当前 `800MS/s..5MS/s` 路线不使用额外 `CLKDIV/DCS/DHCEN`。
-- IDES8 后实现 `osr_mode=OSR1_BYPASS/OSR2/OSR4/OSR8`。其中 `OSR2/OSR4/OSR8` 是 filter datapath，`OSR1_BYPASS` 是不滤波直通路径。
-- FPGA RTL 不内置固定采样率表。`popcount(channel_enable) * hardware_sample_rate <= 1.6GS/s` 由软件根据寄存器目标配置校验；硬件只检查 `channel_enable != 0`、`osr_mode`、PLL 参数合法和 capture start/stop 顺序。
+- IDES8 后产品只实现 `osr_mode=OSR1_BYPASS/OSR8_FILTER`。`OSR1_BYPASS` 是不滤波直通路径；`OSR8_FILTER` 是 majority8 滤波/抽取路径。`OSR2/OSR4` 编码保留为非法产品配置。
+- FPGA RTL 不内置固定采样率表。`popcount(channel_enable) * hardware_sample_rate <= 1.6GS/s` 由软件根据寄存器目标配置校验；硬件只检查 `channel_enable != 0`、`osr_mode in {OSR1_BYPASS, OSR8_FILTER}`、PLL 参数合法和 capture start/stop 顺序。
 - 每组使用 1 块 BSRAM 作为 raw block ring，raw ring 逻辑接口固定为 32-bit。
 - capture side 只写 raw 和统计 descriptor。
 - RLE token 在 fast replay encoder 中重新生成。
@@ -65,7 +65,7 @@ FCLK                 = physical_rate / 2
 PCLK                 = physical_rate / 8
 ```
 
-`OSR` 表示 oversampling ratio，即过采样窗口长度，不是 clock divider，也不是 Gowin `CLKDIV` 参数。当前 capture datapath 支持 `OSR1_BYPASS/OSR2/OSR4/OSR8`；其中 `hb_oversample_filter_decim` 只实现 `OSR2/OSR4/OSR8` filter，`OSR1_BYPASS` 是绕过 filter 的直通路径。`OSR8` 时为 `majority8`；不允许多级 majority 级联。
+`OSR` 表示 oversampling ratio，即过采样窗口长度，不是 clock divider，也不是 Gowin `CLKDIV` 参数。当前产品 capture datapath 只支持 `OSR1_BYPASS` 和 `OSR8_FILTER`。`OSR1_BYPASS` 是绕过 filter 的直通路径，`OSR8_FILTER` 为单级 `majority8`；不允许多级 majority 级联。`OSR2/OSR4` 不进入产品实现，软件遇到原本需要 OSR2/4 的目标采样率时，必须改为降低 PLL 频率并写 `OSR1_BYPASS`。
 
 基础 clock 来源：
 
@@ -99,53 +99,53 @@ extra CLKDIV  = 0
 
 历史 `K=1/10/100/200` 多级路径已被废弃。它可以作为理解频率推导的实验记录，但 `K=200` probe 的资源是 `CLKDIV 6/6`，没有产品余量。2026-07-09 的 `2-CLKDIV` 静态低频 probe 已验证 `125KS/s` 和 `97.65625KS/s` 可以 lock，动态 ODIV probe 也验证了 stopped-state 下 `ODIV=2 <-> ODIV=128` 可切换；这些结果只证明低频 PLL 参数和操作流程可行，不作为当前产品主线。当前主线先覆盖 `800MS/s..5MS/s`，更低用户档位由 PC 端降采样处理。
 
-`SDIV=4 direct` 计算约束为：50MHz 输入；`CLKOUT=CLKIN*FBDIV/IDIV`；`CLKOUTD=CLKOUT/4`；`FVCO=CLKOUT*ODIV`；并按 DS100-3.3.3E Table 3-21 的 GW1N-4 C6/I5 列限制为 `FPFD>=3MHz`、`FVCO=400..1000MHz`、`CLKOUT=3.125..500MHz`。验证 bitstream 为 `fpga_spi_pll_sdiv4_direct_la_lq144.fs`，报告见 `spi_pll_sdiv4_direct_dslogic_validation_20260709.md`。
+`SDIV=4 direct` 计算约束为：50MHz 输入；`CLKOUT=CLKIN*FBDIV/IDIV`；`CLKOUTD=CLKOUT/4`；`FVCO=CLKOUT*ODIV`；并按 DS100-3.3.3E Table 3-21 的 GW1N-4 C6/I5 列限制为 `FPFD>=3MHz`、`FVCO=400..1000MHz`、`CLKOUT=3.125..500MHz`。验证 bitstream 为 `fpga_spi_pll_sdiv4_direct_la_lq144.fs`，2026-07-10 按产品 `OSR1_BYPASS/OSR8_FILTER` profile 重新用 LA5016 验证，原始结果在 `capture/spi_pll_sdiv4_direct_la5016_20260710_162304/results.csv`。
 
-时钟链路和 DSLogic 验证结果：
+时钟链路和 LA5016 验证结果：
 
 | hardware_sample_rate | OSR | physical_rate | FCLK = CLKOUT | PCLK = CLKOUTD | SDIV | max enabled channels | LA measured PCLK |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 800M | 1 | 800M | 400M | 100M | 4 | 2 | 99.999499M |
-| 640M | 1 | 640M | 320M | 80M | 4 | 2 | 79.999599M |
-| 600M | 1 | 600M | 300M | 75M | 4 | 2 | 74.999750M |
-| 500M | 1 | 500M | 250M | 62.5M | 4 | 3 | 62.499687M |
-| 400M | 2 | 800M | 400M | 100M | 4 | 4 | 99.999499M |
-| 320M | 2 | 640M | 320M | 80M | 4 | 5 | 79.999599M |
-| 300M | 2 | 600M | 300M | 75M | 4 | 5 | 74.999499M |
-| 200M | 4 | 800M | 400M | 100M | 4 | 8 | 99.999499M |
-| 160M | 4 | 640M | 320M | 80M | 4 | 10 | 79.999599M |
-| 100M | 8 | 800M | 400M | 100M | 4 | 16 | 99.999499M |
-| 80M | 8 | 640M | 320M | 80M | 4 | 16 | 79.999900M |
-| 60M | 8 | 480M | 240M | 60M | 4 | 16 | 59.999700M |
-| 50M | 8 | 400M | 200M | 50M | 4 | 16 | 49.999750M |
-| 40M | 8 | 320M | 160M | 40M | 4 | 16 | 39.999950M |
-| 30M | 8 | 240M | 120M | 30M | 4 | 16 | 29.999800M |
-| 20M | 8 | 160M | 80M | 20M | 4 | 16 | 19.999900M |
-| 10M | 8 | 80M | 40M | 10M | 4 | 16 | 9.999950M |
-| 5M | 8 | 40M | 20M | 5M | 4 | 16 | 4.999975M |
+| 800M | 1 | 800M | 400M | 100M | 4 | 2 | 99.975196M |
+| 640M | 1 | 640M | 320M | 80M | 4 | 2 | 79.980356M |
+| 600M | 1 | 600M | 300M | 75M | 4 | 2 | 74.981770M |
+| 500M | 1 | 500M | 250M | 62.5M | 4 | 3 | 62.484499M |
+| 400M | 1 | 400M | 200M | 50M | 4 | 4 | 50.004871M |
+| 320M | 1 | 320M | 160M | 40M | 4 | 5 | 39.988217M |
+| 300M | 1 | 300M | 150M | 37.5M | 4 | 5 | 37.490821M |
+| 200M | 1 | 200M | 100M | 25M | 4 | 8 | 24.993922M |
+| 160M | 1 | 160M | 80M | 20M | 4 | 10 | 19.995038M |
+| 100M | 8 | 800M | 400M | 100M | 4 | 16 | 99.975692M |
+| 80M | 8 | 640M | 320M | 80M | 4 | 16 | 79.980356M |
+| 60M | 8 | 480M | 240M | 60M | 4 | 16 | 59.985317M |
+| 50M | 8 | 400M | 200M | 50M | 4 | 16 | 50.044157M |
+| 40M | 8 | 320M | 160M | 40M | 4 | 16 | 39.990204M |
+| 30M | 8 | 240M | 120M | 30M | 4 | 16 | 29.992508M |
+| 20M | 8 | 160M | 80M | 20M | 4 | 16 | 19.995038M |
+| 10M | 8 | 80M | 40M | 10M | 4 | 16 | 9.997569M |
+| 5M | 8 | 40M | 20M | 5M | 4 | 16 | 4.998784M |
 
 rPLL 实际参数和 SPI 动态端口编码如下。`IDIV/FBDIV/ODIV` 是公式使用的实际值；`IDSEL/FBDSEL/ODSEL` 才是 SPI 写入 Gowin dynamic port 的编码值：
 
 | hardware_sample_rate | IDIV / FBDIV / ODIV | IDSEL / FBDSEL / ODSEL | FVCO | status |
 | ---: | --- | --- | ---: | --- |
-| 800M | 1 / 8 / 2 | 63 / 56 / `0x3f` | 800M | PR + USB-SPI + DSLogic pass |
-| 640M | 5 / 32 / 2 | 59 / 32 / `0x3f` | 640M | PR + USB-SPI + DSLogic pass |
-| 600M | 1 / 6 / 2 | 63 / 58 / `0x3f` | 600M | PR + USB-SPI + DSLogic pass |
-| 500M | 1 / 5 / 2 | 63 / 59 / `0x3f` | 500M | PR + USB-SPI + DSLogic pass |
-| 400M | 1 / 8 / 2 | 63 / 56 / `0x3f` | 800M | PR + USB-SPI + DSLogic pass |
-| 320M | 5 / 32 / 2 | 59 / 32 / `0x3f` | 640M | PR + USB-SPI + DSLogic pass |
-| 300M | 1 / 6 / 2 | 63 / 58 / `0x3f` | 600M | PR + USB-SPI + DSLogic pass |
-| 200M | 1 / 8 / 2 | 63 / 56 / `0x3f` | 800M | PR + USB-SPI + DSLogic pass |
-| 160M | 5 / 32 / 2 | 59 / 32 / `0x3f` | 640M | PR + USB-SPI + DSLogic pass |
-| 100M | 1 / 8 / 2 | 63 / 56 / `0x3f` | 800M | PR + USB-SPI + DSLogic pass |
-| 80M | 5 / 32 / 2 | 59 / 32 / `0x3f` | 640M | PR + USB-SPI + DSLogic pass |
-| 60M | 5 / 24 / 2 | 59 / 40 / `0x3f` | 480M | PR + USB-SPI + DSLogic pass |
-| 50M | 1 / 4 / 4 | 63 / 60 / `0x3e` | 800M | PR + USB-SPI + DSLogic pass |
-| 40M | 5 / 16 / 4 | 59 / 48 / `0x3e` | 640M | PR + USB-SPI + DSLogic pass |
-| 30M | 5 / 12 / 4 | 59 / 52 / `0x3e` | 480M | PR + USB-SPI + DSLogic pass |
-| 20M | 5 / 8 / 8 | 59 / 56 / `0x3c` | 640M | PR + USB-SPI + DSLogic pass |
-| 10M | 5 / 4 / 16 | 59 / 60 / `0x38` | 640M | PR + USB-SPI + DSLogic pass |
-| 5M | 5 / 2 / 32 | 59 / 62 / `0x30` | 640M | PR + USB-SPI + DSLogic pass |
+| 800M | 1 / 8 / 2 | 63 / 56 / `0x3f` | 800M | PR + USB-SPI + LA5016 pass |
+| 640M | 5 / 32 / 2 | 59 / 32 / `0x3f` | 640M | PR + USB-SPI + LA5016 pass |
+| 600M | 1 / 6 / 2 | 63 / 58 / `0x3f` | 600M | PR + USB-SPI + LA5016 pass |
+| 500M | 1 / 5 / 2 | 63 / 59 / `0x3f` | 500M | PR + USB-SPI + LA5016 pass |
+| 400M | 1 / 4 / 4 | 63 / 60 / `0x3e` | 800M | PR + USB-SPI + LA5016 pass |
+| 320M | 5 / 16 / 4 | 59 / 48 / `0x3e` | 640M | PR + USB-SPI + LA5016 pass |
+| 300M | 1 / 3 / 4 | 63 / 61 / `0x3e` | 600M | PR + USB-SPI + LA5016 pass |
+| 200M | 1 / 2 / 8 | 63 / 62 / `0x3c` | 800M | PR + USB-SPI + LA5016 pass |
+| 160M | 5 / 8 / 8 | 59 / 56 / `0x3c` | 640M | PR + USB-SPI + LA5016 pass |
+| 100M | 1 / 8 / 2 | 63 / 56 / `0x3f` | 800M | PR + USB-SPI + LA5016 pass |
+| 80M | 5 / 32 / 2 | 59 / 32 / `0x3f` | 640M | PR + USB-SPI + LA5016 pass |
+| 60M | 5 / 24 / 2 | 59 / 40 / `0x3f` | 480M | PR + USB-SPI + LA5016 pass |
+| 50M | 1 / 4 / 4 | 63 / 60 / `0x3e` | 800M | PR + USB-SPI + LA5016 pass |
+| 40M | 5 / 16 / 4 | 59 / 48 / `0x3e` | 640M | PR + USB-SPI + LA5016 pass |
+| 30M | 5 / 12 / 4 | 59 / 52 / `0x3e` | 480M | PR + USB-SPI + LA5016 pass |
+| 20M | 5 / 8 / 8 | 59 / 56 / `0x3c` | 640M | PR + USB-SPI + LA5016 pass |
+| 10M | 5 / 4 / 16 | 59 / 60 / `0x38` | 640M | PR + USB-SPI + LA5016 pass |
+| 5M | 5 / 2 / 32 | 59 / 62 / `0x30` | 640M | PR + USB-SPI + LA5016 pass |
 
 有效配置判定：
 
@@ -157,9 +157,9 @@ valid = (enabled_channels > 0) && (total_hardware_sample_rate <= 1.6GS/s)
 
 软件必须在写寄存器前完成上述校验。`SPI dynamic IDSEL/FBDSEL/ODSEL` 是高云动态端口编码，关系为 `IDSEL=64-IDIV`、`FBDSEL=64-FBDIV`；`ODSEL` 必须按 Gowin rPLL ODSEL comparison table 写入，例如 `2->0x3f`、`4->0x3e`、`8->0x3c`、`16->0x38`、`32->0x30`、`80->0x18`、`128->0x00`。软件不得把表中的实际 `IDIV/FBDIV/ODIV` 数值直接写入动态端口字段。
 
-上表是软件参数计算和板测验收结果，不是 FPGA 内部表。FPGA 仍然只按寄存器锁存后的 PLL 参数、`osr_mode` 和 start/stop 流程工作，不根据采样率枚举做 lookup。外部 LA 本次直接验收 CH0 `PCLK`；CH1 原始 `FCLK` 可接出辅助观察，但 `320M/400M` 量级已经超过普通 LA 直接可靠计数范围，正式验收以 `PCLK=FCLK/4`、PLL 参数回读、lock stable 和 DSLogic CH0 频率为准。
+上表是软件参数计算和板测验收结果，不是 FPGA 内部表。FPGA 仍然只按寄存器锁存后的 PLL 参数、`osr_mode` 和 start/stop 流程工作，不根据采样率枚举做 lookup。外部 LA 本次直接验收 CH0 `PCLK`；CH1 原始 `FCLK` 可接出辅助观察，但 `320M/400M` 量级已经超过普通 LA 直接可靠计数范围，正式验收以 `PCLK=FCLK/4`、PLL 参数回读、lock stable 和 LA5016 CH0 频率为准。LA5016 实测频率包含分析仪采样时钟误差，PLL profile 的目标频率由上表整数 PLL 参数精确产生。
 
-`5MS/s` 以下暂不做硬件 profile。若用户选择 `2M/1M/500K/200K/100K/50K` 等低频显示或导出档位，当前产品策略是从 `5MS/s` 或更高硬件采样率在 PC 端继续滤波降采样。后续如果必须硬件支持 `5MS/s` 以下，应另立低频 profile，按官方 PLL 范围重新计算并重新做 PR、USB-SPI、DSLogic 验证。
+`5MS/s` 以下暂不做硬件 profile。若用户选择 `2M/1M/500K/200K/100K/50K` 等低频显示或导出档位，当前产品策略是从 `5MS/s` 或更高硬件采样率在 PC 端继续滤波降采样。后续如果必须硬件支持 `5MS/s` 以下，应另立低频 profile，按官方 PLL 范围重新计算并重新做 PR、USB-SPI、外部 LA 验证。
 
 ## 4. 系统主时钟与输出时钟
 
@@ -202,7 +202,7 @@ tx_byteclk = 125MHz
 
 2026-07-09 的 SDIV=4 direct 板测收敛出以下寄存器边界：
 
-- 产品寄存器只保存当前 start 所需的 active profile：`osr_mode`、`channel_enable`、`IDSEL/FBDSEL/ODSEL`、`pll_reset_req`。`SDIV=4` 是 bitstream/static defparam，不是运行时寄存器。
+- 产品寄存器只保存当前 start 所需的 active profile：`osr_mode`、`channel_enable`、`IDSEL/FBDSEL/ODSEL`、`pll_reset_req`。`SDIV=4` 是 bitstream/static defparam，不是运行时寄存器。产品合法 `osr_mode` 只有 `OSR1_BYPASS` 与 `OSR8_FILTER`。
 - 产品寄存器不保存 `hardware_sample_rate` 或 `user_output_rate`。`hardware_sample_rate` 是软件根据 PLL profile 和 `osr_mode` 计算出的 FPGA 实际采样率；`user_output_rate` 属于 PC/上层元数据，可通过 PC 端重采样低于硬件采样率。
 - 当前产品主线不使用 `fclk_div_path`，该字段必须为 `0`。非零写入只能作为非法配置处理，不能在 RTL 内部解释为隐藏分频表。
 - 本章 5.1 到 5.14 是产品寄存器边界。5.15 只记录 `spi_pll_sdiv4_direct_la_lq144_top` 验证 probe 的调试寄存器，不能原样复制为最终产品 register map。
@@ -242,7 +242,7 @@ Reset value: `0x00`
 | `[2:1]` | `osr_mode[1:0]` | RW guarded | `0` | Oversampling ratio mode. |
 | `[0]` | `capture_enable` | RW | `0` | Capture enable. |
 
-Note 1: `osr_mode` encoding is `0=OSR1_BYPASS`，`1=OSR2_FILTER`，`2=OSR4_FILTER`，`3=OSR8_FILTER`。这里的 OSR 是过采样滤波窗口，不是 clock divider。
+Note 1: `osr_mode` encoding is `0=OSR1_BYPASS`，`3=OSR8_FILTER`。`1=OSR2_FILTER` 和 `2=OSR4_FILTER` 仅保留编码，产品 start 时必须判为非法配置并置位 `invalid_start_cfg`。这里的 OSR 是过采样滤波窗口，不是 clock divider。
 
 Note 2: `capture_enable` 从 `0` 写 `1` 时，硬件锁存 `CAPTURE_CTRL0[2:1]`、`CH_EN0/1`、`PLL_CTRL0/1/2/3/4` 为 active profile，配置 `PLL_SAMPLE`，等待 lock/warmup 后开始写 raw ring。
 
@@ -303,7 +303,7 @@ Reset value: `0x3f`
 | `[7:6]` | `reserved` | RW guarded | `0` | Reserved, write `0`. |
 | `[5:0]` | `pll_odsel[5:0]` | RW guarded | `0x3f` | Gowin rPLL dynamic `ODSEL`. |
 
-Note 1: 软件必须按 Gowin rPLL ODSEL comparison table 写入该字段。当前 `SDIV=4 direct` 板测已验证 `ODIV=2/4/8/16/32` 可在 stopped-state 通过 USB-SPI 配置并重新 lock；历史动态低频 probe 另验证 `ODIV=128 -> 0x00` 可用，但它不是 SDIV=4 direct 主线的验收结果。`ODIV=64/128` 若要进入 SDIV=4 direct 产品 profile，必须补做对应 bitstream 的 USB-SPI + DSLogic 验证。未验证编码不得作为产品配置使用。
+Note 1: 软件必须按 Gowin rPLL ODSEL comparison table 写入该字段。当前 `SDIV=4 direct` 板测已验证 `ODIV=2/4/8/16/32` 可在 stopped-state 通过 USB-SPI 配置并重新 lock；历史动态低频 probe 另验证 `ODIV=128 -> 0x00` 可用，但它不是 SDIV=4 direct 主线的验收结果。`ODIV=64/128` 若要进入 SDIV=4 direct 产品 profile，必须补做对应 bitstream 的 USB-SPI + 外部 LA 验证。未验证编码不得作为产品配置使用。
 
 Note 2: `pll_odsel` 只能在 stopped-capture 状态切换。切换后必须 reset/re-lock `PLL_SAMPLE`，并重新 warmup capture datapath。
 
@@ -470,24 +470,9 @@ hb_global_sample_clock_select
 
 每个通道每个 PCLK 从 IDES8 得到 8 个 raw sample bit。
 
-capture datapath 的 `OSR1_BYPASS` 不进入 `hb_oversample_filter_decim`，直接把 IDES8 byte 作为 8 个连续 sample 输出到后级 byte pack。`hb_oversample_filter_decim` 只实现三种过采样窗口滤波/抽取规则：
+capture datapath 的 `OSR1_BYPASS` 不进入 `hb_oversample_filter_decim`，直接把 IDES8 byte 作为 8 个连续 sample 输出到后级 byte pack。产品 `hb_oversample_filter_decim` 只实现 `OSR8_FILTER` 这一种过采样窗口滤波/抽取规则：
 
 ```text
-osr_mode=OSR2:
-  每 2 个 sample 输出 1bit。
-  00 -> 0
-  11 -> 1
-  01 -> 保持上一 filtered bit
-  10 -> 保持上一 filtered bit
-  即两个 sample 相同时才更新输出；两个 sample 不同时判为不稳定窗口，用保持上一输出的方式过滤单 sample 毛刺。
-  真实边沿可能因此最多延迟 1 个 target sample 周期。
-
-osr_mode=OSR4:
-  每 4 个 sample 输出 1bit。
-  ones > 2 -> 1
-  ones < 2 -> 0
-  ones = 2 -> 取窗口最后一个 sample。
-
 osr_mode=OSR8:
   每 8 个 sample 输出 1bit。
   ones >= 5 -> 1
@@ -495,7 +480,7 @@ osr_mode=OSR8:
   ones = 4 -> 取窗口最后一个 sample。
 ```
 
-滤波后按 channel byte 打包。`OSR1_BYPASS` 每个 PCLK 每通道直接产生 1 个 channel byte；`OSR2/OSR4/OSR8` 需要跨多个 PCLK 累计 filtered bit 后产生 channel byte。4 个通道并行输出：
+`OSR2/OSR4` 不在产品 RTL 中实现；对应目标频率由软件降低 PLL `FCLK/PCLK` 后选择 `OSR1_BYPASS`。滤波后按 channel byte 打包。`OSR1_BYPASS` 每个 PCLK 每通道直接产生 1 个 channel byte；`OSR8_FILTER` 需要跨 8 个 PCLK 累计 filtered bit 后产生 1 个 channel byte。4 个通道并行输出：
 
 ```text
 byte_valid[3:0]
@@ -632,7 +617,7 @@ frame FIFO
   - 4 个 storage group、raw ring、descriptor/release CDC。
 
 - `hb_ip/rtl/hb_group4_prediv8_majority_filter.v`
-  - 旧 fixed majority8 filter 参考。新实现应抽象为 `hb_oversample_filter_decim`，只支持 `OSR2/OSR4/OSR8` filter。`OSR1_BYPASS` 在 filter 外部实现。
+  - 旧 fixed majority8 filter 参考。新实现应抽象为 `hb_oversample_filter_decim`，产品只支持 `OSR8_FILTER`；`OSR1_BYPASS` 在 filter 外部实现，`OSR2/OSR4` 不进入产品 datapath。
 
 - `hb_ip/rtl/hb_pllo_4group_dcs_clock_probe.v`
   - DHCEN、CLKDIV、DCS primitive wrapper 和 clock-resource 验证参考。复用时必须拆分为独立 `PLL_SYS_FIXED` 与 `PLL_SAMPLE`，且不能把 DCS 作为必须路径。
@@ -647,7 +632,7 @@ frame FIFO
 
 - 全局 capture register 配置和 `channel_enable`。
 - capture start/stop。
-- IDES8 + `OSR1_BYPASS/OSR2/OSR4/OSR8` oversample processing。
+- IDES8 + `OSR1_BYPASS/OSR8_FILTER` oversample processing。
 - per-channel contiguous raw ring。
 - descriptor/stat。
 - release FIFO。
@@ -655,9 +640,9 @@ frame FIFO
 验收：
 
 - 仿真通过至少 4 组代表性 `PLL_SAMPLE/CLKDIV/osr_mode` 寄存器配置，不依赖 RTL 内部采样率表。
-- `OSR1_BYPASS` 直通路径必须覆盖当前合法最高候选 `800M` 示例配置，并覆盖 `640M/600M/500M` 等同类 SDIV=4 direct 配置。
-- `OSR2` 一致性滤波规则必须覆盖 `00/11` 更新和 `01/10` 保持上一输出。
-- `OSR4/OSR8` 平票规则必须覆盖。
+- `OSR1_BYPASS` 直通路径必须覆盖当前合法最高候选 `800M` 示例配置，并覆盖 `640M/600M/500M/400M/320M/300M/200M/160M` 等 SDIV=4 direct 配置。
+- `OSR8_FILTER` majority8 规则必须覆盖 `ones>=5`、`ones<=3` 和 `ones=4` 取窗口最后 sample。
+- `OSR2/OSR4` 写入必须在 start 前被判为非法配置，不得进入 capture datapath。
 - `PLL_SYS_FIXED` 与 `PLL_SAMPLE` 分离后，CDC/descriptor/release 路径必须保持稳定。
 - block sequence、slot release、descriptor 顺序正确。
 - PR 报告包含 PCLK/FCLK timing 和 clock resource。
