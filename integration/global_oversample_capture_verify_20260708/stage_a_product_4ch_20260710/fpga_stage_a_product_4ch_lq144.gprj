@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1N-4B" pn="GW1N-LV4LQ144C6/I5">gw1n4b-011</Device>
+    <FileList>
+        <File path="../rtl/gowin_rpll_50m_dyn_id_fbd_sdiv2.v" type="file.verilog" enable="1"/>
+        <File path="../rtl/spi_reg_bridge.v" type="file.verilog" enable="1"/>
+        <File path="../src_rtl/la_async_fifo_small.v" type="file.verilog" enable="1"/>
+        <File path="../src_rtl/la_board_sdp36_dc.v" type="file.verilog" enable="1"/>
+        <File path="../rtl/hb_global_oversample_stage_a_20260708.v" type="file.verilog" enable="1"/>
+        <File path="rtl/gowin_rpll_50m_to_100m_20260710.v" type="file.verilog" enable="1"/>
+        <File path="rtl/hb_stage_a_product_4ch_20260710.v" type="file.verilog" enable="1"/>
+        <File path="constraints/stage_a_product_4ch_lq144.cst" type="file.cst" enable="1"/>
+        <File path="constraints/stage_a_product_4ch_lq144.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

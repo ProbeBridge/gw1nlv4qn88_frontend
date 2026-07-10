@@ -265,6 +265,7 @@ module hb_oversample_filter_decim_20260708 (
 
     function win8_filter;
         input [7:0] w;
+        input       hold_value;
         reg [3:0] ones;
         begin
             ones = pop8(w);
@@ -273,7 +274,7 @@ module hb_oversample_filter_decim_20260708 (
             end else if (ones <= 4'd3) begin
                 win8_filter = 1'b0;
             end else begin
-                win8_filter = w[7];
+                win8_filter = hold_value;
             end
         end
     endfunction
@@ -287,7 +288,7 @@ module hb_oversample_filter_decim_20260708 (
     wire osr4_b0 = win4_filter(ides_byte[3:0]);
     wire osr4_b1 = win4_filter(ides_byte[7:4]);
     wire [1:0] osr4_bits = {osr4_b1, osr4_b0};
-    wire osr8_bit = win8_filter(ides_byte);
+    wire osr8_bit = win8_filter(ides_byte, last_filtered);
 
     always @(posedge pclk or posedge reset) begin
         if (reset) begin

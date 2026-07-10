@@ -1,0 +1,86 @@
+// Stage-A product 4ch probe, GW1N-LV4LQ144C6/I5.
+//
+// Capture input pairs reserve the board TLVDS-capable P/N pins:
+//   ch0 P/N: pin58 / pin59
+//   ch1 P/N: pin62 / pin63
+//   ch2 P/N: pin64 / pin65
+//   ch3 P/N: pin66 / pin67
+//
+// External LA debug:
+//   CH0/pin23: capture PCLK = rPLL CLKOUTD(SDIV=4)
+//   CH1/pin24: capture FCLK = rPLL CLKOUT
+//   CH2/pin25: sample PLL LOCK
+//   CH3/pin26: sample clock ready
+//   CH4/pin27: capture active in PCLK domain
+//   CH5/pin28: any sticky status1 error
+//   CH6/pin29: raw ring u32 write enable
+//   CH7/pin30: descriptor write enable
+//   CH8..CH15/pin38..45: SPI/control helpers
+
+IO_LOC "osc_50m" 98;
+
+IO_LOC "la_din_p[0]" 58;
+IO_LOC "la_ref_n[0]" 59;
+IO_LOC "la_din_p[1]" 62;
+IO_LOC "la_ref_n[1]" 63;
+IO_LOC "la_din_p[2]" 64;
+IO_LOC "la_ref_n[2]" 65;
+IO_LOC "la_din_p[3]" 66;
+IO_LOC "la_ref_n[3]" 67;
+
+IO_LOC "spi_cs_n" 3;
+IO_LOC "spi_sck" 6;
+IO_LOC "spi_mosi" 8;
+IO_LOC "spi_miso" 10;
+IO_LOC "irq" 12;
+
+IO_LOC "dbg_pin23" 23;
+IO_LOC "dbg_pin24" 24;
+IO_LOC "dbg_pin25" 25;
+IO_LOC "dbg_pin26" 26;
+IO_LOC "dbg_pin27" 27;
+IO_LOC "dbg_pin28" 28;
+IO_LOC "dbg_pin29" 29;
+IO_LOC "dbg_pin30" 30;
+IO_LOC "dbg_pin38" 38;
+IO_LOC "dbg_pin39" 39;
+IO_LOC "dbg_pin40" 40;
+IO_LOC "dbg_pin41" 41;
+IO_LOC "dbg_pin42" 42;
+IO_LOC "dbg_pin43" 43;
+IO_LOC "dbg_pin44" 44;
+IO_LOC "dbg_pin45" 45;
+
+IO_PORT "osc_50m" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+
+IO_PORT "la_din_p[0]" IO_TYPE=LVDS25;
+IO_PORT "la_ref_n[0]" IO_TYPE=LVDS25;
+IO_PORT "la_din_p[1]" IO_TYPE=LVDS25;
+IO_PORT "la_ref_n[1]" IO_TYPE=LVDS25;
+IO_PORT "la_din_p[2]" IO_TYPE=LVDS25;
+IO_PORT "la_ref_n[2]" IO_TYPE=LVDS25;
+IO_PORT "la_din_p[3]" IO_TYPE=LVDS25;
+IO_PORT "la_ref_n[3]" IO_TYPE=LVDS25;
+
+IO_PORT "spi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "spi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_miso" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "irq" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+
+IO_PORT "dbg_pin23" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin24" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin25" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin26" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin27" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin28" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin29" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin30" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin38" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin39" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin40" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin41" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin42" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin43" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin44" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin45" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
