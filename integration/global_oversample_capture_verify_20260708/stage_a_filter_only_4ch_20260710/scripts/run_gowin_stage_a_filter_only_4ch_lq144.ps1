@@ -1,4 +1,6 @@
 param(
+    [ValidateSet("osr8", "generic")]
+    [string] $Profile = "osr8",
     [int] $LicenseRetryCount = 5,
     [int] $LicenseRetryDelaySeconds = 10
 )
@@ -11,8 +13,16 @@ Remove-Item Env:QT_QPA_PLATFORM -ErrorAction SilentlyContinue
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Resolve-Path (Join-Path $scriptDir "..")
 $project = Join-Path $root "fpga_stage_a_filter_only_4ch_lq144.gprj"
-$topModule = "spi_stage_a_filter_only_4ch_lq144_20260710_top"
-$outBase = "fpga_stage_a_filter_only_4ch_lq144"
+$topModule = if ($Profile -eq "osr8") {
+    "spi_stage_a_filter_only_4ch_lq144_osr8_20260710_top"
+} else {
+    "spi_stage_a_filter_only_4ch_lq144_20260710_top"
+}
+$outBase = if ($Profile -eq "osr8") {
+    "fpga_stage_a_filter_only_4ch_lq144_osr8"
+} else {
+    "fpga_stage_a_filter_only_4ch_lq144_generic"
+}
 $logDir = Join-Path $root "reports\gowin_stage_a_filter_only_4ch_lq144"
 $log = Join-Path $logDir "gw_sh.log"
 $tcl = Join-Path $logDir "run.tcl"
@@ -80,6 +90,13 @@ set_option -output_base_name $outBase
 set_option -use_jtag_as_gpio 0
 set_option -use_sspi_as_gpio 1
 set_option -use_mspi_as_gpio 1
+set_option -timing_driven 1
+set_option -clock_route_order 1
+set_option -replicate_resources 1
+set_option -place_option 0
+set_option -route_option 1
+set_option -route_maxfan 23
+set_option -gen_text_timing_rpt 1
 run all
 exit
 "@ | Set-Content -Path $tcl -Encoding ascii
