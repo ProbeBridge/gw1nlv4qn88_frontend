@@ -20,7 +20,7 @@ module tb_hb_stage_a_product_4ch_20260710;
     reg [7:0] ides_ch3;
 
     reg desc_rd_en;
-    wire [63:0] desc_rd_data;
+    wire [31:0] desc_rd_data;
     wire desc_rd_valid;
     wire desc_empty;
     wire desc_full;
@@ -109,10 +109,10 @@ module tb_hb_stage_a_product_4ch_20260710;
     integer i;
     reg [7:0] rd8;
     reg [31:0] rd32;
-    reg [63:0] desc0;
-    reg [63:0] desc1;
-    reg [63:0] desc2;
-    reg [63:0] desc3;
+    reg [31:0] desc0;
+    reg [31:0] desc1;
+    reg [31:0] desc2;
+    reg [31:0] desc3;
 
     localparam MODE_RAW = 1'b0;
     localparam MODE_RLE = 1'b1;
@@ -314,12 +314,12 @@ module tb_hb_stage_a_product_4ch_20260710;
     endtask
 
     task read_desc;
-        output [63:0] desc;
+        output [31:0] desc;
         integer tries;
         reg done;
         begin
             done = 1'b0;
-            desc = 64'd0;
+            desc = 32'd0;
             desc_rd_en = 1'b0;
             for (tries = 0; tries < 400 && !done; tries = tries + 1) begin
                 @(negedge sys_clk);
@@ -363,7 +363,7 @@ module tb_hb_stage_a_product_4ch_20260710;
 
     task check_desc;
         input [8*80-1:0] name;
-        input [63:0] desc;
+        input [31:0] desc;
         input [1:0] ch;
         input [1:0] slot;
         input [7:0] seq;
@@ -371,24 +371,25 @@ module tb_hb_stage_a_product_4ch_20260710;
         input [7:0] run_count;
         input [7:0] first_b;
         input [7:0] last_b;
+        reg [8:0] expected_payload;
         begin
-            check8({name, " group"}, {4'd0, desc[63:60]}, 8'd0);
-            check8({name, " ch"}, {6'd0, desc[59:58]}, {6'd0, ch});
-            check8({name, " slot"}, {6'd0, desc[57:56]}, {6'd0, slot});
-            check8({name, " seq"}, desc[55:48], seq);
-            check_bit({name, " mode"}, desc[47], mode);
-            check8({name, " run_count"}, desc[46:39], run_count);
-            check8({name, " first"}, desc[38:31], first_b);
-            check8({name, " last"}, desc[30:23], last_b);
+            expected_payload = mode ? ({1'b0, run_count[7:1]} + {8'd0, run_count[0]}) : 9'd32;
+            check8({name, " group"}, {6'd0, desc[31:30]}, 8'd0);
+            check8({name, " ch"}, {6'd0, desc[29:28]}, {6'd0, ch});
+            check8({name, " slot"}, {6'd0, desc[27:26]}, {6'd0, slot});
+            check8({name, " seq"}, desc[25:18], seq);
+            check_bit({name, " mode"}, desc[17], mode);
+            check8({name, " payload_lsb"}, desc[15:8], expected_payload[7:0]);
+            check_bit({name, " payload_msb"}, desc[16], expected_payload[8]);
         end
     endtask
 
     task release_desc;
-        input [63:0] desc;
+        input [31:0] desc;
         begin
             @(negedge sys_clk);
-            rel_ch = desc[59:58];
-            rel_slot = desc[57:56];
+            rel_ch = desc[29:28];
+            rel_slot = desc[27:26];
             rel_wr_en = 1'b1;
             @(negedge sys_clk);
             rel_wr_en = 1'b0;

@@ -6,8 +6,8 @@
 //                 OSR1_BYPASS -> PCLK/2, OSR8_FILTER -> PCLK/16
 //   CH2 / pin25: OSR active in PCLK domain
 //   CH3 / pin26: osr_mode[1], high for OSR8_FILTER
-//   CH4 / pin27: ch0 last byte bit0
-//   CH5 / pin28: ch2 last byte bit0, verifies OSR8 tie-hold pattern
+//   CH4 / pin27: any raw-ring descriptor valid
+//   CH5 / pin28: any raw-ring descriptor FIFO full
 //   CH6 / pin29: OSR status error
 //   CH7 / pin30: PLL clock ready
 //   CH8..CH15 / pin38..45: SPI/PLL helper signals

@@ -21,7 +21,6 @@ sys.path.insert(0, str(PLL_HELPER_DIR))
 from verify_spi_pll_sdiv4_direct_dslogic import (  # type: ignore
     DEFAULT_HBPROBE_TOOLS,
     PROFILES,
-    configure_profile,
     load_hbprobe_spi,
     parse_rate,
     reg_read8,
@@ -31,6 +30,56 @@ from verify_spi_pll_sdiv4_direct_dslogic import (  # type: ignore
 
 def parse_int(text: str) -> int:
     return int(text, 0)
+
+
+def wait_ready(spi, dev, timeout_s: float) -> int:
+    deadline = time.monotonic() + timeout_s
+    last = 0
+    while time.monotonic() < deadline:
+        last = reg_read8(spi, dev, 0x21)
+        if (last & 0x07) == 0x07:
+            return last
+        time.sleep(0.01)
+    raise RuntimeError(f"PLL did not reach enable+lock+stable, last status=0x{last:02x}")
+
+
+def configure_profile(spi, dev, entry: dict, timeout_s: float) -> dict:
+    reg_write8(spi, dev, 0x20, 0x00)
+    reg_write8(spi, dev, 0x30, entry["idsel"])
+    reg_write8(spi, dev, 0x31, entry["fbdsel"])
+    reg_write8(spi, dev, 0x33, entry["odsel"])
+    reg_write8(spi, dev, 0x34, 0x01)
+    reg_write8(spi, dev, 0x20, 0x01)
+    status = wait_ready(spi, dev, timeout_s)
+
+    reg = {
+        "status": status,
+        "topology": reg_read8(spi, dev, 0x23),
+        "target_rate_hz": entry["target"],
+        "ides_fclk_hz": entry["ides_fclk"],
+        "pclk_hz": entry["pclk"],
+        "idsel": reg_read8(spi, dev, 0x30),
+        "fbdsel": reg_read8(spi, dev, 0x31),
+        "sdiv": reg_read8(spi, dev, 0x32),
+        "odsel": reg_read8(spi, dev, 0x33),
+        "pll_clkout_hz": entry["pll_clkout"],
+        "lock_stable_count": reg_read8(spi, dev, 0x35)
+        | (reg_read8(spi, dev, 0x36) << 8)
+        | (reg_read8(spi, dev, 0x37) << 16),
+    }
+    expected = {
+        "topology": 0xD4,
+        "idsel": entry["idsel"],
+        "fbdsel": entry["fbdsel"],
+        "sdiv": 4,
+        "odsel": entry["odsel"],
+    }
+    for key, value in expected.items():
+        if reg[key] != value:
+            raise RuntimeError(f"{key} readback mismatch: got {reg[key]}, expected {value}")
+    if entry["pclk"] * 4 != entry["ides_fclk"]:
+        raise RuntimeError(f"profile PCLK/FCLK mismatch: pclk={entry['pclk']} fclk={entry['ides_fclk']}")
+    return reg
 
 
 def read_stat_channel(spi, dev, channel: int) -> dict:
@@ -191,12 +240,14 @@ def run_case(args, spi, dev, case_name: str, profile_name: str, mode: int) -> di
     stop_osr(spi, dev, mode)
     time.sleep(args.encoder_drain_ms / 1000.0)
     frame_words0 = validate_frame_fifo(spi, dev, 0, 0)
-    frame_words1 = validate_frame_fifo(spi, dev, 1, 8)
+    frame_words1 = []
+    if args.fifo_count >= 2:
+        frame_words1 = validate_frame_fifo(spi, dev, 1, 8)
     reg_write8(spi, dev, 0x46, 0x00)
 
     print(
         f"{case_name}: profile={profile_name} mode={mode} "
-        f"pclk={reg['pclk_hz']} stats_checked={args.check_stats} frame_fifo_pass=True"
+        f"pclk={reg['pclk_hz']} stats_checked={args.check_stats} fifo_count={args.fifo_count} frame_fifo_pass=True"
     )
     return {
         "case": case_name,
@@ -219,6 +270,7 @@ def main() -> int:
     parser.add_argument("--channel-mask", type=parse_int, default=0xFFFF)
     parser.add_argument("--stat-pattern", type=parse_int, default=1)
     parser.add_argument("--check-stats", action="store_true")
+    parser.add_argument("--fifo-count", type=int, choices=(1, 2), default=1)
     parser.add_argument("--lock-timeout-s", type=float, default=1.0)
     parser.add_argument("--settle-ms", type=float, default=30.0)
     parser.add_argument("--run-ms", type=float, default=1.0)

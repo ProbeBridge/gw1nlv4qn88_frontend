@@ -909,7 +909,7 @@ module hb_stage_a_raw_ring_ch_pipe_20260710 #(
     output reg  [35:0] event_data,
     input  wire        event_ready,
     output reg         desc_valid,
-    output reg  [63:0] desc_data,
+    output reg  [31:0] desc_data,
     input  wire        desc_ready,
     output reg         desc_overflow,
     output reg         slot_overrun
@@ -941,17 +941,18 @@ module hb_stage_a_raw_ring_ch_pipe_20260710 #(
         end
     endfunction
 
-    function [63:0] make_desc;
+    function [31:0] make_desc;
         input [1:0] slot;
         input [7:0] seq;
         input [7:0] run_count;
-        input [7:0] first_b;
-        input [7:0] last_b;
         reg mode;
+        reg [8:0] payload_words;
         begin
             mode = ({8'd0, run_count} << 1) < 16'd128 ? MODE_RLE : MODE_RAW;
-            make_desc = {GROUP_ID_U4, LOCAL_CH_U2, slot, seq, mode,
-                         run_count, first_b, last_b, 23'd0};
+            payload_words = mode ?
+                ({1'b0, run_count[7:1]} + {8'd0, run_count[0]}) :
+                9'd32;
+            make_desc = {GROUP_ID_U4[1:0], LOCAL_CH_U2, slot, seq, mode, payload_words, 8'd0};
         end
     endfunction
 
@@ -967,7 +968,6 @@ module hb_stage_a_raw_ring_ch_pipe_20260710 #(
     reg [1:0] slot_q;
     reg [7:0] seq_q;
     reg [31:0] pack_q;
-    reg [7:0] first_q;
     reg [7:0] last_q;
     reg [7:0] run_q;
     reg [31:0] pack_next;
@@ -984,14 +984,13 @@ module hb_stage_a_raw_ring_ch_pipe_20260710 #(
             slot_q <= 2'd0;
             seq_q <= 8'd0;
             pack_q <= 32'd0;
-            first_q <= 8'd0;
             last_q <= 8'd0;
             run_q <= 8'd0;
             event_valid <= 1'b0;
             event_addr <= 9'd0;
             event_data <= 36'd0;
             desc_valid <= 1'b0;
-            desc_data <= 64'd0;
+            desc_data <= 32'd0;
             desc_overflow <= 1'b0;
             slot_overrun <= 1'b0;
             pack_next <= 32'd0;
@@ -1013,7 +1012,6 @@ module hb_stage_a_raw_ring_ch_pipe_20260710 #(
                         slot_overrun <= 1'b1;
                     end
                     busy_q[slot_q] <= 1'b1;
-                    first_q <= byte_in;
                 end
 
                 run_next = block_start ? 8'd1 : (run_q + {7'd0, (byte_in != last_q)});
@@ -1034,7 +1032,9 @@ module hb_stage_a_raw_ring_ch_pipe_20260710 #(
                     if (count_q == 7'd127) begin
                         if (!(desc_valid && !desc_ready)) begin
                             desc_valid <= 1'b1;
-                            desc_data <= make_desc(slot_q, seq_q, run_next, first_q, byte_in);
+                            desc_data <= make_desc(slot_q, seq_q, run_next);
+                        end else begin
+                            desc_overflow <= 1'b1;
                         end
                         seq_q <= seq_q + 1'b1;
                         slot_q <= slot_q + 1'b1;
@@ -1070,7 +1070,7 @@ module hb_stage_a_raw_ring4_pipe_20260710 #(
     input  wire [7:0]  byte_ch2,
     input  wire [7:0]  byte_ch3,
     input  wire        desc_rd_en,
-    output wire [63:0] desc_rd_data,
+    output wire [31:0] desc_rd_data,
     output wire        desc_rd_valid,
     output wire        desc_empty,
     output wire        desc_full,
@@ -1085,7 +1085,7 @@ module hb_stage_a_raw_ring4_pipe_20260710 #(
     output wire [8:0]  dbg_raw_wr_addr,
     output wire [35:0] dbg_raw_wr_data,
     output wire        dbg_desc_wr_en,
-    output wire [63:0] dbg_desc_wr_data,
+    output wire [31:0] dbg_desc_wr_data,
     output wire [3:0]  dbg_wrq_level,
     output wire [2:0]  dbg_desc_emit_count,
     output reg         desc_overflow,
@@ -1101,7 +1101,7 @@ module hb_stage_a_raw_ring4_pipe_20260710 #(
 
     la_async_fifo_small #(
         .DATA_WIDTH(4),
-        .ADDR_BITS(3)
+        .ADDR_BITS(2)
     ) release_fifo (
         .wr_clk(sys_clk),
         .rd_clk(pclk),
@@ -1116,11 +1116,11 @@ module hb_stage_a_raw_ring4_pipe_20260710 #(
     );
 
     reg desc_wr_en;
-    reg [63:0] desc_wr_data;
+    reg [31:0] desc_wr_data;
 
     la_async_fifo_small #(
-        .DATA_WIDTH(64),
-        .ADDR_BITS(5)
+        .DATA_WIDTH(32),
+        .ADDR_BITS(3)
     ) desc_fifo (
         .wr_clk(pclk),
         .rd_clk(sys_clk),
@@ -1183,10 +1183,10 @@ module hb_stage_a_raw_ring4_pipe_20260710 #(
     wire ds1_valid;
     wire ds2_valid;
     wire ds3_valid;
-    wire [63:0] ds0_data;
-    wire [63:0] ds1_data;
-    wire [63:0] ds2_data;
-    wire [63:0] ds3_data;
+    wire [31:0] ds0_data;
+    wire [31:0] ds1_data;
+    wire [31:0] ds2_data;
+    wire [31:0] ds3_data;
     wire ds0_ready = !desc_full && ds0_valid;
     wire ds1_ready = !desc_full && !ds0_valid && ds1_valid;
     wire ds2_ready = !desc_full && !ds0_valid && !ds1_valid && ds2_valid;
@@ -1305,7 +1305,7 @@ module hb_stage_a_raw_ring4_pipe_20260710 #(
             raw_wr_addr <= 9'd0;
             raw_wr_data <= 36'd0;
             desc_wr_en <= 1'b0;
-            desc_wr_data <= 64'd0;
+            desc_wr_data <= 32'd0;
             desc_overflow <= 1'b0;
             release_overflow <= 1'b0;
             slot_overrun <= 1'b0;
@@ -1363,6 +1363,423 @@ module hb_stage_a_raw_ring4_pipe_20260710 #(
     end
 endmodule
 
+module hb_stage_a_raw_ring4_lean_20260710 #(
+    parameter integer GROUP_ID = 0
+) (
+    input  wire        pclk,
+    input  wire        sys_clk,
+    input  wire        reset,
+    input  wire        clear,
+    input  wire        capture_en,
+    input  wire [3:0]  channel_enable,
+    input  wire [3:0]  byte_valid,
+    input  wire [7:0]  byte_ch0,
+    input  wire [7:0]  byte_ch1,
+    input  wire [7:0]  byte_ch2,
+    input  wire [7:0]  byte_ch3,
+    input  wire        desc_rd_en,
+    output wire [12:0] desc_rd_data,
+    output wire        desc_rd_valid,
+    output wire        desc_empty,
+    output wire        desc_full,
+    input  wire        rel_wr_en,
+    input  wire [1:0]  rel_ch,
+    input  wire [1:0]  rel_slot,
+    output wire        rel_full,
+    input  wire [8:0]  raw_rd_addr,
+    output wire [35:0] raw_rd_data,
+    output wire [15:0] slot_busy_mask,
+    output wire        dbg_raw_wr_en,
+    output wire [8:0]  dbg_raw_wr_addr,
+    output wire [35:0] dbg_raw_wr_data,
+    output wire        dbg_desc_wr_en,
+    output wire [31:0] dbg_desc_wr_data,
+    output wire [3:0]  dbg_wrq_level,
+    output wire [2:0]  dbg_desc_emit_count,
+    output reg         desc_overflow,
+    output reg         release_overflow,
+    output reg         slot_overrun
+);
+    localparam [1:0] GROUP_ID_U2 = GROUP_ID[1:0];
+
+    function [8:0] raw_addr;
+        input [1:0] ch;
+        input [1:0] slot;
+        input [4:0] idx;
+        begin
+            raw_addr = {ch, slot, idx};
+        end
+    endfunction
+
+    function [31:0] pack_byte;
+        input [31:0] old_pack;
+        input [1:0] phase;
+        input [7:0] b;
+        begin
+            case (phase)
+                2'd0: pack_byte = {24'd0, b};
+                2'd1: pack_byte = old_pack | {16'd0, b, 8'd0};
+                2'd2: pack_byte = old_pack | {8'd0, b, 16'd0};
+                default: pack_byte = old_pack | {b, 24'd0};
+            endcase
+        end
+    endfunction
+
+    function [12:0] make_desc;
+        input [1:0] ch;
+        input [1:0] slot;
+        input [7:0] run_count;
+        reg mode;
+        reg [5:0] payload_words;
+        begin
+            mode = ({8'd0, run_count} << 1) < 16'd128;
+            payload_words = mode ?
+                ({1'b0, run_count[5:1]} + {5'd0, run_count[0]}) :
+                6'd32;
+            make_desc = {GROUP_ID_U2, ch, slot, mode, payload_words};
+        end
+    endfunction
+
+    function [2:0] popcount4;
+        input [3:0] mask;
+        begin
+            popcount4 = {2'd0, mask[0]} + {2'd0, mask[1]} +
+                        {2'd0, mask[2]} + {2'd0, mask[3]};
+        end
+    endfunction
+
+    wire reset_i = reset || clear;
+
+    wire rel_empty;
+    wire [3:0] rel_data;
+    wire rel_rd_valid;
+    reg rel_rd_en;
+
+    la_async_fifo_small #(
+        .DATA_WIDTH(4),
+        .ADDR_BITS(2)
+    ) release_fifo (
+        .wr_clk(sys_clk),
+        .rd_clk(pclk),
+        .reset(reset_i),
+        .wr_en(rel_wr_en),
+        .wr_data({rel_ch, rel_slot}),
+        .full(rel_full),
+        .rd_en(rel_rd_en),
+        .rd_data(rel_data),
+        .rd_valid(rel_rd_valid),
+        .empty(rel_empty)
+    );
+
+    reg desc_wr_en;
+    reg [12:0] desc_wr_data;
+
+    la_async_fifo_small #(
+        .DATA_WIDTH(13),
+        .ADDR_BITS(2)
+    ) desc_fifo (
+        .wr_clk(pclk),
+        .rd_clk(sys_clk),
+        .reset(reset_i),
+        .wr_en(desc_wr_en),
+        .wr_data(desc_wr_data),
+        .full(desc_full),
+        .rd_en(desc_rd_en),
+        .rd_data(desc_rd_data),
+        .rd_valid(desc_rd_valid),
+        .empty(desc_empty)
+    );
+
+    reg raw_wr_en;
+    reg [8:0] raw_wr_addr;
+    reg [35:0] raw_wr_data;
+
+    la_board_sdp36_dc #(
+        .READ_MODE(1'b1)
+    ) raw_ring (
+        .wr_clk(pclk),
+        .rd_clk(sys_clk),
+        .reset(reset_i),
+        .wr_en(raw_wr_en),
+        .wr_addr(raw_wr_addr),
+        .wr_data(raw_wr_data),
+        .rd_addr(raw_rd_addr),
+        .rd_data(raw_rd_data)
+    );
+
+    reg [1:0] phase_q;
+    reg [6:0] count_q;
+    reg [4:0] word_idx_q;
+    reg [1:0] slot_q;
+    reg [31:0] pack0_q;
+    reg [31:0] pack1_q;
+    reg [31:0] pack2_q;
+    reg [31:0] pack3_q;
+    reg [7:0] last0_q;
+    reg [7:0] last1_q;
+    reg [7:0] last2_q;
+    reg [7:0] last3_q;
+    reg [7:0] run0_q;
+    reg [7:0] run1_q;
+    reg [7:0] run2_q;
+    reg [7:0] run3_q;
+    reg [2:0] slot0_count_q;
+    reg [2:0] slot1_count_q;
+    reg [2:0] slot2_count_q;
+    reg [2:0] slot3_count_q;
+
+    reg [3:0] raw_pending_q;
+    reg [1:0] raw_slot_q;
+    reg [4:0] raw_word_idx_q;
+    reg [31:0] raw_data0_q;
+    reg [31:0] raw_data1_q;
+    reg [31:0] raw_data2_q;
+    reg [31:0] raw_data3_q;
+
+    reg [3:0] desc_pending_q;
+    reg [12:0] desc0_q;
+    reg [12:0] desc1_q;
+    reg [12:0] desc2_q;
+    reg [12:0] desc3_q;
+
+    wire [3:0] active_mask = {4{capture_en}} & channel_enable & byte_valid;
+    wire sample_fire = |active_mask;
+    wire [2:0] active_count = popcount4(active_mask);
+    wire block_start = (count_q == 7'd0) && (phase_q == 2'd0);
+    wire block_last_byte = (count_q == 7'd127);
+    wire word_ready = (phase_q == 2'd3);
+
+    wire [31:0] pack0_next = pack_byte(pack0_q, phase_q, byte_ch0);
+    wire [31:0] pack1_next = pack_byte(pack1_q, phase_q, byte_ch1);
+    wire [31:0] pack2_next = pack_byte(pack2_q, phase_q, byte_ch2);
+    wire [31:0] pack3_next = pack_byte(pack3_q, phase_q, byte_ch3);
+    wire [7:0] run0_next = block_start ? 8'd1 : (run0_q + {7'd0, (byte_ch0 != last0_q)});
+    wire [7:0] run1_next = block_start ? 8'd1 : (run1_q + {7'd0, (byte_ch1 != last1_q)});
+    wire [7:0] run2_next = block_start ? 8'd1 : (run2_q + {7'd0, (byte_ch2 != last2_q)});
+    wire [7:0] run3_next = block_start ? 8'd1 : (run3_q + {7'd0, (byte_ch3 != last3_q)});
+
+    wire [3:0] raw_pop_mask =
+        raw_pending_q[0] ? 4'b0001 :
+        raw_pending_q[1] ? 4'b0010 :
+        raw_pending_q[2] ? 4'b0100 :
+        raw_pending_q[3] ? 4'b1000 : 4'b0000;
+    wire [3:0] desc_pop_mask =
+        (!desc_full && desc_pending_q[0]) ? 4'b0001 :
+        (!desc_full && desc_pending_q[1]) ? 4'b0010 :
+        (!desc_full && desc_pending_q[2]) ? 4'b0100 :
+        (!desc_full && desc_pending_q[3]) ? 4'b1000 : 4'b0000;
+
+    wire rel_slot_current = rel_rd_valid && (rel_data[1:0] == slot_q);
+    wire [2:0] current_slot_count =
+        (slot_q == 2'd0) ? slot0_count_q :
+        (slot_q == 2'd1) ? slot1_count_q :
+        (slot_q == 2'd2) ? slot2_count_q : slot3_count_q;
+    wire [2:0] current_slot_after_release =
+        (rel_slot_current && (current_slot_count != 3'd0)) ?
+        (current_slot_count - 3'd1) : current_slot_count;
+    wire slot0_busy = (slot0_count_q != 3'd0);
+    wire slot1_busy = (slot1_count_q != 3'd0);
+    wire slot2_busy = (slot2_count_q != 3'd0);
+    wire slot3_busy = (slot3_count_q != 3'd0);
+
+    assign slot_busy_mask = {4{{slot3_busy, slot2_busy, slot1_busy, slot0_busy}}};
+    assign dbg_raw_wr_en = raw_wr_en;
+    assign dbg_raw_wr_addr = raw_wr_addr;
+    assign dbg_raw_wr_data = raw_wr_data;
+    assign dbg_desc_wr_en = desc_wr_en;
+    assign dbg_desc_wr_data = {19'd0, desc_wr_data};
+    assign dbg_wrq_level = raw_pending_q;
+    assign dbg_desc_emit_count = {2'd0, desc_pending_q[0]} + {2'd0, desc_pending_q[1]} +
+                                 {2'd0, desc_pending_q[2]} + {2'd0, desc_pending_q[3]};
+
+    always @(posedge pclk or posedge reset_i) begin
+        if (reset_i) begin
+            rel_rd_en <= 1'b0;
+            desc_wr_en <= 1'b0;
+            desc_wr_data <= 13'd0;
+            raw_wr_en <= 1'b0;
+            raw_wr_addr <= 9'd0;
+            raw_wr_data <= 36'd0;
+            phase_q <= 2'd0;
+            count_q <= 7'd0;
+            word_idx_q <= 5'd0;
+            slot_q <= 2'd0;
+            pack0_q <= 32'd0;
+            pack1_q <= 32'd0;
+            pack2_q <= 32'd0;
+            pack3_q <= 32'd0;
+            last0_q <= 8'd0;
+            last1_q <= 8'd0;
+            last2_q <= 8'd0;
+            last3_q <= 8'd0;
+            run0_q <= 8'd0;
+            run1_q <= 8'd0;
+            run2_q <= 8'd0;
+            run3_q <= 8'd0;
+            slot0_count_q <= 3'd0;
+            slot1_count_q <= 3'd0;
+            slot2_count_q <= 3'd0;
+            slot3_count_q <= 3'd0;
+            raw_pending_q <= 4'd0;
+            raw_slot_q <= 2'd0;
+            raw_word_idx_q <= 5'd0;
+            raw_data0_q <= 32'd0;
+            raw_data1_q <= 32'd0;
+            raw_data2_q <= 32'd0;
+            raw_data3_q <= 32'd0;
+            desc_pending_q <= 4'd0;
+            desc0_q <= 13'd0;
+            desc1_q <= 13'd0;
+            desc2_q <= 13'd0;
+            desc3_q <= 13'd0;
+            desc_overflow <= 1'b0;
+            release_overflow <= 1'b0;
+            slot_overrun <= 1'b0;
+        end else begin
+            rel_rd_en <= !rel_empty;
+            raw_wr_en <= 1'b0;
+            desc_wr_en <= 1'b0;
+            raw_pending_q <= raw_pending_q & ~raw_pop_mask;
+            desc_pending_q <= desc_pending_q & ~desc_pop_mask;
+
+            if (rel_full && rel_wr_en) begin
+                release_overflow <= 1'b1;
+            end
+            if (desc_full && (desc_pending_q != 4'd0)) begin
+                desc_overflow <= 1'b1;
+            end
+
+            if (rel_rd_valid) begin
+                case (rel_data[1:0])
+                    2'd0: if (slot0_count_q != 3'd0) slot0_count_q <= slot0_count_q - 3'd1;
+                    2'd1: if (slot1_count_q != 3'd0) slot1_count_q <= slot1_count_q - 3'd1;
+                    2'd2: if (slot2_count_q != 3'd0) slot2_count_q <= slot2_count_q - 3'd1;
+                    default: if (slot3_count_q != 3'd0) slot3_count_q <= slot3_count_q - 3'd1;
+                endcase
+            end
+
+            if (raw_pop_mask[0]) begin
+                raw_wr_en <= 1'b1;
+                raw_wr_addr <= raw_addr(2'd0, raw_slot_q, raw_word_idx_q);
+                raw_wr_data <= {4'd0, raw_data0_q};
+            end else if (raw_pop_mask[1]) begin
+                raw_wr_en <= 1'b1;
+                raw_wr_addr <= raw_addr(2'd1, raw_slot_q, raw_word_idx_q);
+                raw_wr_data <= {4'd0, raw_data1_q};
+            end else if (raw_pop_mask[2]) begin
+                raw_wr_en <= 1'b1;
+                raw_wr_addr <= raw_addr(2'd2, raw_slot_q, raw_word_idx_q);
+                raw_wr_data <= {4'd0, raw_data2_q};
+            end else if (raw_pop_mask[3]) begin
+                raw_wr_en <= 1'b1;
+                raw_wr_addr <= raw_addr(2'd3, raw_slot_q, raw_word_idx_q);
+                raw_wr_data <= {4'd0, raw_data3_q};
+            end
+
+            if (desc_pop_mask[0]) begin
+                desc_wr_en <= 1'b1;
+                desc_wr_data <= desc0_q;
+            end else if (desc_pop_mask[1]) begin
+                desc_wr_en <= 1'b1;
+                desc_wr_data <= desc1_q;
+            end else if (desc_pop_mask[2]) begin
+                desc_wr_en <= 1'b1;
+                desc_wr_data <= desc2_q;
+            end else if (desc_pop_mask[3]) begin
+                desc_wr_en <= 1'b1;
+                desc_wr_data <= desc3_q;
+            end
+
+            if (sample_fire) begin
+                if (block_start) begin
+                    if (current_slot_after_release != 3'd0) slot_overrun <= 1'b1;
+                    case (slot_q)
+                        2'd0: slot0_count_q <= active_count;
+                        2'd1: slot1_count_q <= active_count;
+                        2'd2: slot2_count_q <= active_count;
+                        default: slot3_count_q <= active_count;
+                    endcase
+                end
+
+                if (active_mask[0]) begin
+                    pack0_q <= pack0_next;
+                    last0_q <= byte_ch0;
+                    run0_q <= run0_next;
+                end
+                if (active_mask[1]) begin
+                    pack1_q <= pack1_next;
+                    last1_q <= byte_ch1;
+                    run1_q <= run1_next;
+                end
+                if (active_mask[2]) begin
+                    pack2_q <= pack2_next;
+                    last2_q <= byte_ch2;
+                    run2_q <= run2_next;
+                end
+                if (active_mask[3]) begin
+                    pack3_q <= pack3_next;
+                    last3_q <= byte_ch3;
+                    run3_q <= run3_next;
+                end
+
+                if (word_ready) begin
+                    if (((raw_pending_q & ~raw_pop_mask) & active_mask) != 4'd0) begin
+                        slot_overrun <= 1'b1;
+                    end
+                    raw_pending_q <= (raw_pending_q & ~raw_pop_mask) | active_mask;
+                    raw_slot_q <= slot_q;
+                    raw_word_idx_q <= word_idx_q;
+                    if (active_mask[0]) begin
+                        raw_data0_q <= pack0_next;
+                    end
+                    if (active_mask[1]) begin
+                        raw_data1_q <= pack1_next;
+                    end
+                    if (active_mask[2]) begin
+                        raw_data2_q <= pack2_next;
+                    end
+                    if (active_mask[3]) begin
+                        raw_data3_q <= pack3_next;
+                    end
+
+                    if (block_last_byte) begin
+                        if (((desc_pending_q & ~desc_pop_mask) & active_mask) != 4'd0) begin
+                            desc_overflow <= 1'b1;
+                        end
+                        desc_pending_q <= (desc_pending_q & ~desc_pop_mask) | active_mask;
+                        if (active_mask[0]) begin
+                            desc0_q <= make_desc(2'd0, slot_q, run0_next);
+                            run0_q <= 8'd0;
+                        end
+                        if (active_mask[1]) begin
+                            desc1_q <= make_desc(2'd1, slot_q, run1_next);
+                            run1_q <= 8'd0;
+                        end
+                        if (active_mask[2]) begin
+                            desc2_q <= make_desc(2'd2, slot_q, run2_next);
+                            run2_q <= 8'd0;
+                        end
+                        if (active_mask[3]) begin
+                            desc3_q <= make_desc(2'd3, slot_q, run3_next);
+                            run3_q <= 8'd0;
+                        end
+                        count_q <= 7'd0;
+                        word_idx_q <= 5'd0;
+                        slot_q <= slot_q + 2'd1;
+                    end else begin
+                        count_q <= count_q + 7'd1;
+                        word_idx_q <= word_idx_q + 5'd1;
+                    end
+                    phase_q <= 2'd0;
+                end else begin
+                    count_q <= count_q + 7'd1;
+                    phase_q <= phase_q + 2'd1;
+                end
+            end
+        end
+    end
+endmodule
+
 module hb_stage_a_product_4ch_core_20260710 #(
     parameter integer WARMUP_CYCLES = 32,
     parameter integer STOP_CYCLES = 16
@@ -1383,7 +1800,7 @@ module hb_stage_a_product_4ch_core_20260710 #(
     input  wire [7:0]  ides_ch2,
     input  wire [7:0]  ides_ch3,
     input  wire        desc_rd_en,
-    output wire [63:0] desc_rd_data,
+    output wire [31:0] desc_rd_data,
     output wire        desc_rd_valid,
     output wire        desc_empty,
     output wire        desc_full,
@@ -1410,7 +1827,7 @@ module hb_stage_a_product_4ch_core_20260710 #(
     output wire [8:0]  dbg_raw_wr_addr,
     output wire [35:0] dbg_raw_wr_data,
     output wire        dbg_desc_wr_en,
-    output wire [63:0] dbg_desc_wr_data,
+    output wire [31:0] dbg_desc_wr_data,
     output wire [3:0]  dbg_wrq_level,
     output wire [2:0]  dbg_desc_emit_count,
     output wire        dbg_desc_overflow,
@@ -1580,7 +1997,16 @@ module hb_stage_a_product_4ch_core_20260710 #(
     assign dbg_capture_active_pclk = capture_active_pclk;
     assign dbg_byte_valid_to_ring = byte_valid_to_ring;
 
-    hb_stage_a_raw_ring4_pipe_20260710 #(
+    wire [12:0] desc_rd_data_compact;
+    assign desc_rd_data = {desc_rd_data_compact[12:11],
+                           desc_rd_data_compact[10:9],
+                           desc_rd_data_compact[8:7],
+                           8'd0,
+                           desc_rd_data_compact[6],
+                           3'd0, desc_rd_data_compact[5:0],
+                           8'd0};
+
+    hb_stage_a_raw_ring4_lean_20260710 #(
         .GROUP_ID(0)
     ) ring4 (
         .pclk(capture_pclk),
@@ -1595,7 +2021,7 @@ module hb_stage_a_product_4ch_core_20260710 #(
         .byte_ch2(byte2_to_ring),
         .byte_ch3(byte3_to_ring),
         .desc_rd_en(desc_rd_en),
-        .desc_rd_data(desc_rd_data),
+        .desc_rd_data(desc_rd_data_compact),
         .desc_rd_valid(desc_rd_valid),
         .desc_empty(desc_empty),
         .desc_full(desc_full),
@@ -1822,7 +2248,7 @@ module spi_stage_a_product_4ch_lq144_20260710_top (
     wire desc_empty_unused;
     wire desc_full_unused;
     wire rel_full_unused;
-    wire [63:0] desc_rd_data_unused;
+    wire [31:0] desc_rd_data_unused;
     wire [35:0] raw_rd_data_unused;
     wire [3:0] byte_valid_to_ring;
     wire [15:0] slot_busy_mask;
@@ -1830,7 +2256,7 @@ module spi_stage_a_product_4ch_lq144_20260710_top (
     wire desc_wr_en;
     wire [8:0] raw_wr_addr_unused;
     wire [35:0] raw_wr_data_unused;
-    wire [63:0] desc_wr_data_unused;
+    wire [31:0] desc_wr_data_unused;
     wire [3:0] wrq_level_unused;
     wire [2:0] desc_emit_count_unused;
     wire desc_overflow;

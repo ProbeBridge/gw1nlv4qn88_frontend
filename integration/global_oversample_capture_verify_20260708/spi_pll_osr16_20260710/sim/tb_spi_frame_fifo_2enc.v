@@ -43,8 +43,8 @@ module tb_spi_frame_fifo_2enc;
 
     wire [3:0] enc0_desc_rd_en;
     wire [3:0] enc1_desc_rd_en;
-    reg [63:0] enc0_desc_data;
-    reg [63:0] enc1_desc_data;
+    reg [12:0] enc0_desc_data;
+    reg [12:0] enc1_desc_data;
     reg enc0_desc_valid;
     reg enc1_desc_valid;
     reg [2:0] enc0_desc_idx;
@@ -118,9 +118,9 @@ module tb_spi_frame_fifo_2enc;
         .enable(1'b1),
         .desc_rd_en(enc0_desc_rd_en),
         .desc0_data(enc0_desc_data),
-        .desc1_data(64'd0),
-        .desc2_data(64'd0),
-        .desc3_data(64'd0),
+        .desc1_data(13'd0),
+        .desc2_data(13'd0),
+        .desc3_data(13'd0),
         .desc_valid({3'b000, enc0_desc_valid}),
         .desc_empty(enc0_desc_empty),
         .raw0_rd_addr(enc0_raw0_addr),
@@ -157,9 +157,9 @@ module tb_spi_frame_fifo_2enc;
         .enable(1'b1),
         .desc_rd_en(enc1_desc_rd_en),
         .desc0_data(enc1_desc_data),
-        .desc1_data(64'd0),
-        .desc2_data(64'd0),
-        .desc3_data(64'd0),
+        .desc1_data(13'd0),
+        .desc2_data(13'd0),
+        .desc3_data(13'd0),
         .desc_valid({3'b000, enc1_desc_valid}),
         .desc_empty(enc1_desc_empty),
         .raw0_rd_addr(enc1_raw0_addr),
@@ -232,29 +232,30 @@ module tb_spi_frame_fifo_2enc;
         .write_blocked(fifo1_write_blocked)
     );
 
-    function [63:0] make_desc;
+    function [12:0] make_desc;
         input [3:0] group_id;
         input [1:0] local_ch;
         input [7:0] seq;
         input mode_rle;
         input [7:0] run_count;
-        input [7:0] first_b;
-        input [7:0] last_b;
+        reg [5:0] payload_words;
         begin
-            make_desc = {group_id, local_ch, 2'd0, seq, mode_rle,
-                         run_count, first_b, last_b, 23'd0};
+            payload_words = mode_rle ?
+                ({1'b0, run_count[5:1]} + {5'd0, run_count[0]}) :
+                6'd32;
+            make_desc = {group_id[1:0], local_ch, 2'd0, mode_rle, payload_words};
         end
     endfunction
 
-    function [63:0] desc_at;
+    function [12:0] desc_at;
         input [3:0] group_id;
         input [2:0] idx;
         begin
             case (idx)
-            3'd0: desc_at = make_desc(group_id, 2'd0, 8'd0, 1'b1, 8'd1,   8'hff, 8'hff);
-            3'd1: desc_at = make_desc(group_id, 2'd1, 8'd0, 1'b1, 8'd2,   8'h00, 8'hff);
-            3'd2: desc_at = make_desc(group_id, 2'd2, 8'd0, 1'b0, 8'd128, 8'haa, 8'h55);
-            default: desc_at = make_desc(group_id, 2'd3, 8'd0, 1'b1, 8'd1, 8'h0f, 8'h0f);
+            3'd0: desc_at = make_desc(group_id, 2'd0, 8'd0, 1'b1, 8'd1);
+            3'd1: desc_at = make_desc(group_id, 2'd1, 8'd0, 1'b1, 8'd2);
+            3'd2: desc_at = make_desc(group_id, 2'd2, 8'd0, 1'b0, 8'd128);
+            default: desc_at = make_desc(group_id, 2'd3, 8'd0, 1'b1, 8'd1);
             endcase
         end
     endfunction
@@ -279,8 +280,8 @@ module tb_spi_frame_fifo_2enc;
         if (sys_reset) begin
             enc0_desc_idx <= 3'd0;
             enc1_desc_idx <= 3'd0;
-            enc0_desc_data <= 64'd0;
-            enc1_desc_data <= 64'd0;
+            enc0_desc_data <= 13'd0;
+            enc1_desc_data <= 13'd0;
             enc0_desc_valid <= 1'b0;
             enc1_desc_valid <= 1'b0;
             enc0_raw0_d0 <= 32'd0;
