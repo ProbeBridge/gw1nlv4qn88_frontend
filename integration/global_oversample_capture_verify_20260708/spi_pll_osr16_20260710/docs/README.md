@@ -1,6 +1,6 @@
 # SPI PLL + 16 路 OSR/统计集成验证记录
 
-更新时间：2026-07-10 17:55
+更新时间：2026-07-10 18:18
 
 本目录用于验证当前产品路线中的前端最小闭环：
 
@@ -16,6 +16,8 @@
 
 - `rtl/spi_pll_osr16_lq144_top.v`
   - 顶层集成 SPI reg bridge、动态 rPLL、16 路 OSR1/OSR8 datapath、16 路统计。
+  - 统计已改为 4 个 `hb_stat4ch_bank_20260710`，每个 bank 管 4 路统计、本地配置寄存器和 bank 内 SPI 读回 mux。
+  - bank 本地 `mode/pattern/clear` 寄存器必须保留 `syn_keep/syn_preserve`，否则 Gowin 会把等价寄存器跨 bank 合并，导致 Fmax 明显下降。
   - `0x20..0x3b` 保持 SPI 设置 PLL 协议，`0x3c=0x16` 标识本 probe。
   - `FW_VERSION=0x67`。
 - `constraints/spi_pll_osr16_lq144.cst`
@@ -79,15 +81,15 @@ PASS stat case mode=3
 PASS tb_spi_pll_osr16
 ```
 
-Gowin PR 结果：
+Gowin PR 结果，4ch bank 化且保留本地配置寄存器：
 
 ```text
 Device: GW1N-LV4LQ144C6/I5, device version B
 Gowin:  V1.9.12.03
 
-Logic      2744/4608 = 60%  (2648 LUT, 96 ALU)
-Register   1584/3756 = 43%
-CLS        1737/2304 = 76%
+Logic      2682/4608 = 59%  (2586 LUT, 96 ALU)
+Register   1512/3756 = 41%
+CLS        1698/2304 = 74%
 I/O Port     22/120  = 19%
 SSRAM         0
 BSRAM         0
@@ -96,17 +98,37 @@ LW            1/8    = 13%
 rPLL          1/2    = 50%
 ```
 
-`capture_pclk_130_margin` 严格 130MHz 余量约束未完全通过：
+相对 16 路平铺统计版本：
+
+```text
+Flat 16ch stats:
+  Logic      2744/4608 = 60%
+  Register   1584/3756 = 43%
+  CLS        1737/2304 = 76%
+  Fmax       120.987MHz
+  Setup violated endpoints: 19
+
+4x4ch bank stats:
+  Logic      2682/4608 = 59%
+  Register   1512/3756 = 41%
+  CLS        1698/2304 = 74%
+  Fmax       134.078MHz
+  Setup violated endpoints: 0
+```
+
+`capture_pclk_130_margin` 严格 130MHz 余量约束通过：
 
 ```text
 Constraint: 130.005MHz
-Actual Fmax: 120.987MHz
-Setup violated endpoints: 19
-TNS: -3.184ns
+Actual Fmax: 134.078MHz
+Setup violated endpoints: 0
+TNS: 0.000ns
 Hold violated endpoints: 0
 ```
 
-按当前产品最高实际 `PCLK=100MHz` 计算，当前 probe 约有 1.21x 余量；未达到此前希望的 1.3x 余量。主要压力来自 16 路并行统计的 `lane_stat_clear/lane_stat_pattern` 到统计首级寄存器，以及统计内部 run/block 累加路径。资源也偏高：在尚未接 raw ring、encoder、frame FIFO、CSI TX 前，CLS 已达 76%。
+按当前产品最高实际 `PCLK=100MHz` 计算，当前 probe 约有 1.34x 余量，达到此前希望的 1.3x 余量。当前 Fmax 瓶颈已经从全局 `lane_stat_clear/lane_stat_pattern` 控制扇出转移到统计核内部 run 计数路径，例如 `stage_new_run -> run_count`、`run_count -> run_count_out/run_count`。
+
+单纯把代码封装成 4ch 子模块并不一定改善 PR。第一次未保留本地配置寄存器时，Gowin 将等价 bank 寄存器跨 bank 合并，Fmax 降到 96.438MHz。有效改善来自 4ch bank 化加本地寄存器保留。
 
 ## 上板 SPI 验证
 
@@ -114,7 +136,7 @@ OpenOCD SRAM 烧录通过：
 
 ```text
 JTAG tap: 0x1100381b
-final user code: 0x00008557
+final user code: 0x0000ea5a
 final SRAM status: done=1 valid=1 ready=1
 ```
 
@@ -129,11 +151,11 @@ osr8_filter_stats: profile=20m mode=3 pclk=20000000 stats_pass=True
 
 输出文件：
 
-- `capture/spi_pll_osr16_stats_spi_20260710_174847/results.csv`
-- `capture/spi_pll_osr16_stats_spi_20260710_174847/results.json`
+- `capture/spi_pll_osr16_stats_spi_20260710_181557/results.csv`
+- `capture/spi_pll_osr16_stats_spi_20260710_181557/results.json`
 
 ## 当前结论
 
-本次已完成“先不接真实 TLVDS/IDES，加入 16 路统计功能，PR 验证，并通过 SPI 读取统计结果验证”的功能目标。
+本次已完成“先不接真实 TLVDS/IDES，加入 16 路统计功能，PR 验证，并通过 SPI 读取统计结果验证”的功能目标，并确认 4ch bank 化后的统计结构可以通过 130MHz PCLK 余量约束。
 
-但该实现还不适合直接作为最终产品统计结构继续叠加 encoder/CSI：资源和 130MHz 余量都不够。下一步应先优化统计结构，优先方向是减少 16 路全并行统计寄存器压力，或改成与 raw block ring/encoder 节奏一致的分时统计/提交结构，再接 raw ring 与 encoder。
+但资源仍偏高：在尚未接 raw ring、encoder、frame FIFO、CSI TX 前，CLS 已达 74%。下一步接产品链路时应优先保留 4ch bank 边界，继续避免全局控制信号跨 16 路直连，同时评估统计是否应随 raw block ring/encoder 节奏做进一步分时化。
