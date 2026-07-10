@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the SPI-programmed SDIV=4 direct rPLL probe with DSLogic.
+"""Verify the SPI-programmed SDIV=4 direct rPLL probe with DSLogic or LA5016.
 
 The FPGA register bridge uses the current raw 8-bit SPI protocol:
 
@@ -25,6 +25,23 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_HBPROBE_TOOLS = Path(r"D:\hbpn\probebridge\code\hbprobe\tools")
 DEFAULT_DSLOGIC_CAPTURE = Path(r"D:\hbpn\probebridge\skill\capture_dslogic_u2pro16.py")
+DEFAULT_DSL_CONVERTER = Path(r"G:\agent_test_project\daplinkv2_hw\skill\sr_to_dsview_fast.py")
+
+for candidate in (
+    Path(r"G:\agent_test_project\daplinkv2_hw\code\hbprobe\tools"),
+    Path(r"D:\hbpn\probebridge\code\hbprobe\tools"),
+):
+    if candidate.exists():
+        DEFAULT_HBPROBE_TOOLS = candidate
+        break
+
+for candidate in (
+    Path(r"G:\agent_test_project\daplinkv2_hw\skill\sr_to_dsview_fast.py"),
+    Path(r"D:\hbpn\probebridge\skill\sr_to_dsview_fast.py"),
+):
+    if candidate.exists():
+        DEFAULT_DSL_CONVERTER = candidate
+        break
 
 
 PROFILES = {
@@ -77,6 +94,44 @@ def dslogic_rate_text(hz: int) -> str:
     if hz % 1_000 == 0:
         return f"{hz // 1_000}kHz"
     return f"{hz}Hz"
+
+
+def sigrok_rate_text(hz: int) -> str:
+    if hz % 1_000_000 == 0:
+        return f"{hz // 1_000_000} MHz"
+    if hz % 1_000 == 0:
+        return f"{hz // 1_000} kHz"
+    return f"{hz} Hz"
+
+
+def sigrok_threshold_text(text: str) -> str:
+    value = str(text).strip()
+    if "-" in value:
+        return value
+    return f"{value}-{value}"
+
+
+def dslogic_threshold_text(text: str) -> str:
+    value = str(text).strip()
+    if "-" in value:
+        return value.split("-", 1)[0]
+    return value
+
+
+def dslogic_channels_text(text: str) -> str:
+    value = str(text).strip()
+    if re.fullmatch(r"\d+-\d+", value):
+        return value
+    parts = [part.strip() for part in value.split(",") if part.strip()]
+    nums = []
+    for part in parts:
+        match = re.fullmatch(r"CH(\d+)", part, flags=re.IGNORECASE)
+        if not match:
+            return value
+        nums.append(int(match.group(1)))
+    if nums and nums == list(range(nums[0], nums[-1] + 1)):
+        return f"{nums[0]}-{nums[-1]}"
+    return ",".join(str(num) for num in nums)
 
 
 def parse_samplerate(text: str) -> float:
@@ -217,15 +272,112 @@ def capture_dslogic(args, profile_name: str, reg: dict, out_dir: Path) -> Path:
         str(args.dslogic_capture),
         "--samplerate", dslogic_rate_text(samplerate),
         "--samples", str(samples),
-        "--channels", args.channels,
+        "--channels", dslogic_channels_text(args.channels),
         "--out", str(requested),
-        "--threshold", args.threshold,
+        "--threshold", dslogic_threshold_text(args.threshold),
         "--trigger", args.trigger,
         "--trigger-pos", str(args.trigger_pos),
         "--no-default-decoders",
     ]
     subprocess.run(cmd, check=True)
     return sr_output_path(requested)
+
+
+def scan_kingst(sigrok: str) -> tuple[str, str]:
+    proc = subprocess.run(
+        [sigrok, "--scan"],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=False,
+    )
+    match = re.search(r"(kingst-la2016:[^\s]+)\s+-\s+Kingst LA5016", proc.stdout)
+    if not match:
+        raise RuntimeError("Kingst LA5016 not found in sigrok-cli --scan output")
+    return match.group(1), proc.stdout
+
+
+def kingst_driver(args) -> str:
+    if args.driver != "auto":
+        return args.driver
+    cached = getattr(args, "_la5016_driver", None)
+    if cached:
+        return cached
+    driver, scan = scan_kingst(args.sigrok)
+    args._la5016_driver = driver
+    args._la5016_scan = scan
+    return driver
+
+
+def capture_la5016(args, profile_name: str, reg: dict, out_dir: Path) -> Path:
+    samplerate, samples = choose_capture(reg["pclk_hz"])
+    sr_path = out_dir / f"la5016_{profile_name}_tag_{reg['config_tag']:02x}_pclk_{rate_text(reg['pclk_hz'])}.sr"
+    driver = kingst_driver(args)
+    cmd = [
+        args.sigrok,
+        "-d", driver,
+        "-C", args.channels,
+        "-c", f"samplerate={sigrok_rate_text(samplerate)}",
+        "-c", f"voltage_threshold={sigrok_threshold_text(args.threshold)}",
+        "--samples", str(samples),
+        "-O", "srzip",
+        "-o", str(sr_path),
+    ]
+    proc = subprocess.run(cmd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
+    if proc.returncode != 0:
+        raise RuntimeError(f"sigrok LA5016 capture failed ({proc.returncode}):\n{proc.stdout}")
+    convert_dsl_if_possible(args, sr_path)
+    return sr_path
+
+
+def convert_dsl_if_possible(args, sr_path: Path) -> Path | None:
+    if args.no_dsl:
+        return None
+    if not args.dsl_converter or not args.dsl_converter.exists():
+        print(f"warning: DSView converter not found, skip .dsl: {args.dsl_converter}")
+        return None
+    dsl_path = sr_path.with_suffix(".dsl")
+    subprocess.run(
+        [
+            sys.executable,
+            str(args.dsl_converter),
+            str(sr_path),
+            "-o",
+            str(dsl_path),
+            "--force",
+            "--no-default-decoders",
+        ],
+        check=True,
+    )
+    return dsl_path
+
+
+def resolve_analyzer(args) -> str:
+    cached = getattr(args, "_resolved_analyzer", None)
+    if cached:
+        return cached
+    if args.analyzer != "auto":
+        args._resolved_analyzer = args.analyzer
+        return args._resolved_analyzer
+    try:
+        kingst_driver(args)
+        args._resolved_analyzer = "la5016"
+        return args._resolved_analyzer
+    except Exception:
+        pass
+    if args.dslogic_capture.exists():
+        args._resolved_analyzer = "dslogic"
+        return args._resolved_analyzer
+    raise RuntimeError("no supported logic analyzer found: LA5016 via sigrok-cli or DSLogic helper")
+
+
+def capture_with_analyzer(args, profile_name: str, reg: dict, out_dir: Path) -> Path:
+    analyzer = resolve_analyzer(args)
+    if analyzer == "la5016":
+        return capture_la5016(args, profile_name, reg, out_dir)
+    if analyzer == "dslogic":
+        return capture_dslogic(args, profile_name, reg, out_dir)
+    raise RuntimeError(f"unsupported analyzer: {analyzer}")
 
 
 def read_sr_words(path: Path) -> tuple[dict, list[int]]:
@@ -320,7 +472,12 @@ def run_profiles(args, selected: list[str]) -> list[dict]:
         raise RuntimeError(f"unexpected FPGA id/version: 0x{fw_id:02x}/0x{version:02x}")
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    out_dir = args.out_dir or (REPO_ROOT / "capture" / f"spi_pll_sdiv4_direct_dslogic_{stamp}")
+    analyzer_label = "spi_pll_sdiv4_direct"
+    if args.capture:
+        analyzer_label += f"_{resolve_analyzer(args)}"
+    else:
+        analyzer_label += "_spi"
+    out_dir = args.out_dir or (REPO_ROOT / "capture" / f"{analyzer_label}_{stamp}")
     out_dir.mkdir(parents=True, exist_ok=True)
 
     rows = []
@@ -336,13 +493,14 @@ def run_profiles(args, selected: list[str]) -> list[dict]:
             "pass": True,
         }
         if args.capture:
-            sr_path = capture_dslogic(args, name, reg, out_dir)
+            sr_path = capture_with_analyzer(args, name, reg, out_dir)
             pclk_meas = measure_frequency(sr_path, 0)
             measured_pclk = pclk_meas["measured_hz"]
             pclk_error_ppm = (measured_pclk - reg["pclk_hz"]) * 1_000_000.0 / reg["pclk_hz"]
             row.update({
                 "capture_sr": str(sr_path),
-                "capture_dsl": str(sr_path.with_suffix(".dsl")),
+                "capture_dsl": str(sr_path.with_suffix(".dsl")) if sr_path.with_suffix(".dsl").exists() else "",
+                "analyzer": resolve_analyzer(args),
                 "la_samplerate_hz": pclk_meas["samplerate_hz"],
                 "la_rising_edges": pclk_meas["rising_edges"],
                 "measured_pclk_hz": measured_pclk,
@@ -420,11 +578,16 @@ def main() -> int:
         p.add_argument("--lock-timeout-s", type=float, default=1.0)
         p.add_argument("--settle-ms", type=float, default=30.0)
         p.add_argument("--capture", action="store_true")
+        p.add_argument("--analyzer", choices=("auto", "dslogic", "la5016"), default="auto")
         p.add_argument("--dslogic-capture", type=Path, default=DEFAULT_DSLOGIC_CAPTURE)
-        p.add_argument("--channels", default="0-7")
-        p.add_argument("--threshold", default="1.8")
+        p.add_argument("--sigrok", default="sigrok-cli")
+        p.add_argument("--driver", default="auto")
+        p.add_argument("--channels", default="CH0,CH1,CH2,CH3,CH4,CH5,CH6,CH7")
+        p.add_argument("--threshold", default="1.4-1.4")
         p.add_argument("--trigger", default="CH0=r")
         p.add_argument("--trigger-pos", default="10")
+        p.add_argument("--dsl-converter", type=Path, default=DEFAULT_DSL_CONVERTER)
+        p.add_argument("--no-dsl", action="store_true")
         p.add_argument("--tolerance-ppm", type=float, default=3000.0)
         p.add_argument(
             "--max-fclk-measure-hz",
