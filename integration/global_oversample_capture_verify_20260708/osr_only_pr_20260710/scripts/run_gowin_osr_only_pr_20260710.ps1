@@ -1,6 +1,8 @@
 param(
     [ValidateSet(4, 16)]
     [int] $Channels = 4,
+    [ValidateSet("osr1", "osr2", "osr4", "osr8", "dyn")]
+    [string] $Profile = "dyn",
     [double] $ClkMHz = 130.0,
     [int] $RouteMaxfan = 23,
     [int] $PlaceOption = 0,
@@ -21,14 +23,14 @@ $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Resolve-Path (Join-Path $scriptDir "..")
 $repo = Resolve-Path (Join-Path $root "..\..\..")
 $safeClk = ("{0:0.###}" -f $ClkMHz).Replace(".", "p")
-$workDir = Join-Path $root ("reports\gowin_osr_only_pr_20260710\ch{0}_clk{1}mhz" -f $Channels, $safeClk)
+$workDir = Join-Path $root ("reports\gowin_osr_only_pr_20260710\{0}\ch{1}_clk{2}mhz" -f $Profile, $Channels, $safeClk)
 $project = Join-Path $workDir "probe.gprj"
 $sdc = Join-Path $workDir "probe.sdc"
 $cst = Join-Path $workDir "probe.cst"
 $tcl = Join-Path $workDir "run.tcl"
 $log = Join-Path $workDir "gw_sh.log"
-$outBase = "fpga_osr8_only_ch${Channels}_clk${safeClk}"
-$topModule = "hb_osr8_only_probe_${Channels}ch_top_20260710"
+$outBase = "fpga_osr_${Profile}_ch${Channels}_clk${safeClk}"
+$topModule = "hb_osr_probe_${Channels}ch_${Profile}_top_20260710"
 
 $gowinCandidates = @(
     "C:\Gowin\Gowin_V1.9.12.03_x64\IDE\bin\gw_sh.exe",
