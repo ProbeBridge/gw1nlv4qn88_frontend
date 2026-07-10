@@ -74,8 +74,122 @@ module hb_osr8_filter_only_20260710 #(
     end
 endmodule
 
+module hb_byte_block_stat128_20260710 (
+    input  wire       pclk,
+    input  wire       reset,
+    input  wire       clear,
+    input  wire       byte_valid,
+    input  wire [7:0] byte_in,
+    output reg  [7:0] block_seq,
+    output reg        block_valid,
+    output reg  [7:0] run_count_out,
+    output reg  [8:0] rle_payload_bytes,
+    output reg  [8:0] selected_payload_bytes,
+    output reg        mode_rle,
+    output reg  [7:0] last_byte_out,
+    output reg  [6:0] live_byte_count
+);
+    reg       byte_valid_q;
+    reg [7:0] byte_q;
+    reg       stage_valid;
+    reg [7:0] stage_byte;
+    reg       stage_is_first;
+    reg       stage_is_last;
+    reg       stage_new_run;
+    reg [7:0] prev_byte;
+    reg [7:0] run_count;
+    reg       finalize_pending;
+
+    wire       is_first_byte = (live_byte_count == 7'd0);
+    wire       is_last_byte = (live_byte_count == 7'd127);
+    wire [7:0] run_count_next = stage_is_first ? 8'd1 : (run_count + {7'd0, stage_new_run});
+    wire [8:0] rle_bytes_from_latched_run = {run_count_out, 1'b0};
+    wire       mode_rle_from_latched_run = (rle_bytes_from_latched_run < 9'd128);
+    wire [8:0] selected_bytes_from_latched_run =
+        mode_rle_from_latched_run ? rle_bytes_from_latched_run : 9'd128;
+
+    always @(posedge pclk or posedge reset) begin
+        if (reset) begin
+            block_seq <= 8'd0;
+            block_valid <= 1'b0;
+            run_count_out <= 8'd0;
+            rle_payload_bytes <= 9'd0;
+            selected_payload_bytes <= 9'd0;
+            mode_rle <= 1'b0;
+            last_byte_out <= 8'd0;
+            live_byte_count <= 7'd0;
+            byte_valid_q <= 1'b0;
+            byte_q <= 8'd0;
+            stage_valid <= 1'b0;
+            stage_byte <= 8'd0;
+            stage_is_first <= 1'b0;
+            stage_is_last <= 1'b0;
+            stage_new_run <= 1'b0;
+            prev_byte <= 8'd0;
+            run_count <= 8'd0;
+            finalize_pending <= 1'b0;
+        end else if (clear) begin
+            block_seq <= 8'd0;
+            block_valid <= 1'b0;
+            run_count_out <= 8'd0;
+            rle_payload_bytes <= 9'd0;
+            selected_payload_bytes <= 9'd0;
+            mode_rle <= 1'b0;
+            last_byte_out <= 8'd0;
+            live_byte_count <= 7'd0;
+            byte_valid_q <= 1'b0;
+            byte_q <= 8'd0;
+            stage_valid <= 1'b0;
+            stage_byte <= 8'd0;
+            stage_is_first <= 1'b0;
+            stage_is_last <= 1'b0;
+            stage_new_run <= 1'b0;
+            prev_byte <= 8'd0;
+            run_count <= 8'd0;
+            finalize_pending <= 1'b0;
+        end else begin
+            byte_valid_q <= byte_valid;
+            byte_q <= byte_in;
+
+            stage_valid <= byte_valid_q;
+            if (byte_valid_q) begin
+                stage_byte <= byte_q;
+                stage_is_first <= is_first_byte;
+                stage_is_last <= is_last_byte;
+                stage_new_run <= is_first_byte || (byte_q != prev_byte);
+                prev_byte <= byte_q;
+                if (is_last_byte) begin
+                    live_byte_count <= 7'd0;
+                end else begin
+                    live_byte_count <= live_byte_count + 7'd1;
+                end
+            end
+
+            if (finalize_pending) begin
+                rle_payload_bytes <= rle_bytes_from_latched_run;
+                selected_payload_bytes <= selected_bytes_from_latched_run;
+                mode_rle <= mode_rle_from_latched_run;
+                block_valid <= 1'b1;
+                finalize_pending <= 1'b0;
+            end
+
+            if (stage_valid) begin
+            if (stage_is_last) begin
+                block_seq <= block_seq + 8'd1;
+                run_count_out <= run_count_next;
+                last_byte_out <= stage_byte;
+                run_count <= 8'd0;
+                finalize_pending <= 1'b1;
+            end else begin
+                run_count <= run_count_next;
+            end
+            end
+        end
+    end
+endmodule
+
 module spi_pll_osr16_lq144_top #(
-    parameter [7:0] FW_VERSION = 8'h66,
+    parameter [7:0] FW_VERSION = 8'h67,
     parameter integer CLKOUTD_SDIV = 4,
     parameter integer RESET_HOLD_CYCLES = 1024,
     parameter integer LOCK_STABLE_CYCLES = 100000
@@ -190,6 +304,7 @@ module spi_pll_osr16_lq144_top #(
     reg        osr_enable_sys;
     reg [1:0]  osr_mode_sys;
     reg [15:0] channel_enable_sys;
+    reg [1:0]  stat_pattern_sys;
     reg [7:0]  osr_status1;
 
     function osr_mode_is_supported;
@@ -220,6 +335,7 @@ module spi_pll_osr16_lq144_top #(
             osr_enable_sys <= 1'b0;
             osr_mode_sys <= 2'd0;
             channel_enable_sys <= 16'hffff;
+            stat_pattern_sys <= 2'd0;
             osr_status1 <= 8'd0;
         end else begin
             if (pll_reset_count != 16'd0) begin
@@ -312,6 +428,13 @@ module spi_pll_osr16_lq144_top #(
                         end
                     end
                     8'h45: osr_status1 <= osr_status1 & ~bus_wdata;
+                    8'h46: begin
+                        if (!osr_enable_sys) begin
+                            stat_pattern_sys <= bus_wdata[1:0];
+                        end else begin
+                            osr_status1[1] <= 1'b1;
+                        end
+                    end
                     default: begin
                     end
                 endcase
@@ -319,22 +442,34 @@ module spi_pll_osr16_lq144_top #(
         end
     end
 
-    reg        osr_enable_meta;
-    reg        osr_enable_pclk;
-    reg        osr_active_d;
-    reg [1:0]  osr_mode_pclk;
-    reg [15:0] lane_active_pclk;
-    reg [7:0]  pclk_count;
-    reg [7:0]  ch0_byte_count;
-    reg [127:0] last_byte_flat;
-    reg         ch0_valid_toggle;
+   reg        osr_enable_meta;
+   reg        osr_enable_pclk;
+   reg        osr_active_d;
+   reg [1:0]  osr_mode_pclk;
+   reg [1:0]  stat_pattern_pclk;
+   reg [7:0]  stat_pattern_index;
+   reg        stat_pattern_reset_pclk;
+   reg [15:0] lane_active_pclk;
+   reg [7:0]  pclk_count;
+   reg [7:0]  ch0_byte_count;
+   reg         ch0_valid_toggle;
     wire [31:0] total_byte_count_shadow = {20'd0, ch0_byte_count, 4'd0};
 
     wire osr_start_edge = osr_enable_pclk && !osr_active_d;
     wire osr_stop_edge = !osr_enable_pclk && osr_active_d;
-    wire osr_active_pclk = |lane_active_pclk;
-    wire [15:0] lane_valid;
-    wire [127:0] lane_byte_flat;
+   wire osr_active_pclk = |lane_active_pclk;
+   wire [15:0] lane_valid;
+   wire [127:0] lane_byte_flat;
+   wire [127:0] stat_block_seq_flat;
+    wire [15:0]  stat_block_valid;
+    wire [127:0] stat_run_count_flat;
+    wire [127:0] stat_rle_payload_low_flat;
+    wire [15:0]  stat_rle_payload_high;
+    wire [127:0] stat_selected_payload_low_flat;
+    wire [15:0]  stat_selected_payload_high;
+    wire [15:0]  stat_mode_rle;
+    wire [127:0] stat_last_byte_flat;
+    wire [111:0] stat_live_count_flat;
 
     genvar gi;
     generate
@@ -347,8 +482,37 @@ module spi_pll_osr16_lq144_top #(
 
             wire osr8_valid;
             wire [7:0] osr8_byte;
-            wire bypass_selected = (osr_mode_pclk == 2'd0);
+            reg [1:0] lane_mode_q /* synthesis syn_keep=1 syn_preserve=1 */;
+            reg [1:0] lane_stat_pattern_q /* synthesis syn_keep=1 syn_preserve=1 */;
+            reg       lane_stat_clear_q /* synthesis syn_keep=1 syn_preserve=1 */;
+            wire bypass_selected = (lane_mode_q == 2'd0);
             wire lane_enabled = lane_active_pclk[gi];
+            wire stat_valid = bypass_selected ? 1'b1 : osr8_valid;
+            wire [7:0] lane_selected_byte = bypass_selected ? pattern_byte : osr8_byte;
+            wire [8:0] stat_rle_payload_bytes;
+            wire [8:0] stat_selected_payload_bytes;
+            wire [6:0] stat_live_byte_count;
+            wire [7:0] stat_test_byte =
+                (KIND == 0) ? 8'hff :
+                (KIND == 1) ? (stat_pattern_index[6] ? 8'hff : 8'h00) :
+                (KIND == 2) ? (stat_pattern_index[0] ? 8'h55 : 8'haa) :
+                              (stat_pattern_index[1] ? 8'hf0 : 8'h0f);
+            wire [7:0] stat_selected_byte =
+                (lane_stat_pattern_q == 2'd1) ? stat_test_byte : lane_selected_byte;
+
+            always @(posedge capture_pclk or posedge sys_reset) begin
+                if (sys_reset) begin
+                    lane_mode_q <= 2'd0;
+                    lane_stat_pattern_q <= 2'd0;
+                    lane_stat_clear_q <= 1'b0;
+                end else if (osr_start_edge) begin
+                    lane_mode_q <= osr_mode_sys;
+                    lane_stat_pattern_q <= stat_pattern_sys;
+                    lane_stat_clear_q <= 1'b1;
+                end else begin
+                    lane_stat_clear_q <= 1'b0;
+                end
+            end
 
             hb_osr8_filter_only_20260710 #(
                 .INITIAL_FILTERED((KIND == 2) ? 1'b1 : 1'b0)
@@ -363,7 +527,28 @@ module spi_pll_osr16_lq144_top #(
             );
 
             assign lane_valid[gi] = lane_enabled && (bypass_selected ? 1'b1 : osr8_valid);
-            assign lane_byte_flat[(gi*8)+:8] = bypass_selected ? pattern_byte : osr8_byte;
+            assign lane_byte_flat[(gi*8)+:8] = lane_selected_byte;
+
+            hb_byte_block_stat128_20260710 u_stat (
+                .pclk(capture_pclk),
+                .reset(sys_reset),
+                .clear(lane_stat_clear_q),
+                .byte_valid(stat_valid),
+                .byte_in(stat_selected_byte),
+                .block_seq(stat_block_seq_flat[(gi*8)+:8]),
+                .block_valid(stat_block_valid[gi]),
+                .run_count_out(stat_run_count_flat[(gi*8)+:8]),
+                .rle_payload_bytes(stat_rle_payload_bytes),
+                .selected_payload_bytes(stat_selected_payload_bytes),
+                .mode_rle(stat_mode_rle[gi]),
+                .last_byte_out(stat_last_byte_flat[(gi*8)+:8]),
+                .live_byte_count(stat_live_byte_count)
+            );
+            assign stat_rle_payload_low_flat[(gi*8)+:8] = stat_rle_payload_bytes[7:0];
+            assign stat_rle_payload_high[gi] = stat_rle_payload_bytes[8];
+            assign stat_selected_payload_low_flat[(gi*8)+:8] = stat_selected_payload_bytes[7:0];
+            assign stat_selected_payload_high[gi] = stat_selected_payload_bytes[8];
+            assign stat_live_count_flat[(gi*7)+:7] = stat_live_byte_count;
         end
     endgenerate
 
@@ -371,25 +556,32 @@ module spi_pll_osr16_lq144_top #(
         if (sys_reset) begin
             osr_enable_meta <= 1'b0;
             osr_enable_pclk <= 1'b0;
-            osr_active_d <= 1'b0;
-            osr_mode_pclk <= 2'd0;
-            lane_active_pclk <= 16'd0;
-            pclk_count <= 8'd0;
-            ch0_byte_count <= 8'd0;
-            last_byte_flat <= 128'd0;
-            ch0_valid_toggle <= 1'b0;
+           osr_active_d <= 1'b0;
+           osr_mode_pclk <= 2'd0;
+           stat_pattern_pclk <= 2'd0;
+           stat_pattern_index <= 8'd0;
+           stat_pattern_reset_pclk <= 1'b0;
+           lane_active_pclk <= 16'd0;
+           pclk_count <= 8'd0;
+           ch0_byte_count <= 8'd0;
+           ch0_valid_toggle <= 1'b0;
         end else begin
-            osr_enable_meta <= osr_enable_sys && clock_ready;
-            osr_enable_pclk <= osr_enable_meta;
-            osr_active_d <= osr_enable_pclk;
+           osr_enable_meta <= osr_enable_sys && clock_ready;
+           osr_enable_pclk <= osr_enable_meta;
+           osr_active_d <= osr_enable_pclk;
+           stat_pattern_reset_pclk <= 1'b0;
 
             if (osr_start_edge) begin
                 osr_mode_pclk <= osr_mode_sys;
+                stat_pattern_pclk <= stat_pattern_sys;
+                stat_pattern_index <= 8'd0;
+                stat_pattern_reset_pclk <= 1'b1;
                 lane_active_pclk <= channel_enable_sys;
                 pclk_count <= 8'd0;
                 ch0_byte_count <= 8'd0;
-                last_byte_flat <= 128'd0;
                 ch0_valid_toggle <= 1'b0;
+            end else if (stat_pattern_reset_pclk) begin
+                stat_pattern_index <= 8'd0;
             end else if (osr_stop_edge) begin
                 lane_active_pclk <= 16'd0;
             end else if (osr_active_pclk) begin
@@ -397,30 +589,49 @@ module spi_pll_osr16_lq144_top #(
 
                 if (lane_valid[0]) begin
                     ch0_byte_count <= ch0_byte_count + 8'd1;
+                    stat_pattern_index <= stat_pattern_index + 8'd1;
                     ch0_valid_toggle <= ~ch0_valid_toggle;
                 end
-
-                if (lane_valid[0])  last_byte_flat[7:0]     <= lane_byte_flat[7:0];
-                if (lane_valid[1])  last_byte_flat[15:8]    <= lane_byte_flat[15:8];
-                if (lane_valid[2])  last_byte_flat[23:16]   <= lane_byte_flat[23:16];
-                if (lane_valid[3])  last_byte_flat[31:24]   <= lane_byte_flat[31:24];
-                if (lane_valid[4])  last_byte_flat[39:32]   <= lane_byte_flat[39:32];
-                if (lane_valid[5])  last_byte_flat[47:40]   <= lane_byte_flat[47:40];
-                if (lane_valid[6])  last_byte_flat[55:48]   <= lane_byte_flat[55:48];
-                if (lane_valid[7])  last_byte_flat[63:56]   <= lane_byte_flat[63:56];
-                if (lane_valid[8])  last_byte_flat[71:64]   <= lane_byte_flat[71:64];
-                if (lane_valid[9])  last_byte_flat[79:72]   <= lane_byte_flat[79:72];
-                if (lane_valid[10]) last_byte_flat[87:80]   <= lane_byte_flat[87:80];
-                if (lane_valid[11]) last_byte_flat[95:88]   <= lane_byte_flat[95:88];
-                if (lane_valid[12]) last_byte_flat[103:96]  <= lane_byte_flat[103:96];
-                if (lane_valid[13]) last_byte_flat[111:104] <= lane_byte_flat[111:104];
-                if (lane_valid[14]) last_byte_flat[119:112] <= lane_byte_flat[119:112];
-                if (lane_valid[15]) last_byte_flat[127:120] <= lane_byte_flat[127:120];
             end
         end
     end
 
+    wire [3:0] stat_rd_ch = bus_addr[6:3];
+    wire [2:0] stat_rd_field = bus_addr[2:0];
+    wire [7:0] stat_rd_seq =
+        stat_block_seq_flat[(stat_rd_ch * 8) +: 8];
+    wire [7:0] stat_rd_run =
+        stat_run_count_flat[(stat_rd_ch * 8) +: 8];
+    wire [7:0] stat_rd_rle_payload_low =
+        stat_rle_payload_low_flat[(stat_rd_ch * 8) +: 8];
+    wire       stat_rd_rle_payload_high =
+        stat_rle_payload_high[stat_rd_ch];
+    wire [7:0] stat_rd_selected_payload_low =
+        stat_selected_payload_low_flat[(stat_rd_ch * 8) +: 8];
+    wire       stat_rd_selected_payload_high =
+        stat_selected_payload_high[stat_rd_ch];
+    wire       stat_rd_mode_rle =
+        stat_mode_rle[stat_rd_ch];
+    wire       stat_rd_block_valid =
+        stat_block_valid[stat_rd_ch];
+    wire [7:0] stat_rd_last_byte =
+        stat_last_byte_flat[(stat_rd_ch * 8) +: 8];
+    wire [6:0] stat_rd_live_count =
+        stat_live_count_flat[(stat_rd_ch * 7) +: 7];
+
     always @* begin
+        if (bus_addr[7]) begin
+            case (stat_rd_field)
+                3'd0: bus_rdata = stat_rd_seq;
+                3'd1: bus_rdata = stat_rd_run;
+                3'd2: bus_rdata = stat_rd_rle_payload_low;
+                3'd3: bus_rdata = {7'd0, stat_rd_rle_payload_high};
+                3'd4: bus_rdata = stat_rd_selected_payload_low;
+                3'd5: bus_rdata = {5'd0, stat_rd_mode_rle, stat_rd_selected_payload_high, stat_rd_block_valid};
+                3'd6: bus_rdata = stat_rd_last_byte;
+                default: bus_rdata = {1'b0, stat_rd_live_count};
+            endcase
+        end else begin
         case (bus_addr)
             8'h00: bus_rdata = 8'ha9;
             8'h01: bus_rdata = FW_VERSION;
@@ -464,6 +675,7 @@ module spi_pll_osr16_lq144_top #(
             8'h42: bus_rdata = channel_enable_sys[15:8];
             8'h44: bus_rdata = {3'd0, osr_mode_pclk, osr_active_pclk, clock_ready, |osr_status1};
             8'h45: bus_rdata = osr_status1;
+            8'h46: bus_rdata = {6'd0, stat_pattern_sys};
             8'h50: bus_rdata = pclk_count[7:0];
             8'h51: bus_rdata = 8'd0;
             8'h52: bus_rdata = 8'd0;
@@ -476,32 +688,33 @@ module spi_pll_osr16_lq144_top #(
             8'h59: bus_rdata = total_byte_count_shadow[15:8];
             8'h5a: bus_rdata = total_byte_count_shadow[23:16];
             8'h5b: bus_rdata = total_byte_count_shadow[31:24];
-            8'h70: bus_rdata = last_byte_flat[7:0];
-            8'h71: bus_rdata = last_byte_flat[15:8];
-            8'h72: bus_rdata = last_byte_flat[23:16];
-            8'h73: bus_rdata = last_byte_flat[31:24];
-            8'h74: bus_rdata = last_byte_flat[39:32];
-            8'h75: bus_rdata = last_byte_flat[47:40];
-            8'h76: bus_rdata = last_byte_flat[55:48];
-            8'h77: bus_rdata = last_byte_flat[63:56];
-            8'h78: bus_rdata = last_byte_flat[71:64];
-            8'h79: bus_rdata = last_byte_flat[79:72];
-            8'h7a: bus_rdata = last_byte_flat[87:80];
-            8'h7b: bus_rdata = last_byte_flat[95:88];
-            8'h7c: bus_rdata = last_byte_flat[103:96];
-            8'h7d: bus_rdata = last_byte_flat[111:104];
-            8'h7e: bus_rdata = last_byte_flat[119:112];
-            8'h7f: bus_rdata = last_byte_flat[127:120];
+            8'h70: bus_rdata = stat_last_byte_flat[7:0];
+            8'h71: bus_rdata = stat_last_byte_flat[15:8];
+            8'h72: bus_rdata = stat_last_byte_flat[23:16];
+            8'h73: bus_rdata = stat_last_byte_flat[31:24];
+            8'h74: bus_rdata = stat_last_byte_flat[39:32];
+            8'h75: bus_rdata = stat_last_byte_flat[47:40];
+            8'h76: bus_rdata = stat_last_byte_flat[55:48];
+            8'h77: bus_rdata = stat_last_byte_flat[63:56];
+            8'h78: bus_rdata = stat_last_byte_flat[71:64];
+            8'h79: bus_rdata = stat_last_byte_flat[79:72];
+            8'h7a: bus_rdata = stat_last_byte_flat[87:80];
+            8'h7b: bus_rdata = stat_last_byte_flat[95:88];
+            8'h7c: bus_rdata = stat_last_byte_flat[103:96];
+            8'h7d: bus_rdata = stat_last_byte_flat[111:104];
+            8'h7e: bus_rdata = stat_last_byte_flat[119:112];
+            8'h7f: bus_rdata = stat_last_byte_flat[127:120];
             default: bus_rdata = 8'd0;
         endcase
+        end
     end
 
     assign dbg_pin23 = capture_pclk;
     assign dbg_pin24 = ch0_valid_toggle;
     assign dbg_pin25 = osr_active_pclk;
     assign dbg_pin26 = osr_mode_pclk[1];
-    assign dbg_pin27 = last_byte_flat[0];
-    assign dbg_pin28 = last_byte_flat[16];
+   assign dbg_pin27 = stat_last_byte_flat[0];
+   assign dbg_pin28 = stat_last_byte_flat[16];
     assign dbg_pin29 = |osr_status1;
     assign dbg_pin30 = clock_ready;
     assign dbg_pin38 = spi_miso_dbg;

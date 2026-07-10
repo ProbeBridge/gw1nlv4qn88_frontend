@@ -28,7 +28,7 @@ module tb_spi_pll_osr16;
     always #10 osc_50m = ~osc_50m;
 
     spi_pll_osr16_lq144_top #(
-        .FW_VERSION(8'h66),
+        .FW_VERSION(8'h67),
         .RESET_HOLD_CYCLES(8),
         .LOCK_STABLE_CYCLES(16)
     ) dut (
@@ -217,11 +217,88 @@ module tb_spi_pll_osr16;
         end
     endtask
 
+    task check_stat_channel;
+        input integer channel;
+        input [7:0] exp_run;
+        input [8:0] exp_rle_payload;
+        input [8:0] exp_selected_payload;
+        input       exp_mode_rle;
+        input [7:0] exp_last;
+        reg [7:0] seq;
+        reg [7:0] run;
+        reg [7:0] rle_low;
+        reg [7:0] rle_high;
+        reg [7:0] selected_low;
+        reg [7:0] flags;
+        reg [7:0] last_byte;
+        reg [7:0] live_count;
+        reg [7:0] base;
+        reg [8:0] rle_payload;
+        reg [8:0] selected_payload;
+        begin
+            base = 8'h80 + channel[7:0] * 8'd8;
+            read8(base + 8'd0, seq);
+            read8(base + 8'd1, run);
+            read8(base + 8'd2, rle_low);
+            read8(base + 8'd3, rle_high);
+            read8(base + 8'd4, selected_low);
+            read8(base + 8'd5, flags);
+            read8(base + 8'd6, last_byte);
+            read8(base + 8'd7, live_count);
+            rle_payload = {rle_high[0], rle_low};
+            selected_payload = {flags[1], selected_low};
+
+            if (!flags[0] || seq == 8'd0) begin
+                $display("FAIL: stat ch%0d no completed block seq=%0d flags=%02x live=%0d",
+                         channel, seq, flags, live_count);
+                $finish;
+            end
+            if (run != exp_run || rle_payload != exp_rle_payload ||
+                selected_payload != exp_selected_payload ||
+                flags[2] != exp_mode_rle || last_byte != exp_last) begin
+                $display("FAIL: stat ch%0d run=%0d/%0d rle=%0d/%0d payload=%0d/%0d mode=%0d/%0d last=%02x/%02x",
+                         channel, run, exp_run, rle_payload, exp_rle_payload,
+                         selected_payload, exp_selected_payload, flags[2],
+                         exp_mode_rle, last_byte, exp_last);
+                $finish;
+            end
+        end
+    endtask
+
+    task run_stat_case;
+        input [1:0] mode;
+        integer i;
+        begin
+            write8(8'h40, {5'd0, mode, 1'b0});
+            write8(8'h46, 8'h01);
+            write8(8'h41, 8'hff);
+            write8(8'h42, 8'hff);
+            write8(8'h45, 8'hff);
+            write8(8'h40, {5'd0, mode, 1'b1});
+            #100000;
+
+            for (i = 0; i < 16; i = i + 1) begin
+                case (i % 4)
+                0: check_stat_channel(i, 8'd1,   9'd2,   9'd2,   1'b1, 8'hff);
+                1: check_stat_channel(i, 8'd2,   9'd4,   9'd4,   1'b1, 8'hff);
+                2: check_stat_channel(i, 8'd128, 9'd256, 9'd128, 1'b0, 8'h55);
+                3: check_stat_channel(i, 8'd64,  9'd128, 9'd128, 1'b0, 8'hf0);
+                endcase
+            end
+            write8(8'h40, {5'd0, mode, 1'b0});
+            #2000;
+            write8(8'h46, 8'h00);
+            $display("PASS stat case mode=%0d", mode);
+        end
+    endtask
+
     initial begin
         #5000;
         configure_pll_20m_pclk;
         run_osr_case(2'd0, 0);
         run_osr_case(2'd3, 1);
+        run_stat_case(2'd0);
+        run_stat_case(2'd3);
         $display("PASS tb_spi_pll_osr16");
         $finish;
     end

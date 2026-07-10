@@ -242,7 +242,7 @@ def main() -> int:
     fw_id = reg_read8(spi, dev, 0x00)
     fw_version = reg_read8(spi, dev, 0x01)
     probe_id = reg_read8(spi, dev, 0x3C)
-    if fw_id != 0xA9 or fw_version != 0x66 or probe_id != 0x16:
+    if fw_id != 0xA9 or fw_version != 0x67 or probe_id != 0x16:
         fw_id_retry = reg_read8(spi, dev, 0x00)
         raise RuntimeError(
             f"unexpected FPGA id/version/probe: "

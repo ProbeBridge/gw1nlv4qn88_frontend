@@ -1,0 +1,376 @@
+{
+  "created_at": "20260710_174847",
+  "fw_id": 169,
+  "fw_version": 103,
+  "probe_id": 22,
+  "cases": [
+    {
+      "case": "osr1_bypass_stats",
+      "profile": "160m",
+      "mode": 0,
+      "target_pclk_hz": 20000000,
+      "rows": [
+        {
+          "channel": 0,
+          "block_seq": 199,
+          "run_count": 1,
+          "rle_payload_bytes": 2,
+          "selected_payload_bytes": 2,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 68
+        },
+        {
+          "channel": 1,
+          "block_seq": 124,
+          "run_count": 2,
+          "rle_payload_bytes": 4,
+          "selected_payload_bytes": 4,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 93
+        },
+        {
+          "channel": 2,
+          "block_seq": 40,
+          "run_count": 128,
+          "rle_payload_bytes": 256,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 85,
+          "live_count": 64
+        },
+        {
+          "channel": 3,
+          "block_seq": 185,
+          "run_count": 64,
+          "rle_payload_bytes": 128,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 240,
+          "live_count": 78
+        },
+        {
+          "channel": 4,
+          "block_seq": 21,
+          "run_count": 1,
+          "rle_payload_bytes": 2,
+          "selected_payload_bytes": 2,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 79
+        },
+        {
+          "channel": 5,
+          "block_seq": 99,
+          "run_count": 2,
+          "rle_payload_bytes": 4,
+          "selected_payload_bytes": 4,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 33
+        },
+        {
+          "channel": 6,
+          "block_seq": 164,
+          "run_count": 128,
+          "rle_payload_bytes": 256,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 85,
+          "live_count": 91
+        },
+        {
+          "channel": 7,
+          "block_seq": 36,
+          "run_count": 64,
+          "rle_payload_bytes": 128,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 240,
+          "live_count": 15
+        },
+        {
+          "channel": 8,
+          "block_seq": 137,
+          "run_count": 1,
+          "rle_payload_bytes": 2,
+          "selected_payload_bytes": 2,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 15
+        },
+        {
+          "channel": 9,
+          "block_seq": 201,
+          "run_count": 2,
+          "rle_payload_bytes": 4,
+          "selected_payload_bytes": 4,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 87
+        },
+        {
+          "channel": 10,
+          "block_seq": 23,
+          "run_count": 128,
+          "rle_payload_bytes": 256,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 85,
+          "live_count": 55
+        },
+        {
+          "channel": 11,
+          "block_seq": 93,
+          "run_count": 64,
+          "rle_payload_bytes": 128,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 240,
+          "live_count": 48
+        },
+        {
+          "channel": 12,
+          "block_seq": 184,
+          "run_count": 1,
+          "rle_payload_bytes": 2,
+          "selected_payload_bytes": 2,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 13
+        },
+        {
+          "channel": 13,
+          "block_seq": 79,
+          "run_count": 2,
+          "rle_payload_bytes": 4,
+          "selected_payload_bytes": 4,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 117
+        },
+        {
+          "channel": 14,
+          "block_seq": 220,
+          "run_count": 128,
+          "rle_payload_bytes": 256,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 85,
+          "live_count": 11
+        },
+        {
+          "channel": 15,
+          "block_seq": 155,
+          "run_count": 64,
+          "rle_payload_bytes": 128,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 240,
+          "live_count": 45
+        }
+      ]
+    },
+    {
+      "case": "osr8_filter_stats",
+      "profile": "20m",
+      "mode": 3,
+      "target_pclk_hz": 20000000,
+      "rows": [
+        {
+          "channel": 0,
+          "block_seq": 114,
+          "run_count": 1,
+          "rle_payload_bytes": 2,
+          "selected_payload_bytes": 2,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 78
+        },
+        {
+          "channel": 1,
+          "block_seq": 232,
+          "run_count": 2,
+          "rle_payload_bytes": 4,
+          "selected_payload_bytes": 4,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 39
+        },
+        {
+          "channel": 2,
+          "block_seq": 88,
+          "run_count": 128,
+          "rle_payload_bytes": 256,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 85,
+          "live_count": 85
+        },
+        {
+          "channel": 3,
+          "block_seq": 196,
+          "run_count": 64,
+          "rle_payload_bytes": 128,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 240,
+          "live_count": 110
+        },
+        {
+          "channel": 4,
+          "block_seq": 45,
+          "run_count": 1,
+          "rle_payload_bytes": 2,
+          "selected_payload_bytes": 2,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 70
+        },
+        {
+          "channel": 5,
+          "block_seq": 154,
+          "run_count": 2,
+          "rle_payload_bytes": 4,
+          "selected_payload_bytes": 4,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 80
+        },
+        {
+          "channel": 6,
+          "block_seq": 2,
+          "run_count": 128,
+          "rle_payload_bytes": 256,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 85,
+          "live_count": 2
+        },
+        {
+          "channel": 7,
+          "block_seq": 106,
+          "run_count": 64,
+          "rle_payload_bytes": 128,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 240,
+          "live_count": 99
+        },
+        {
+          "channel": 8,
+          "block_seq": 213,
+          "run_count": 1,
+          "rle_payload_bytes": 2,
+          "selected_payload_bytes": 2,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 114
+        },
+        {
+          "channel": 9,
+          "block_seq": 60,
+          "run_count": 2,
+          "rle_payload_bytes": 4,
+          "selected_payload_bytes": 4,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 51
+        },
+        {
+          "channel": 10,
+          "block_seq": 162,
+          "run_count": 128,
+          "rle_payload_bytes": 256,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 85,
+          "live_count": 9
+        },
+        {
+          "channel": 11,
+          "block_seq": 7,
+          "run_count": 64,
+          "rle_payload_bytes": 128,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 240,
+          "live_count": 43
+        },
+        {
+          "channel": 12,
+          "block_seq": 109,
+          "run_count": 1,
+          "rle_payload_bytes": 2,
+          "selected_payload_bytes": 2,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 5
+        },
+        {
+          "channel": 13,
+          "block_seq": 218,
+          "run_count": 2,
+          "rle_payload_bytes": 4,
+          "selected_payload_bytes": 4,
+          "block_valid": 1,
+          "mode_rle": 1,
+          "last_byte": 255,
+          "live_count": 77
+        },
+        {
+          "channel": 14,
+          "block_seq": 64,
+          "run_count": 128,
+          "rle_payload_bytes": 256,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 85,
+          "live_count": 3
+        },
+        {
+          "channel": 15,
+          "block_seq": 168,
+          "run_count": 64,
+          "rle_payload_bytes": 128,
+          "selected_payload_bytes": 128,
+          "block_valid": 1,
+          "mode_rle": 0,
+          "last_byte": 240,
+          "live_count": 84
+        }
+      ]
+    }
+  ]
+}
