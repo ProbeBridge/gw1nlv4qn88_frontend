@@ -6050,3 +6050,12 @@ Built fpga_spi_pll_sdiv4_direct_la_lq144, programmed via OpenOCD/JTAG, verified 
 - Repo: `D:\hbpn\gw1nlv4qn88_frontend`
 
 Revised the global oversample design register section after SDIV=4 direct board validation. Product registers now explicitly exclude hardware_sample_rate/user_output_rate metadata, require fclk_div_path=0, keep SDIV as a static bitstream parameter, constrain ODIV64/128 until SDIV4 direct board validation, and document the spi_pll_sdiv4_direct_la_lq144_top 0x20..0x3b registers as validation-probe-only.
+
+## SDIV4 direct LA5016 retest and OpenOCD path fix
+
+- Time: 2026-07-10 13:40:00
+- Repo: `G:\agent_test_project\gw1nlv4qn88_frontend`
+
+Rebuilt `fpga_spi_pll_sdiv4_direct_la_lq144`, programmed GW1N-LV4 SRAM through `G:\daplink_hs\openocd-hb\install\bin\openocd.exe`, and confirmed final SRAM status `0x0001f020` with `done=1`. The PATH xPack OpenOCD can scan the Gowin TAP but did not complete SRAM programming, so the OpenOCD helper script now prefers the known-good `G:\daplink_hs\openocd-hb` build and falls back to PATH only if that build is absent. SPI smoke passed with `id=0xa9`, `version=0x65`, `topology=0xd4`, `sdiv=4`, and scratch readback `0xd4`. SPI-only full profile sweep passed with status `0x07` for all `800m..5m` profiles.
+
+Added LA5016 support to the SDIV4 direct validation script while keeping the DSLogic backend. LA5016 is detected through `sigrok-cli` as `kingst-la2016:conn=1.25`. During retest, the LA5016/sigrok `250MHz` samplerate produced about `1.25x` frequency measurement error for `40M..75M PCLK`, so the LA5016 backend now avoids `250MHz` and uses `500MHz` for `PCLK>=40MHz`. Final LA5016 full sweep passed for `800m, 640m, 600m, 500m, 400m, 320m, 300m, 200m, 160m, 100m, 80m, 60m, 50m, 40m, 30m, 20m, 10m, 5m`; evidence is under `capture/spi_pll_sdiv4_direct_la5016_20260710_133859`, with details in `integration/global_oversample_capture_verify_20260708/docs/spi_pll_sdiv4_direct_la5016_retest_20260710.md`.

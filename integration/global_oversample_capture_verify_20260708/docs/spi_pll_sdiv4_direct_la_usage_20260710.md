@@ -92,6 +92,8 @@ python integration\global_oversample_capture_verify_20260708\scripts\verify_spi_
 
 默认会生成 `.sr`，如果 `G:\agent_test_project\daplinkv2_hw\skill\sr_to_dsview_fast.py` 存在，还会自动生成 `.dsl`。
 
+LA5016 后端会避开 `250MHz` sigrok 采样档位。2026-07-10 本机复现时，`250MHz` 档对 `40M..75M PCLK` 会产生约 `1.25x` 的测量偏差；脚本因此改为 `PCLK>=40MHz` 时统一使用 `500MHz` 采样。DSLogic 后端不受此限制。
+
 ## DSLogic 兼容
 
 DSLogic helper 仍可使用：

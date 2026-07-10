@@ -241,7 +241,20 @@ def configure_profile(spi, dev, entry: dict, timeout_s: float) -> dict:
     return reg
 
 
-def choose_capture(pclk_hz: int) -> tuple[int, int]:
+def choose_capture(pclk_hz: int, analyzer: str = "dslogic") -> tuple[int, int]:
+    if analyzer == "la5016":
+        if pclk_hz >= 40_000_000:
+            samplerate = 500_000_000
+            cycles = 1000
+        elif pclk_hz >= 5_000_000:
+            samplerate = 100_000_000
+            cycles = 500
+        else:
+            samplerate = 20_000_000
+            cycles = 300
+        samples = max(200_000, int(samplerate * cycles / max(pclk_hz, 1)))
+        return samplerate, min(samples, 5_000_000)
+
     if pclk_hz >= 80_000_000:
         samplerate = 500_000_000
         cycles = 1000
@@ -265,7 +278,7 @@ def sr_output_path(requested: Path) -> Path:
 
 
 def capture_dslogic(args, profile_name: str, reg: dict, out_dir: Path) -> Path:
-    samplerate, samples = choose_capture(reg["pclk_hz"])
+    samplerate, samples = choose_capture(reg["pclk_hz"], "dslogic")
     requested = out_dir / f"{profile_name}_tag_{reg['config_tag']:02x}_pclk_{rate_text(reg['pclk_hz'])}.sr"
     cmd = [
         sys.executable,
@@ -310,7 +323,7 @@ def kingst_driver(args) -> str:
 
 
 def capture_la5016(args, profile_name: str, reg: dict, out_dir: Path) -> Path:
-    samplerate, samples = choose_capture(reg["pclk_hz"])
+    samplerate, samples = choose_capture(reg["pclk_hz"], "la5016")
     sr_path = out_dir / f"la5016_{profile_name}_tag_{reg['config_tag']:02x}_pclk_{rate_text(reg['pclk_hz'])}.sr"
     driver = kingst_driver(args)
     cmd = [

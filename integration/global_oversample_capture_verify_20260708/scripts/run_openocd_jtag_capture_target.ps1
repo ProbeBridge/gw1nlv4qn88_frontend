@@ -3,8 +3,8 @@ param(
     [string]$Mode = "program",
     [int]$AdapterKhz = 100,
     [int]$DelaySeconds = 3,
-    [string]$OpenOcd = "D:\hbpn\openocd-hb\install\bin\openocd.exe",
-    [string]$OpenOcdScripts = "D:\hbpn\openocd-hb\install\share\openocd\scripts",
+    [string]$OpenOcd = "",
+    [string]$OpenOcdScripts = "",
     [string]$Bitstream = ""
 )
 
@@ -13,12 +13,49 @@ $ErrorActionPreference = "Stop"
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $targetRoot = Resolve-Path (Join-Path $scriptDir "..")
 
+function Resolve-OpenOcdPath {
+    param([string]$PathOrCommand)
+    if ($PathOrCommand) {
+        return (Resolve-Path $PathOrCommand).Path
+    }
+    $preferred = "G:\daplink_hs\openocd-hb\install\bin\openocd.exe"
+    if (Test-Path $preferred) {
+        return (Resolve-Path $preferred).Path
+    }
+    $cmd = Get-Command openocd.exe -ErrorAction SilentlyContinue
+    if (-not $cmd) {
+        throw "openocd.exe not found. Add a working OpenOCD build to PATH or pass -OpenOcd explicitly."
+    }
+    return $cmd.Source
+}
+
+function Resolve-OpenOcdScriptsPath {
+    param([string]$OpenOcdExe, [string]$ExplicitScripts)
+    if ($ExplicitScripts) {
+        return (Resolve-Path $ExplicitScripts).Path
+    }
+
+    $binDir = Split-Path -Parent $OpenOcdExe
+    $installDir = Split-Path -Parent $binDir
+    $candidates = @(
+        (Join-Path $installDir "share\openocd\scripts"),
+        (Join-Path $installDir "openocd\scripts"),
+        (Join-Path $installDir "tools\scripts")
+    )
+    foreach ($candidate in $candidates) {
+        if (Test-Path $candidate) {
+            return (Resolve-Path $candidate).Path
+        }
+    }
+    throw "OpenOCD scripts directory not found near $OpenOcdExe. Pass -OpenOcdScripts explicitly."
+}
+
 if (-not $Bitstream) {
     $Bitstream = Join-Path $targetRoot "impl\pnr\fpga_spi_pll_clock_la_lq144.fs"
 }
 
-$openOcdPath = Resolve-Path $OpenOcd
-$scriptsPath = Resolve-Path $OpenOcdScripts
+$openOcdPath = Resolve-OpenOcdPath -PathOrCommand $OpenOcd
+$scriptsPath = Resolve-OpenOcdScriptsPath -OpenOcdExe $openOcdPath -ExplicitScripts $OpenOcdScripts
 
 Write-Host "LA mapping for this test:"
 Write-Host "  CH12 = ESP32-P4 IO32 = JTAG TCK"
@@ -29,6 +66,8 @@ Write-Host ""
 Write-Host "Mode        : $Mode"
 Write-Host "Adapter speed: $AdapterKhz kHz"
 Write-Host "Delay       : $DelaySeconds s"
+Write-Host "OpenOCD     : $openOcdPath"
+Write-Host "Scripts     : $scriptsPath"
 if ($Mode -eq "program") {
     $bitstreamPath = Resolve-Path $Bitstream
     Write-Host "Bitstream   : $bitstreamPath"
