@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify SPI-programmed PLL plus 16ch block statistics through SPI readback."""
+"""Verify SPI-programmed PLL and the encoder frame FIFOs through SPI readback."""
 
 from __future__ import annotations
 
@@ -77,6 +77,85 @@ def validate_stats(rows: list[dict]) -> None:
                 raise RuntimeError(f"ch{row['channel']}: {key} got {row[key]} expected {value}: {row}")
 
 
+def parse_frame_header(data: int) -> dict:
+    return {
+        "magic": (data >> 24) & 0xFF,
+        "channel": (data >> 20) & 0x0F,
+        "seq": (data >> 12) & 0xFF,
+        "mode_rle": (data >> 11) & 0x01,
+        "payload_u32": (data >> 2) & 0x1FF,
+        "slot": data & 0x03,
+    }
+
+
+def select_frame_fifo(spi, dev, fifo_sel: int) -> None:
+    reg_write8(spi, dev, 0x60, (fifo_sel & 0x01) << 2)
+    time.sleep(0.0002)
+
+
+def read_frame_level(spi, dev, fifo_sel: int) -> int:
+    select_frame_fifo(spi, dev, fifo_sel)
+    lo = reg_read8(spi, dev, 0x61)
+    hi = reg_read8(spi, dev, 0x62) & 0x03
+    return (hi << 8) | lo
+
+
+def wait_frame_level(spi, dev, fifo_sel: int, min_level: int, timeout_s: float = 0.2) -> int:
+    deadline = time.monotonic() + timeout_s
+    level = 0
+    while time.monotonic() < deadline:
+        level = read_frame_level(spi, dev, fifo_sel)
+        if level >= min_level:
+            return level
+        time.sleep(0.001)
+    raise RuntimeError(f"frame FIFO{fifo_sel} level {level}, expected at least {min_level}")
+
+
+def pop_frame_word(spi, dev, fifo_sel: int) -> dict:
+    reg_write8(spi, dev, ((fifo_sel & 0x01) << 2) | 0x01)
+    time.sleep(0.0002)
+    meta = reg_read8(spi, dev, 0x63)
+    if not (meta & 0x10):
+        raise RuntimeError(f"frame FIFO{fifo_sel} pop did not produce valid data: meta=0x{meta:02x}")
+    data = (
+        reg_read8(spi, dev, 0x64)
+        | (reg_read8(spi, dev, 0x65) << 8)
+        | (reg_read8(spi, dev, 0x66) << 16)
+        | (reg_read8(spi, dev, 0x67) << 24)
+    )
+    return {"tag": meta & 0x0F, "data": data}
+
+
+def validate_frame_fifo(spi, dev, fifo_sel: int, channel_base: int) -> list[dict]:
+    wait_frame_level(spi, dev, fifo_sel, 6)
+    expected = [
+        {"tag": 0xF, "header": {"channel": channel_base + 0, "mode_rle": 1, "payload_u32": 1}},
+        {"tag": 0x2, "data": 0x000080FF},
+        {"tag": 0xF, "header": {"channel": channel_base + 1, "mode_rle": 1, "payload_u32": 1}},
+        {"tag": 0x2, "data": 0x40FF4000},
+        {"tag": 0xF, "header": {"channel": channel_base + 2, "mode_rle": 0, "payload_u32": 32}},
+        {"tag": 0x1, "data": 0x55AA55AA},
+    ]
+    observed = [pop_frame_word(spi, dev, fifo_sel) for _ in expected]
+    for idx, (got, exp) in enumerate(zip(observed, expected)):
+        if got["tag"] != exp["tag"]:
+            raise RuntimeError(
+                f"frame FIFO{fifo_sel} u32 {idx}: tag got 0x{got['tag']:x}, expected 0x{exp['tag']:x}"
+            )
+        if "header" in exp:
+            header = parse_frame_header(got["data"])
+            if header["magic"] != 0xFB:
+                raise RuntimeError(f"frame FIFO{fifo_sel} u32 {idx}: bad header magic: {header}")
+            for key, value in exp["header"].items():
+                if header[key] != value:
+                    raise RuntimeError(f"frame FIFO{fifo_sel} u32 {idx}: header {key} got {header[key]} expected {value}: {header}")
+        elif got["data"] != exp["data"]:
+            raise RuntimeError(
+                f"frame FIFO{fifo_sel} u32 {idx}: data got 0x{got['data']:08x}, expected 0x{exp['data']:08x}"
+            )
+    return observed
+
+
 def start_osr(spi, dev, mode: int, channel_mask: int, stat_pattern: int) -> None:
     reg_write8(spi, dev, 0x40, (mode & 0x03) << 1)
     reg_write8(spi, dev, 0x46, stat_pattern & 0x03)
@@ -100,21 +179,33 @@ def run_case(args, spi, dev, case_name: str, profile_name: str, mode: int) -> di
     profile = PROFILES[profile_name]
     reg = configure_profile(spi, dev, profile, args.lock_timeout_s)
     time.sleep(args.settle_ms / 1000.0)
+    reg_write8(spi, dev, 0x60, 0x02)
+    time.sleep(0.002)
     start_osr(spi, dev, mode, args.channel_mask, args.stat_pattern)
     time.sleep(args.run_ms / 1000.0)
 
-    rows = [read_stat_channel(spi, dev, channel) for channel in range(16)]
-    validate_stats(rows)
+    rows = []
+    if args.check_stats:
+        rows = [read_stat_channel(spi, dev, channel) for channel in range(16)]
+        validate_stats(rows)
     stop_osr(spi, dev, mode)
+    time.sleep(args.encoder_drain_ms / 1000.0)
+    frame_words0 = validate_frame_fifo(spi, dev, 0, 0)
+    frame_words1 = validate_frame_fifo(spi, dev, 1, 8)
     reg_write8(spi, dev, 0x46, 0x00)
 
-    print(f"{case_name}: profile={profile_name} mode={mode} pclk={reg['pclk_hz']} stats_pass=True")
+    print(
+        f"{case_name}: profile={profile_name} mode={mode} "
+        f"pclk={reg['pclk_hz']} stats_checked={args.check_stats} frame_fifo_pass=True"
+    )
     return {
         "case": case_name,
         "profile": profile_name,
         "mode": mode,
         "target_pclk_hz": reg["pclk_hz"],
         "rows": rows,
+        "frame_fifo0_words": frame_words0,
+        "frame_fifo1_words": frame_words1,
     }
 
 
@@ -127,9 +218,11 @@ def main() -> int:
     parser.add_argument("--profile-osr8", choices=sorted(PROFILES), default="20m")
     parser.add_argument("--channel-mask", type=parse_int, default=0xFFFF)
     parser.add_argument("--stat-pattern", type=parse_int, default=1)
+    parser.add_argument("--check-stats", action="store_true")
     parser.add_argument("--lock-timeout-s", type=float, default=1.0)
     parser.add_argument("--settle-ms", type=float, default=30.0)
     parser.add_argument("--run-ms", type=float, default=1.0)
+    parser.add_argument("--encoder-drain-ms", type=float, default=5.0)
     parser.add_argument("--out-dir", type=Path)
     args = parser.parse_args()
 
@@ -141,7 +234,7 @@ def main() -> int:
     fw_id = reg_read8(spi, dev, 0x00)
     fw_version = reg_read8(spi, dev, 0x01)
     probe_id = reg_read8(spi, dev, 0x3C)
-    if fw_id != 0xA9 or fw_version != 0x67 or probe_id != 0x16:
+    if fw_id != 0xA9 or fw_version != 0x68 or probe_id != 0x16:
         raise RuntimeError(f"unexpected FPGA id/version/probe: 0x{fw_id:02x}/0x{fw_version:02x}/0x{probe_id:02x}")
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")

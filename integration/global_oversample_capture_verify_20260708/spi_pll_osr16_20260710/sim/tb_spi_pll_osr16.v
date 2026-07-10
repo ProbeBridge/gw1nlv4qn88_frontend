@@ -28,9 +28,10 @@ module tb_spi_pll_osr16;
     always #10 osc_50m = ~osc_50m;
 
     spi_pll_osr16_lq144_top #(
-        .FW_VERSION(8'h67),
+        .FW_VERSION(8'h68),
         .RESET_HOLD_CYCLES(8),
-        .LOCK_STABLE_CYCLES(16)
+        .LOCK_STABLE_CYCLES(16),
+        .FRAME_FIFO_RESERVE_WORDS(480)
     ) dut (
         .osc_50m(osc_50m),
         .spi_cs_n(spi_cs_n),
@@ -124,6 +125,194 @@ module tb_spi_pll_osr16;
         end
     endtask
 
+    function [31:0] frame_header;
+        input [3:0] channel;
+        input       mode_rle;
+        input [8:0] payload_words;
+        begin
+            frame_header = {8'hfb, channel, 8'd0, mode_rle, payload_words, 2'd0};
+        end
+    endfunction
+
+    task frame_fail;
+        input [1023:0] msg;
+        begin
+            $display("FAIL: frame fifo %0s", msg);
+            $finish;
+        end
+    endtask
+
+    task select_frame_fifo;
+        input fifo_sel;
+        begin
+            write8(8'h60, fifo_sel ? 8'h04 : 8'h00);
+        end
+    endtask
+
+    task wait_frame_level;
+        input fifo_sel;
+        input integer min_level;
+        integer n;
+        reg [7:0] lo;
+        reg [7:0] hi;
+        reg [9:0] level;
+        begin
+            select_frame_fifo(fifo_sel);
+            level = 10'd0;
+            for (n = 0; n < 100 && level < min_level[9:0]; n = n + 1) begin
+                read8(8'h61, lo);
+                read8(8'h62, hi);
+                level = {hi[1:0], lo};
+            end
+            if (level < min_level[9:0]) begin
+                $display("FAIL: frame fifo level=%0d expected at least %0d", level, min_level);
+                $finish;
+            end
+        end
+    endtask
+
+    task read_frame_level;
+        input fifo_sel;
+        output [9:0] level;
+        reg [7:0] lo;
+        reg [7:0] hi;
+        begin
+            select_frame_fifo(fifo_sel);
+            read8(8'h61, lo);
+            read8(8'h62, hi);
+            level = {hi[1:0], lo};
+        end
+    endtask
+
+    task wait_auto_stop;
+        integer n;
+        reg [7:0] ctrl;
+        reg [7:0] status1;
+        begin
+            ctrl = 8'hff;
+            status1 = 8'd0;
+            for (n = 0; n < 400 && ((ctrl[0] != 1'b0) || !status1[2]); n = n + 1) begin
+                read8(8'h40, ctrl);
+                read8(8'h45, status1);
+            end
+            if (ctrl[0] || !status1[2]) begin
+                $display("FAIL: auto stop not seen ctrl=%02x status1=%02x", ctrl, status1);
+                $finish;
+            end
+        end
+    endtask
+
+    task pop_frame_word_any;
+        input fifo_sel;
+        output [3:0] tag;
+        output [31:0] data;
+        reg [7:0] meta;
+        integer n;
+        begin
+            write8(8'h60, fifo_sel ? 8'h05 : 8'h01);
+            meta = 8'd0;
+            for (n = 0; n < 20 && !meta[4]; n = n + 1) begin
+                read8(8'h63, meta);
+            end
+            read32(8'h64, data);
+            if (!meta[4]) begin
+                frame_fail("pop timeout");
+            end
+            tag = meta[3:0];
+        end
+    endtask
+
+    task pop_frame_word;
+        input fifo_sel;
+        input [3:0] exp_tag;
+        input [31:0] exp_data;
+        reg [7:0] meta;
+        reg [31:0] data;
+        integer n;
+        begin
+            write8(8'h60, fifo_sel ? 8'h05 : 8'h01);
+            meta = 8'd0;
+            for (n = 0; n < 20 && !meta[4]; n = n + 1) begin
+                read8(8'h63, meta);
+            end
+            read32(8'h64, data);
+            if (!meta[4]) begin
+                frame_fail("pop timeout");
+            end
+            if (meta[3:0] != exp_tag || data != exp_data) begin
+                $display("FAIL: frame fifo tag=%x/%x data=%08x/%08x",
+                         meta[3:0], exp_tag, data, exp_data);
+                $finish;
+            end
+        end
+    endtask
+
+    task check_frame_word_by_index;
+        input integer channel_base;
+        input integer index;
+        input [3:0] tag;
+        input [31:0] data;
+        begin
+            case (index)
+            0: if (tag != 4'hf || data != frame_header(channel_base[3:0], 1'b1, 9'd1)) frame_fail("first RLE header mismatch");
+            1: if (tag != 4'h2 || data != 32'h0000_80ff) frame_fail("first ch0 rle token mismatch");
+            2: if (tag != 4'hf || data != frame_header((channel_base + 1) & 4'hf, 1'b1, 9'd1)) frame_fail("second RLE header mismatch");
+            3: if (tag != 4'h2 || data != 32'h40ff_4000) begin
+                $display("FAIL: first ch1 rle tokens got tag=%x data=%08x", tag, data);
+                frame_fail("first ch1 rle tokens mismatch");
+            end
+            4: if (tag != 4'hf || data != frame_header((channel_base + 2) & 4'hf, 1'b0, 9'd32)) frame_fail("first RAW header mismatch");
+            5: if (tag != 4'h1 || data != 32'h55aa_55aa) frame_fail("first ch2 raw word mismatch");
+            default: begin end
+            endcase
+        end
+    endtask
+
+    task drain_frame_fifo_complete;
+        input fifo_sel;
+        input integer channel_base;
+        input integer min_words;
+        integer n;
+        integer pop_count;
+        reg [9:0] level;
+        reg [7:0] status;
+        reg [7:0] desc_status;
+        reg [3:0] tag;
+        reg [31:0] data;
+        begin
+            pop_count = 0;
+            select_frame_fifo(fifo_sel);
+            for (n = 0; n < 260; n = n + 1) begin
+                read_frame_level(fifo_sel, level);
+                if (level != 10'd0) begin
+                    pop_frame_word_any(fifo_sel, tag, data);
+                    if (pop_count < 16) begin
+                        $display("DBG fifo%0d frame[%0d] tag=%x data=%08x", fifo_sel, pop_count, tag, data);
+                    end
+                    check_frame_word_by_index(channel_base, pop_count, tag, data);
+                    pop_count = pop_count + 1;
+                end else begin
+                    select_frame_fifo(fifo_sel);
+                    read8(8'h60, status);
+                    read8(8'h6f, desc_status);
+                    if (status[4] && !status[3]) begin
+                        if (pop_count < min_words) begin
+                            $display("FAIL: drained too few frame fifo words: %0d", pop_count);
+                            $finish;
+                        end
+                        $display("PASS frame fifo%0d drained words=%0d desc_status=%02x", fifo_sel, pop_count, desc_status);
+                        n = 260;
+                    end else begin
+                        #5000;
+                    end
+                end
+            end
+            if (pop_count < min_words) begin
+                frame_fail("drain did not reach expected word count");
+            end
+        end
+    endtask
+
     task wait_ready;
         integer n;
         reg [7:0] status;
@@ -134,6 +323,24 @@ module tb_spi_pll_osr16;
             end
             if ((status & 8'h07) != 8'h07) begin
                 $display("FAIL: PLL not ready status=%02x", status);
+                $finish;
+            end
+        end
+    endtask
+
+    task wait_osr_stopped;
+        integer n;
+        reg [7:0] ctrl;
+        reg [7:0] pclk_status;
+        begin
+            ctrl = 8'h01;
+            pclk_status = 8'h04;
+            for (n = 0; n < 200 && (ctrl[0] || pclk_status[2]); n = n + 1) begin
+                read8(8'h40, ctrl);
+                read8(8'h44, pclk_status);
+            end
+            if (ctrl[0] || pclk_status[2]) begin
+                $display("FAIL: OSR did not stop ctrl=%02x pclk_status=%02x", ctrl, pclk_status);
                 $finish;
             end
         end
@@ -162,6 +369,9 @@ module tb_spi_pll_osr16;
         integer i;
         begin
             write8(8'h40, {5'd0, mode, 1'b0});
+            wait_osr_stopped();
+            write8(8'h60, 8'h02);
+            #5000;
             write8(8'h41, 8'hff);
             write8(8'h42, 8'hff);
             write8(8'h45, 8'hff);
@@ -268,14 +478,29 @@ module tb_spi_pll_osr16;
     task run_stat_case;
         input [1:0] mode;
         integer i;
+        reg [7:0] pattern_rd;
+        reg [7:0] ctrl_rd;
         begin
             write8(8'h40, {5'd0, mode, 1'b0});
+            wait_osr_stopped();
+            write8(8'h60, 8'h02);
+            #5000;
             write8(8'h46, 8'h01);
+            read8(8'h46, pattern_rd);
+            if (pattern_rd[1:0] != 2'd1) begin
+                $display("FAIL: stat_pattern write did not stick: %02x", pattern_rd);
+                $finish;
+            end
             write8(8'h41, 8'hff);
             write8(8'h42, 8'hff);
             write8(8'h45, 8'hff);
             write8(8'h40, {5'd0, mode, 1'b1});
-            #100000;
+            read8(8'h40, ctrl_rd);
+            if (!ctrl_rd[0]) begin
+                $display("FAIL: stat case start did not hold ctrl=%02x", ctrl_rd);
+                $finish;
+            end
+            #8000;
 
             for (i = 0; i < 16; i = i + 1) begin
                 case (i % 4)
@@ -292,14 +517,55 @@ module tb_spi_pll_osr16;
         end
     endtask
 
+    task run_frame_fifo_case;
+        input [1:0] mode;
+        reg [7:0] pattern_rd;
+        reg [7:0] ctrl_rd;
+        begin
+            write8(8'h40, {5'd0, mode, 1'b0});
+            wait_osr_stopped();
+            write8(8'h60, 8'h02);
+            #5000;
+            write8(8'h46, 8'h01);
+            read8(8'h46, pattern_rd);
+            if (pattern_rd[1:0] != 2'd1) begin
+                $display("FAIL: frame stat_pattern write did not stick: %02x", pattern_rd);
+                $finish;
+            end
+            write8(8'h41, 8'hff);
+            write8(8'h42, 8'hff);
+            write8(8'h45, 8'hff);
+            write8(8'h40, {5'd0, mode, 1'b1});
+            read8(8'h40, ctrl_rd);
+            if (!ctrl_rd[0]) begin
+                $display("FAIL: frame case start did not hold ctrl=%02x", ctrl_rd);
+                $finish;
+            end
+            wait_auto_stop();
+            drain_frame_fifo_complete(1'b0, 0, 6);
+            drain_frame_fifo_complete(1'b1, 8, 6);
+            write8(8'h46, 8'h00);
+            $display("PASS frame fifo overflow-drain case mode=%0d", mode);
+        end
+    endtask
+
     initial begin
         #5000;
         configure_pll_20m_pclk;
-        run_osr_case(2'd0, 0);
-        run_osr_case(2'd3, 1);
-        run_stat_case(2'd0);
-        run_stat_case(2'd3);
+        if (!$test$plusargs("FRAME_ONLY")) begin
+            run_osr_case(2'd0, 0);
+            run_osr_case(2'd3, 1);
+            run_stat_case(2'd0);
+            run_stat_case(2'd3);
+        end
+        run_frame_fifo_case(2'd0);
         $display("PASS tb_spi_pll_osr16");
+        $finish;
+    end
+
+    initial begin
+        #20000000;
+        $display("FAIL: tb_spi_pll_osr16 timeout");
         $finish;
     end
 endmodule

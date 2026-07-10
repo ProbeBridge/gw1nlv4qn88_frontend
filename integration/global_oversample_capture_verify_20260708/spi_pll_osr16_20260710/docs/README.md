@@ -1,161 +1,145 @@
-# SPI PLL + 16 路 OSR/统计集成验证记录
+# SPI PLL + OSR16 + Raw Ring + Encoder/FIFO 集成验证记录
 
-更新时间：2026-07-10 18:18
+更新时间：2026-07-10 19:40 +08:00
 
-本目录用于验证当前产品路线中的前端最小闭环：
+本目录是 `docs/r800_r640_pipeline_design_2026-07-07_185517.md` 路线下的产品化集成 probe。当前目标不是重写旧方案，而是在已验证的 SPI 动态 PLL、OSR1/OSR8、统计、raw block ring 基础上继续接入 encoder 与 frame FIFO，并通过 SPI 读回验证。
+
+## 当前链路
 
 1. USB-SPI 透明寄存器桥写入 `PLL_SAMPLE` 动态参数。
-2. GW1N-LV4 `rPLL CLKOUT` 输出 IDES8 `FCLK`，`CLKOUTD(SDIV=4)` 输出 capture `PCLK`。
-3. 16 路内部确定性 byte pattern，不接真实 TLVDS/IDES，避免开发板接线冲突。
-4. 16 路仅保留 `OSR1_BYPASS` 和 `OSR8_FILTER` 两种产品模式。
-5. 新增 16 路 128B/channel block 统计，并通过 SPI 读取统计结果验证。
+2. GW1N-LV4 `rPLL CLKOUT` 产生 IDES8 `FCLK`，`CLKOUTD(SDIV=4)` 产生 capture `PCLK`。
+3. 当前 probe 仍使用内部 byte pattern，不接真实 TLVDS/IDES，避免开发板接线冲突。
+4. 产品路线仅保留 `OSR1_BYPASS` 与 `OSR8_FILTER` 两种采样模式。
+5. `hb_stage_a_raw_ring4_pipe_20260710` 每 4ch 一个 raw block ring，128B/channel block，每通道 4 slot。
+6. 两个 `hb_replay16_frame_encoder_20260710` 分别处理 ch0..7 与 ch8..15。
+7. 两个独立 `hb_spi_frame_fifo_20260710` 作为 encoder frame FIFO，通过 SPI 选择 FIFO0/FIFO1 后读出。
 
-本 probe 仍不包含 raw block ring、encoder、frame FIFO、CSI TX。
+禁止退回“整块全同值才 RLE”的 encoder。当前 replay encoder 会重新扫描 raw block，按连续 run 生成多个 RLE token；一个通道 block 可以包含多个 run。
 
 ## 关键文件
 
 - `rtl/spi_pll_osr16_lq144_top.v`
-  - 顶层集成 SPI reg bridge、动态 rPLL、16 路 OSR1/OSR8 datapath、16 路统计。
-  - 统计已改为 4 个 `hb_stat4ch_bank_20260710`，每个 bank 管 4 路统计、本地配置寄存器和 bank 内 SPI 读回 mux。
-  - bank 本地 `mode/pattern/clear` 寄存器必须保留 `syn_keep/syn_preserve`，否则 Gowin 会把等价寄存器跨 bank 合并，导致 Fmax 明显下降。
-  - `0x20..0x3b` 保持 SPI 设置 PLL 协议，`0x3c=0x16` 标识本 probe。
-  - `FW_VERSION=0x67`。
-- `constraints/spi_pll_osr16_lq144.cst`
-  - 外置 50MHz 晶振 `pin98`。
-  - SPI: `pin3 CS`、`pin6 SCK`、`pin8 MOSI`、`pin10 MISO`、`pin12 IRQ`。
-  - LA debug: `pin23..30` 与 `pin38..45`。
-- `constraints/spi_pll_osr16_lq144.sdc`
-  - `capture_pclk_130_margin` 约束为 7.692ns，即 130.005MHz。
+  - 顶层集成 SPI reg bridge、动态 rPLL、16 路 OSR1/OSR8、4 组 raw block ring、2 个 replay encoder、2 个 frame FIFO。
+  - `FW_VERSION=0x68`。
+  - 默认 `ENABLE_SPI_STATS=0`，避免重复综合 SPI-readable stats。raw ring 内部仍生成 encoder 所需的统计/描述符。
+- `../stage_a_product_4ch_20260710/rtl/hb_stage_a_product_4ch_20260710.v`
+  - 当前 raw block ring 与 descriptor 来源。
+- `sim/tb_spi_frame_fifo_2enc.v`
+  - 快速 SPI 级仿真，只验证 2 encoder + 2 frame FIFO 与 SPI 读出。
+  - 覆盖多 run RLE：ch1 的 128B block 产生两个 64B run，RLE payload u32 为 `0x40ff4000`。
+- `scripts/run_spi_frame_fifo_2enc_sim.ps1`
+  - 快速仿真入口。
 - `sim/tb_spi_pll_osr16.v`
-  - SPI 级仿真，覆盖 PLL、OSR1、OSR8、16 路统计寄存器。
+  - 完整顶层 SPI 仿真入口，已加入 frame FIFO 路径；由于全顶层仿真很慢，当前主要用快速仿真验证 encoder/FIFO 协议。
 - `scripts/verify_spi_pll_osr16_stats_spi.py`
-  - 板级 SPI 统计读回验证脚本，不依赖外部 LA。
-- `scripts/verify_spi_pll_osr16_la5016.py`
-  - 早期 LA5016 抓波验证 OSR/PCLK 的脚本。
+  - 板级 SPI 脚本。默认验证 PLL 配置后 FIFO0/FIFO1 frame 读出；只有显式加 `--check-stats` 时才验证旧的 SPI stats 窗口。
+- `fpga_spi_pll_osr16_lq144.gprj`
+  - Gowin 工程，已加入 `la_async_fifo_small.v`、`la_board_sdp36_dc.v`、raw ring RTL。
 
-## 统计寄存器
+## SPI Frame FIFO 寄存器
 
-`0x46[1:0]` 为统计测试 pattern 选择，只允许停止捕获时写入：
-
-- `0`: 统计实际 OSR 输出 byte。
-- `1`: 统计内部测试 pattern，用于 SPI 读回验证多种 RLE/RAW 决策。
-
-`0x80..0xff` 为 16 路统计读回，每通道 8 个 8-bit 寄存器：
+`0x60` 写入：
 
 ```text
-base = 0x80 + channel * 8
-base+0: block_seq
-base+1: run_count
-base+2: rle_payload_bytes[7:0]
-base+3: {7'b0, rle_payload_bytes[8]}
-base+4: selected_payload_bytes[7:0]
-base+5: {5'b0, mode_rle, selected_payload_bytes[8], block_valid}
-base+6: last_byte
-base+7: {1'b0, live_byte_count[6:0]}
+bit0: pop 当前选择的 frame FIFO
+bit1: clear 两个 frame FIFO 和两个 encoder，并停止采集
+bit2: 选择 frame FIFO，0=FIFO0(ch0..7)，1=FIFO1(ch8..15)
 ```
 
-统计单位固定为每通道 128B block。当前 RLE token 按 2 byte 估算：`len[7:0] + value[7:0]`，所以：
+读回窗口：
 
 ```text
-rle_payload_bytes = run_count * 2
-mode_rle = (rle_payload_bytes < 128)
-selected_payload_bytes = mode_rle ? rle_payload_bytes : 128
+0x60: {pop_valid, almost_full, full, empty, encoder_busy, encoder_overflow_error, ring_slot_overrun, ring_desc_overflow}
+0x61: selected_fifo_used_u32[7:0]
+0x62: selected_fifo_used_u32[9:8]
+0x63: {3'd0, pop_valid, pop_tag[3:0]}
+0x64..0x67: popped u32 little-endian
+0x68..0x69: selected_fifo_words_written
+0x6a..0x6b: selected_fifo_words_popped
+0x6c..0x6d: selected_encoder_frames_encoded
+0x6e: {fifo_sel, encoder_capture_stop_req, fifo_write_blocked, fifo1_almost_full, fifo0_almost_full, ring_release_overflow, fifo1_empty, fifo0_empty}
+0x6f: {ring_desc_full[3:0], ring_desc_empty[3:0]}
 ```
 
-`stat_pattern=1` 时，各通道按 `channel % 4` 生成：
+## Frame 格式
 
-- `0`: 全 `0xff`，期望 `run_count=1`、RLE、payload 2B。
-- `1`: 前 64B 为 `0x00`，后 64B 为 `0xff`，期望 `run_count=2`、RLE、payload 4B。
-- `2`: `0xaa/0x55` 交替，期望 `run_count=128`、RAW、payload 128B。
-- `3`: `0x0f/0x0f/0xf0/0xf0` 成对交替，期望 `run_count=64`、RAW、payload 128B。
-
-## 验证结果
-
-仿真通过：
+每个 channel block 先写 1 个 header u32：
 
 ```text
-PASS case mode=0 pclk=102 ch0=102 total=1632
-PASS case mode=3 pclk=102 ch0=13 total=208
-PASS stat case mode=0
-PASS stat case mode=3
-PASS tb_spi_pll_osr16
+tag  = 0xf
+data = {8'hfb, ch[3:0], seq[7:0], mode_rle, payload_u32[8:0], slot[1:0]}
 ```
 
-Gowin PR 结果，4ch bank 化且保留本地配置寄存器：
+RAW payload：
+
+```text
+tag  = 0x1
+data = raw u32
+```
+
+RLE payload：
+
+```text
+tag       = 0x2
+u16 token = {len[7:0], value[7:0]}
+data      = {token1, token0}
+```
+
+如果 RLE token 数为奇数，最后一个 payload u32 的高 16bit 填 0。
+
+## 已通过验证
+
+快速 SPI 仿真通过：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File integration/global_oversample_capture_verify_20260708/spi_pll_osr16_20260710/scripts/run_spi_frame_fifo_2enc_sim.ps1
+```
+
+关键输出：
+
+```text
+PASS fifo0 drained 39 u32 words
+PASS fifo1 drained 39 u32 words
+PASS tb_spi_frame_fifo_2enc
+```
+
+仿真验证点：
+
+- 两个 encoder 分别写两个独立 frame FIFO。
+- SPI `0x60[2]` 能选择 FIFO0/FIFO1，`0x60[0]` 能逐 u32 pop。
+- FIFO almost-full 后 encoder 置 `capture_stop_req/overflow_error`，上层可据此停止采集并等待 PC 读空 FIFO。
+- ch0 全 `0xff` 被编码为 1 个 RLE token：`0x000080ff`。
+- ch1 前 64B `0x00`、后 64B `0xff` 被编码为两个 RLE token：`0x40ff4000`。
+- ch2 RAW block 的首个 raw u32 为 `0x55aa55aa`。
+- FIFO1 的 header channel 映射为 ch8..ch15，验证 descriptor 中的 group id 被用于全局通道号。
+
+## Gowin PR 结果
+
+当前完整集成无法放入 GW1N-LV4：
 
 ```text
 Device: GW1N-LV4LQ144C6/I5, device version B
 Gowin:  V1.9.12.03
 
-Logic      2682/4608 = 59%  (2586 LUT, 96 ALU)
-Register   1512/3756 = 41%
-CLS        1698/2304 = 74%
-I/O Port     22/120  = 19%
-SSRAM         0
-BSRAM         0
-PRIMARY       3/8    = 38%
-LW            1/8    = 13%
-rPLL          1/2    = 50%
+ERROR (RP0006): logic 6760 / 4608
+detail: 6422 LUTs, 338 ALUs, 0 ROM16s, 0 SSRAMs
 ```
 
-相对 16 路平铺统计版本：
+在关闭重复 SPI stats 前，资源为：
 
 ```text
-Flat 16ch stats:
-  Logic      2744/4608 = 60%
-  Register   1584/3756 = 43%
-  CLS        1737/2304 = 76%
-  Fmax       120.987MHz
-  Setup violated endpoints: 19
-
-4x4ch bank stats:
-  Logic      2682/4608 = 59%
-  Register   1512/3756 = 41%
-  CLS        1698/2304 = 74%
-  Fmax       134.078MHz
-  Setup violated endpoints: 0
+logic 8542 / 4608
 ```
 
-`capture_pclk_130_margin` 严格 130MHz 余量约束通过：
-
-```text
-Constraint: 130.005MHz
-Actual Fmax: 134.078MHz
-Setup violated endpoints: 0
-TNS: 0.000ns
-Hold violated endpoints: 0
-```
-
-按当前产品最高实际 `PCLK=100MHz` 计算，当前 probe 约有 1.34x 余量，达到此前希望的 1.3x 余量。当前 Fmax 瓶颈已经从全局 `lane_stat_clear/lane_stat_pattern` 控制扇出转移到统计核内部 run 计数路径，例如 `stage_new_run -> run_count`、`run_count -> run_count_out/run_count`。
-
-单纯把代码封装成 4ch 子模块并不一定改善 PR。第一次未保留本地配置寄存器时，Gowin 将等价 bank 寄存器跨 bank 合并，Fmax 降到 96.438MHz。有效改善来自 4ch bank 化加本地寄存器保留。
-
-## 上板 SPI 验证
-
-OpenOCD SRAM 烧录通过：
-
-```text
-JTAG tap: 0x1100381b
-final user code: 0x0000ea5a
-final SRAM status: done=1 valid=1 ready=1
-```
-
-SPI 统计读回脚本通过：
-
-```text
-python integration/global_oversample_capture_verify_20260708/spi_pll_osr16_20260710/scripts/verify_spi_pll_osr16_stats_spi.py
-
-osr1_bypass_stats: profile=160m mode=0 pclk=20000000 stats_pass=True
-osr8_filter_stats: profile=20m mode=3 pclk=20000000 stats_pass=True
-```
-
-输出文件：
-
-- `capture/spi_pll_osr16_stats_spi_20260710_181557/results.csv`
-- `capture/spi_pll_osr16_stats_spi_20260710_181557/results.json`
+关闭 `ENABLE_SPI_STATS` 后下降到 6760，但仍然超过 LV4。由于综合在资源检查阶段失败，当前没有有效 Fmax 报告。
 
 ## 当前结论
 
-本次已完成“先不接真实 TLVDS/IDES，加入 16 路统计功能，PR 验证，并通过 SPI 读取统计结果验证”的功能目标，并确认 4ch bank 化后的统计结构可以通过 130MHz PCLK 余量约束。
+功能方向上，2 encoder + 2 frame FIFO、SPI 读出、FIFO almost-full 自动停止采集的行为已经在快速仿真中闭环。实现方式没有使用“整块全同值才 RLE”的错误简化，而是保留 block 内多 run RLE。
 
-但资源仍偏高：在尚未接 raw ring、encoder、frame FIFO、CSI TX 前，CLS 已达 74%。下一步接产品链路时应优先保留 4ch bank 边界，继续避免全局控制信号跨 16 路直连，同时评估统计是否应随 raw block ring/encoder 节奏做进一步分时化。
+工程可行性上，当前完整 RTL 资源仍明显超出 LV4，不能作为可上板产品版本。下一步应优先做资源收敛，而不是继续增加 CSI TX：
+
+1. 重构 replay encoder，压缩 RLE byte 扫描状态机和 descriptor/raw mux。
+2. 评估 raw ring descriptor FIFO 与 release FIFO 的资源占用，必要时做产品专用精简版。
+3. 保持两个独立 frame FIFO，但减少每个 encoder 的并行选择逻辑。
+4. 资源收敛后再恢复完整 PR/Fmax 目标：encoder 写 FIFO 时钟最低 81.25MHz，满足 2Gbps 设计带宽的 30% 余量。
