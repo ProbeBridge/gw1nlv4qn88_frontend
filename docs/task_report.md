@@ -6059,3 +6059,219 @@ Revised the global oversample design register section after SDIV=4 direct board 
 Rebuilt `fpga_spi_pll_sdiv4_direct_la_lq144`, programmed GW1N-LV4 SRAM through `G:\daplink_hs\openocd-hb\install\bin\openocd.exe`, and confirmed final SRAM status `0x0001f020` with `done=1`. The PATH xPack OpenOCD can scan the Gowin TAP but did not complete SRAM programming, so the OpenOCD helper script now prefers the known-good `G:\daplink_hs\openocd-hb` build and falls back to PATH only if that build is absent. SPI smoke passed with `id=0xa9`, `version=0x65`, `topology=0xd4`, `sdiv=4`, and scratch readback `0xd4`. SPI-only full profile sweep passed with status `0x07` for all `800m..5m` profiles.
 
 Added LA5016 support to the SDIV4 direct validation script while keeping the DSLogic backend. LA5016 is detected through `sigrok-cli` as `kingst-la2016:conn=1.25`. During retest, the LA5016/sigrok `250MHz` samplerate produced about `1.25x` frequency measurement error for `40M..75M PCLK`, so the LA5016 backend now avoids `250MHz` and uses `500MHz` for `PCLK>=40MHz`. Final LA5016 full sweep passed for `800m, 640m, 600m, 500m, 400m, 320m, 300m, 200m, 160m, 100m, 80m, 60m, 50m, 40m, 30m, 20m, 10m, 5m`; evidence is under `capture/spi_pll_sdiv4_direct_la5016_20260710_133859`, with details in `integration/global_oversample_capture_verify_20260708/docs/spi_pll_sdiv4_direct_la5016_retest_20260710.md`.
+
+## Product Stage-A OSR8-only workspace and plan
+
+- Time: 2026-07-11 07:20:29
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Created self-contained workspace integration/product_stage_a_osr8_only_20260711 with docs, rtl, sim, constraints, scripts, reports, board_validation, and capture subdirectories. Added OSR8-only module validation plan and revised detailed design baseline. The staged plan now requires board validation at every functional stage through USB-SPI register readback or DSLogic LA clock/pulse capture on FPGA pins 23..30. Verified no removed mode-name residue and no external path references inside the new workspace.
+
+## CSI LP TX low-speed bring-up
+
+- Time: 2026-07-11 07:49:41
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Created self-contained integration/product_stage_a_osr8_only_20260711 CSI LP TX probe. Fixed SPI bridge to match hbprobe 5-byte header (opcode + 32-bit addr) and added tb_pb_spi_reg_bridge_20260711. Simulation passed for CSI LP sender and SPI bridge. Gowin PnR passed for fpga_csi_lp_tx_lq144.fs with 0 setup/hold violated endpoints; resources Logic 384/4608, Register 242/3756, CLS 294/2304, IO 26/120. Pin report: LP 111..116 LVCMOS12 BankVccio 1.2V; HS 79..84 TLVDS_TBUF reported as LVDS25 BankVccio 3.3V; debug 23..30 LVCMOS33. SRAM programming passed via hb_gowin_program.py, usercode_read=113. USB-SPI hardware mode0 passed after repeat read: VERSION 0xc5, BUILD_ID 0x11, CTRL 0x71, SCRATCH 0x5a readback, frame count increments. DSLogic capture on CH0..7/pin23..30 is pending because libsigrok found DSLogic device count 0.
+
+## CSI LP debug mirror DSLogic capture
+
+- Time: 2026-07-11 07:55:08
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+DSLogic U2Pro16 is now detected. Captured CH0..7 mapped to FPGA pin23..30 using 10MHz, 199680 samples, trigger CH7 rising, overflow=0. Files: integration/product_stage_a_osr8_only_20260711/capture/ds_csi_lp_debug_pin23_30_20260711_retry.sr and .dsl. Edge check: CH4/CH5/CH6 LP P-side mirrors are identical with 0 differing samples and 150 edges each; long state slots are 50us, matching step_div=2500 at 50MHz. This validates the low-speed LP state-machine mirror on 3.3V debug pins; direct Bank0 1.2V LP P/N measurement remains optional/separate.
+
+## CSI-2 handwritten packetizer TX build
+
+- Time: 2026-07-11 08:35:00
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added the packetized CSI-2 TX probe under integration/product_stage_a_osr8_only_20260711 using the existing handwritten `csi2_la_packetizer.v` as the only CSI-2 packetizer. The Gowin MIPI TX Advance TLVDS IP is used only as the D-PHY/serializer. Packetizer simulation passed with 78 CSI-2 bytes matching the expected FS + RAW8 long packet + CRC + FE sequence. Gowin PnR passed and generated `impl/pnr/fpga_csi2_packet_tx_lq144.fs`; timing has 0 setup and 0 hold violated endpoints after constraining `clk_bit_400`, `clk_bit_90_400`, and `byteclk_50` from the rPLL pins. Resources: Logic 421/4608, Register 346/3756, IOLOGIC 6/100 with OSER8=3, rPLL 1/2. Pin report confirms LP pins 111..116 as LVCMOS12 Bank0 1.2V, HS pins 79..84 as LVDS25 differential outputs on 3.3V bank, and debug pins 23..30 as LVCMOS33. Remaining work: program this bitstream, USB-SPI read `VERSION=0xc6`/`BUILD_ID=0x21`, write `CTRL=0x01`, capture CH0..7/pin23..30 with DSLogic, then run ESP32-P4 CSI RX smoke at 2 lanes, 400 Mbps/lane, RAW8 64x1.
+
+## CSI-2 packet TX board validation and P4 CSI RX smoke
+
+- Time: 2026-07-11 08:45:06
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Programmed `integration/product_stage_a_osr8_only_20260711/impl/pnr/fpga_csi2_packet_tx_lq144.fs` through HBProbe DAPLink; SRAM programming passed with IDCODE/fs_idcode `0x1101101b`, usercode `0xa9c4`, JTAG 4MHz, and final status `0x0001f020`. USB-SPI mode0 at 1MHz passed: repeated `VERSION=0xc6`, `BUILD_ID=0x21`, idle status `0xc0`, scratch readback, and after `CTRL=0x01` status activity `0xf1/0xf9/0xc1` with frame counter changes. DSLogic U2Pro16 capture on CH0..7 / FPGA pins 23..30 passed at 500MHz with trigger CH3 rising and overflow=0; CH0 measured byteclk `49,999,749.855 Hz`, CH1 lock stayed high, and CH2/CH3/CH4 showed packet/HS enable pulses.
+
+The initial P4 CSI RX smoke query returned Pipe error because the running HBProbe firmware did not expose the CSI RX smoke vendor request. Rebuilt and flashed `D:\hbpn\probebridge\code\hbprobe` over COM4 with `HBPROBE_ENABLE_CSI_RX_SMOKE=ON`; the status request then returned normally and DAPLink/JTAG plus USB-SPI still worked. Fixed the CSI smoke implementation to wait for `on_trans_finished`, because ESP-IDF `esp_cam_ctlr_receive()` for CSI only queues a transaction and does not wait for a frame. With the corrected smoke, 2-lane RAW8 `64x1` tests at 400, 800, and 200 Mbps all timed out with `last_error=263`, `new_trans=1`, `trans_done=0`, and `received=0`. Current blocker is therefore CSI physical/link bring-up, not USB control plumbing or FPGA packetizer debug-pin activity.
+
+P4 CSI RX low-rate/single-lane control sweep: local ESP-IDF 6.2 `esp_hal_cam/esp32p4/mipi_csi_periph.c` starts its CSI PHY range table at 90 Mbps and covers up to 1500 Mbps. The current FPGA TX target is limited to 1000 Mbps/lane, so product sweep range is 90..1000 Mbps/lane. P4 RX control tests for 1 lane and 2 lanes at 90, 100, 150, 200, 400, 800, and 1000 Mbps all reached the expected no-input-frame timeout state with `new_trans=1`, `trans_done=0`, `received=0`. This proves single-lane configuration is accepted by the P4 driver path; it does not prove single-lane physical link because the current FPGA bitstream is not a 1-lane TX image.
+
+## CSI-2 P4 RX Gowin IP troubleshooting
+
+- Time: 2026-07-11 09:46:10
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Reviewed Espressif CSI driver/HAL/test app and Gowin MIPI TX docs. Added P4 CSI smoke diagnostic register snapshots in probebridge, added FPGA Gowin-IP 1-lane 100Mbps gated stop-state variant, built P4 optional smoke firmware and Gowin bitstream successfully. Board USB device is not currently visible on this Windows session, so flashing and live validation remain pending.
+
+## CSI-2 Gowin IP 200Mbps gated P4 smoke
+
+- Time: 2026-07-11 10:12:26
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added 1-lane 200Mbps gated Gowin MIPI_DSI_CSI2_TX variant under integration/product_stage_a_osr8_only_20260711. PLL is 50MHz to CLKOUT 200MHz, CLKOUTP 200MHz/90deg, CLKOUTD 25MHz with FBDIV_SEL=3, ODIV_SEL=4, SDIV=8. Gowin PnR passed for fpga_csi2_gowin_ip_1lane_200m_gated_lq144.fs with 0 setup and 0 hold violated endpoints; resources Logic 991/4608, Register 762/3756, BSRAM 1/10, IOLOGIC 4/100 OSER8=2, rPLL 1/2. Programmed SRAM through HBProbe DAPLink successfully: IDCODE 0x1100481b, USERCODE 0x651c. USB-SPI readback passed: VERSION 0xc7, BUILD_ID 0x53, byteclk 25MHz, lane rate 200Mbps, RAW8 0x2a, raw packetizer hs_clk_en=1 while gated idle status keeps actual hs enables low. P4 CSI RX smoke verified gated idle LP11 stop-state at 200Mbps/1lane with stop_clk=1 and stop_d0=1. Single-shot and continuous FPGA TX both still time out on P4 with last_error=263, trans_done=0, received=0, and host/bridge error registers all 0; continuous TX makes P4 stop-state read stop_clk=0 and stop_d0=0, proving HS activity is visible to stop-state logic. DSLogic CH0..7/pin23..30 capture at 500MHz passed: CH0 byteclk 25.000000MHz, CH1 lock high, CH2 pkt_busy 7.844us, CH3 hs_clk_en continuous high, CH4 FS/RAW8/FE data-enable pulses. Updated CSI troubleshooting docs with results and next focus on SoT/HS settle/clock lane requirements or P4 CSI host/bridge/ISP path differences.
+
+## CSI-2 2-lane 200Mbps camera-like 0x58 validation
+
+- Time: 2026-07-11 10:56:24
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Restored the 2-lane 200Mbps camera-like CSI-2 baseline after the 0x57 HS data P/N swap experiment did not improve P4 reception. BUILD_ID is now 0x58 with HS data P->P and N->N, tx_enable reset-gating retained, and Gowin D-PHY timing A/B values retained. Gowin PnR passed with 0 setup and 0 hold violated endpoints; resources Logic 1103/4608, Register 906/3756, BSRAM 2/10, OSER8 3, rPLL 1/2. Programmed SRAM through HBProbe DAPLink successfully: IDCODE 0x1100381b, USERCODE 0x78a1. USB-SPI readback passed after the known first-read transient: VERSION 0xc7, BUILD_ID 0x58, lanes 2, byteclk 25MHz, line rate 200Mbps, RAW8, 64 bytes x 16 lines. DSLogic CH0..7 / FPGA pin23..30 capture at 500MHz passed: byteclk 25MHz, lock high, pkt_busy 103.762us, hs_clk_en continuous after trigger, and 18 hs_data_en pulses matching FS + 16 RAW8 long packets + FE. P4 CSI RX idle sees LP11 on clock/data0/data1 with frame_cfg has_hsync=0. Single-shot still times out with no packet-level errors. Continuous TX reproduces the important blocker: P4 sees clock lane HS active but reports phy_fatal=0x3 and phy=0x1, i.e. data-lane SoT/SoT-sync failure before packet decode. Current focus should move from CSI-2 packetizer format to D-PHY electrical/settle/clock-data timing or proving the P4 side with a known-good camera.
+
+## CSI-2 2-lane 100Mbps camera-like 0x59 validation
+
+- Time: 2026-07-11 11:11:19
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Added an independent 2-lane 100Mbps/lane camera-like CSI-2 variant under integration/product_stage_a_osr8_only_20260711 without overwriting the 0x58 200Mbps baseline. The new BUILD_ID is 0x59 and uses the 50MHz->100MHz/90deg/12.5MHz PLL, a copied 2-lane Gowin packetizer wrapper named MIPI_DSI_CSI2_TX_2LANE_100M_Top, and timing counts LPX=2, HS_PREP=2, HS_ZERO=5, HS_TRAIL=4, HS_EXIT=4. Gowin PnR passed with 0 setup and 0 hold violated endpoints; resources Logic 1089/4608, Register 871/3756, BSRAM 2/10, OSER8 3, rPLL 1/2. Programmed SRAM through HBProbe DAPLink successfully: IDCODE 0x1100381b, USERCODE 0xf293. USB-SPI readback passed after the known first-read transient: VERSION 0xc7, BUILD_ID 0x59, lanes 2, byteclk register 0x0d for 12.5MHz, lane rate 100Mbps, RAW8, 64 bytes x 16 lines. DSLogic CH0..7 / FPGA pin23..30 capture at 500MHz passed: CH0 byteclk 12.5MHz, CH1 lock high, CH2 pkt_busy 207.524us, CH3 hs_clk_en continuous after trigger, and 18 hs_data_en pulses matching FS + 16 RAW8 long packets + FE. P4 CSI RX at 100Mbps sees idle LP11 on clock/data0/data1, but single-shot still times out after one FPGA frame with phy_fatal=0x3 and phy=0x2. Continuous TX also times out; it reports phy_fatal=0x3, pkt_fatal=0x3, phy=0x3, data_id/payload_crc/ecc_corrected nonzero, and stop_d0/stop_d1 remain high while clock HS is active. True 2-lane 100Mbps therefore does not fix the link; this strengthens the D-PHY electrical/LP-HS/SoT recognition hypothesis rather than a 200Mbps-only speed-limit hypothesis.
+
+## P4 CSI RX D-PHY debug convergence
+
+- Time: 2026-07-11 12:41:55
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Used ESP32-P4 CSI HOST debug registers and PHY test code 0x44 with raw Gowin MIPI TX diagnostic builds 0x68-0x6B. hsfreq sweep, P4 rate changes, sync byte, data invert, lane swap, clock invert, clock/data phase swap, and clock-first entry all kept INT_ST_PHY_FATAL=0x3. RXCLKACTIVEHS is seen for the clock lane and PHY_STOPSTATE leaves LP stop during bursts. Root is now isolated to HS data-lane physical/electrical path rather than CSI-2 packetization or P4 rate/hsfreq programming.
+
+## P4 CSI RX lane debug convergence
+
+- Time: 2026-07-11 12:47:35
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Used ESP32-P4 CSI RX chip debug registers with FPGA 0x6A diagnostic build. With TX disabled and P4 RX active, PHY_STOPSTATE=0x10003 confirms LP11 on clock/data lanes. With P4 configured for 1 lane, enabling FPGA TX reports INT_ST_PHY_FATAL=0x1 only on lane0. With P4 configured for 2 lanes, the same TX reports INT_ST_PHY_FATAL=0x3 on lane0/lane1. PnR report for 0x6A confirms HS pins 79/80 clock, 83/84 data0, 81/82 data1 and LP pins 111..116 match the intended map. This isolates the remaining root cause to the board-level HS data-lane physical/electrical path rather than P4 lane config, hsfreq, packetizer, sync byte, or FPGA pin constraints.
+
+## CSI lane polarity support check
+
+- Time: 2026-07-11 13:07:01
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Rechecked ESP32-P4 TRM and ESP-IDF CSI registers/API for D-PHY polarity or data-lane mapping support. Public CSI config exposes lane count/rate plus bridge byte/word swap only; CSI host registers expose n_lanes, D-PHY reset/test/status, stopstate, rxskewcalhs, and interrupts. TRM documents RX D-PHY test code 0x44 for hsfreqrange and marks other test codes reserved. Therefore P4 has no documented D-PHY P/N polarity invert or D0/D1 lane-map compensation. Updated CSI troubleshooting doc to clarify that prior 0x6A data invert/lane byte swap does not fully prove physical HS P/N or D0/D1 port-level crossing; next validation should use FPGA MIPI TX port-level mapping variants.
+
+## CSI lane swap scope correction
+
+- Time: 2026-07-11 13:09:25
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Corrected the CSI troubleshooting plan: Gowin TLVDS P/N polarity is fixed by the differential pair package pins, so FPGA bitstreams should not be used to claim HS P/N swap validation. ESP32-P4 public CSI registers still expose no lane-map compensation. The only remaining FPGA-side crossing variable is complete D0/D1 lane swap, including the corresponding HS and LP lane connections at the MIPI TX IP/top-level boundary. Updated the troubleshooting document accordingly.
+
+## Paused CSI files moved out of OSR8-only workspace
+
+- Time: 2026-07-11 14:05:41
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Moved CSI/MIPI bring-up RTL, constraints, scripts, projects, reports, captures, logs, and board-validation notes from integration/product_stage_a_osr8_only_20260711 to integration/paused_csi_20260711_from_product_stage_a_osr8_only. The active OSR8-only workspace now retains only the SPI bridge, its testbench, the module validation plan, detailed design baseline, README, and board validation README. No Gowin build was run for this cleanup stage.
+
+## Product Stage-A S1 register smoke pass
+
+- Time: 2026-07-11 14:15:58
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented OSR8-only S1 USB-SPI register smoke under integration/product_stage_a_osr8_only_20260711. Added pb_capture_reg_bank_20260711, LQ144 register-smoke top, self-contained simulation, constraints, Gowin project, and Gowin run script. Simulations passed for register bank, SPI bridge, and top-level SPI integration. Gowin PR passed with Logic 246/4608, Register 190/3756, no setup/hold violated endpoints, osc_50m Fmax 96.615 MHz, spi_sck Fmax 79.970 MHz; PR1014 spi_sck generic routing warning recorded as non-blocking for this slow external SPI domain. Programmed fpga_stage_a_reg_smoke_lq144.fs to FPGA SRAM through HBProbe DAPLink and completed USB-SPI board validation: VERSION=0xa8, BUILD_ID=0x31, scratch readback, legal bypass start, legal OSR8 start, reserved mode 1/2 rejected, and active guarded write rejected. Updated detailed register documentation and moved plan next step to S2 sample PLL SDIV=4 direct.
+
+## Product Stage-A S2 PLL SDIV4 direct pass
+
+- Time: 2026-07-11 14:31:00
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented S2 sample PLL SDIV=4 direct under integration/product_stage_a_osr8_only_20260711. Added the dynamic Gowin rPLL wrapper, PLL control FSM, S2 LQ144 top, simulations, constraints, Gowin project, and run script. Fixed the PLL FSM reset so Gowin synthesis no longer reports DI0004 on `req_seen`. Simulations passed for the PLL controller and top-level SPI integration. Gowin PR passed with Logic 340/4608, Register 238/3756, rPLL 1/2, no setup/hold violated endpoints, osc_50m Fmax 84.550 MHz, spi_sck Fmax 83.846 MHz; only the known PR1014 `spi_sck_d` generic routing warning remains.
+
+Programmed `fpga_stage_a_pll_sdiv4_lq144.fs` to FPGA SRAM through HBProbe DAPLink successfully: uploaded size 1168358 bytes with CRC 597097724, SRAM program IDCODE 285227035, USERCODE 27262. USB-SPI validation passed after a dummy first read: VERSION=0xa8, BUILD_ID=0x32, PLL_SDIV=4, and `800M_OSR1`, `400M_OSR1`, `100M_OSR8`, `5M_OSR8` profiles all wrote/read back IDSEL/FBDSEL/ODSEL/tag and relocked to STATUS0=0x01. DSLogic CH0 / FPGA pin23 PCLK captures passed with CH0 rising-edge trigger and overflow=0: 5M profile measured 4,999,949.56 Hz at 100MHz sample rate; 100M profile measured 100,000,000.00 Hz at 1GHz sample rate. Evidence is in `board_validation/2026-07-11_stage_a_pll_sdiv4_validation.md` and `board_validation/captures/`.
+
+## Product Stage-A S3 OSR8-only lane4 pass
+
+- Time: 2026-07-11 14:51:44
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented S3 lane4 under integration/product_stage_a_osr8_only_20260711 with OSR1_BYPASS and OSR8_FILTER only. Ran S1/S2/S3 simulations; S3 lane4 sim passed including bypass, majority8, tie hold, and top valid-rate checks. Gowin PR passed for fpga_stage_a_lane4_lq144 with rPLL 1/2 and setup/hold violated endpoints 0. Programmed SRAM through P4 DAPLink and validated via USB-SPI: VERSION=0xa8, BUILD_ID=0x33, 5 MHz PLL profile, bypass and OSR8 COUNT0/LAST_BYTE0 readback, and reserved mode reject. DSLogic CH0/CH1 validated bypass byte event rate ~= PCLK and OSR8 byte event rate ~= PCLK/8. Next stage: S4 4ch raw ring with USB-SPI pointer/count/raw readback and DSLogic write-enable/block-commit validation.
+
+## Product Stage-A S4 4ch raw ring pass
+
+- Time: 2026-07-11 16:33:20
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented S4 4ch raw ring under integration/product_stage_a_osr8_only_20260711 with OSR1_BYPASS and OSR8_FILTER only. Added pb_block_descriptor_fifo_20260711, pb_raw_ring_4ch_20260711, S4 LQ144 top, simulations, constraints, Gowin project, and build script. S1/S2/S3 regression simulations passed, and S4 simulations passed for raw ring write pointer/channel-major raw word/block commit/drop plus top-level SPI smoke: bypass_count=9999, osr8_count=1249, partial_drop=15. Gowin PR passed for fpga_stage_a_raw_ring_lq144 with Logic 687/4608, Register 707/3756, BSRAM 1/10, rPLL 1/2, setup/hold violated endpoints 0. Programmed SRAM through P4 DAPLink successfully: expected_size=1773030, crc32=3759580874, idcode=285227035, usercode=51071. USB-SPI validation passed: VERSION=0xa8, BUILD_ID=0x34, bypass and OSR8 raw ring count/pointer/block/status/raw word readback, partial-channel drop, and reserved mode reject. DSLogic CH0..CH3 captures passed at 100MHz: bypass CH0 PCLK 4.999949MHz, CH1/CH2 toggles 2.499987MHz, CH3 block toggle 39.062kHz; OSR8 CH0 PCLK 4.999975MHz, CH1/CH2 toggles 312.498kHz, CH3 block toggle 4.883kHz. Next stage: S5 4ch Stage-A top integration and board validation.
+
+## Correction: S4 raw-ring 5MHz smoke is not product-rate bypass validation
+
+- Time: 2026-07-11 16:38:03
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Clarified S4 raw-ring board-validation wording after review. The 5MHz PCLK capture was a low-speed functional smoke inherited from the S3 5M profile, used to validate raw-ring write/drop/block-commit plumbing via USB-SPI and DSLogic. It is not the product OSR1_BYPASS minimum-rate validation. Per the detailed design, the lowest product bypass profile is hardware_sample_rate=160MS/s with FCLK=80MHz and PCLK=20MHz. Product-rate bypass validation remains required before bypass throughput can be considered validated.
+
+## S4 supplemental 160MS bypass product-rate validation
+
+- Time: 2026-07-11 16:45:50
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Updated S4 raw-ring debug mapping so DSLogic can observe both product clocks: CH0/pin23=FCLK, CH1/pin24=PCLK, CH2/pin25=lane valid toggle, CH3/pin26=raw ring write toggle, CH4/pin27=block commit toggle. Re-ran S4 simulation successfully and rebuilt fpga_stage_a_raw_ring_lq144; Gowin PR passed with Logic 699/4608, Register 706/3756, BSRAM 1/10, rPLL 1/2, setup/hold violated endpoints 0. Programmed SRAM through P4 DAPLink successfully with crc32=3467363308 and usercode=24156. Configured product minimum OSR1_BYPASS profile over USB-SPI: hardware_sample_rate=160MS/s, FCLK=80MHz, PCLK=20MHz, PLL IDSEL=0x3b, FBDSEL=0x38, ODSEL=0x3c, SDIV=4; readback and relock passed. DSLogic U2Pro16 capture at 1GHz on CH0..CH4 with CH0 rising trigger passed with triggers=1 overflow=0: FCLK=79,999,639.79Hz, PCLK=19,999,899.94Hz, lane valid toggle=9,999,949.97Hz, ring write toggle=9,999,949.97Hz, block commit toggle=156,249.22Hz. Updated S4 validation report and module plan; S4 now includes product-rate bypass validation, not only low-speed smoke.
+
+## Product Stage-A S5 4ch Stage-A top pass
+
+- Time: 2026-07-11 17:01:55
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented S5 4ch Stage-A top under integration/product_stage_a_osr8_only_20260711 with BUILD_ID=0x35. Added pb_stage_a_4ch_top_20260711, S5 simulation, constraints, Gowin project, and Gowin run script; parameterized the S4 raw-ring top build id without changing default S4 behavior. S1-S5 simulations passed, including the new S5 top smoke for bypass, OSR8, partial drop, and reserved-mode reject. Gowin PR passed for fpga_stage_a_4ch_lq144 with Logic 702/4608, Register 706/3756, BSRAM 1/10, setup/hold violated endpoints 0, and capture_pclk_5m Fmax 87.212MHz. Programmed SRAM through P4 DAPLink successfully with expected_size=1773030, crc32=2138071203, idcode=285227035, usercode=35867. USB-SPI validation passed at hardware SPI mode 0, 1MHz: VERSION=0xa8, BUILD_ID=0x35, default profile readback, 160MS/s bypass, 20MS/s OSR8, 5MS/s OSR8, reserved mode reject, and partial-channel drop. DSLogic U2Pro16 captures at 1GHz on CH0..CH4 with CH0 rising trigger passed for all three profiles: 160MS/s bypass FCLK=79.999599MHz PCLK=19.999899MHz, 20MS/s OSR8 FCLK=79.999599MHz PCLK=19.999899MHz, and 5MS/s OSR8 FCLK=19.999899MHz PCLK=4.999974MHz; lane/write/block toggle ratios match the design. Updated S5 board validation report, README, module validation plan, and detailed design. Next stage is S6 16ch capture group top.
+
+## Product Stage-A S6 16ch capture group pass
+
+- Time: 2026-07-11 17:17:56
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented S6 16ch capture group top under integration/product_stage_a_osr8_only_20260711 with BUILD_ID=0x36. Added pb_capture_reg_bank_16ch_20260711, pb_stage_a_4ch_group_20260711, pb_stage_a_16ch_capture_top_20260711, S6 simulation, constraints, Gowin project, and Gowin run script. S1-S6 simulations passed; S6 top simulation covered all-groups bypass, all-groups OSR8, group2-only mask, partial group0 drop, and reserved-mode reject. Gowin PR passed for fpga_stage_a_16ch_capture_lq144 with Logic 1674/4608, Register 2032/3756, BSRAM 4/10, setup/hold violated endpoints 0, and capture_pclk_5m Fmax 62.001MHz. Programmed SRAM through P4 DAPLink successfully with expected_size=1773030, crc32=733537136, idcode=285227035, usercode=1071. USB-SPI validation passed at hardware SPI mode 0, 1MHz: VERSION=0xa8, BUILD_ID=0x36, 20MS/s OSR8 all 16 channels across groups 0..3, 160MS/s bypass group2-only, partial group0 drop, and reserved mode reject. DSLogic U2Pro16 captures at 1GHz on CH0..CH4 with CH0 rising trigger passed for 20MS/s OSR8 all16 selected group0 and 160MS/s bypass selected group2; FCLK/PCLK and valid/write/block toggle ratios match the design. Updated S6 board validation report, README, board README, module validation plan, and detailed design. Next stage is S7 replay encoder and frame FIFO.
+
+## Product Stage-A S7 replay frame FIFO pass
+
+- Time: 2026-07-11 17:58:39
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented S7 replay encoder and 2048-word frame FIFO under integration/product_stage_a_osr8_only_20260711 with BUILD_ID=0x37. Frame FIFO full/overflow now drives force_stop into the capture register bank so sampling stops in hardware; restart requires FRAME_CTRL.clear. S7 simulation passed including descriptor pop, 3-word frame write, slot release, FIFO clear, and overflow-stop; S6 regression simulation also passed after adding the force_stop port. Gowin PR passed for fpga_stage_a_frame_lq144 with Logic 2293/4608, Register 2792/3756, BSRAM 8/10, rPLL 1/2, and setup/hold violated endpoints 0. Programmed SRAM through P4 DAPLink with bitstream size 1773030 bytes, CRC32 0x1c13e33f, IDCODE 0x1100481b, USERCODE 0x68e5. USB-SPI validation passed for 20MS/s OSR8 all16, 160MS/s bypass group2, frame pop/readback, FIFO clear, reserved mode reject, and overflow-stop with STATUS0=0x11, FRAME_STATUS=0x76, FRAME_LEVEL=2048. DSLogic 1GS captures verified FCLK/PCLK, descriptor pop, frame write, slot release, and overflow/full seen to capture-active falling in 79 ns. Updated board validation report, README, module plan, and detailed design register section. Next risk is BSRAM budget because S7 uses 8 of 10 blocks.
+
+## Product Stage-A S8 frame FIFO RAW/RLE mix SPI readback pass
+
+- Time: 2026-07-11 18:35:04
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented the minimum SPI-verifiable RAW/RLE mix frame format in integration/product_stage_a_osr8_only_20260711. RAW frames remain f7/e1/raw; MIX frames are f7/e2/mix01/mix23 with u16 slots {value,len_minus1} and rle_mask selecting RLE slots. Added self-contained validate_stage_a_frame_mix_spi.py to pop frame FIFO over hardware USB-SPI and decode/check RAW and MIX payloads. Simulation passed: bypass RAW frame checked over SPI pop, OSR8 MIX frame checked with rle_mask=0xe and tokens 0x003f/0xff3f/0x003f, overflow-stop coverage retained. Gowin PR passed with Logic 2472/4608, Register 2796/3756, BSRAM 8/10, rPLL 1/2, setup/hold violated endpoints 0, osc_50m Fmax 65.928 MHz, spi_sck Fmax 78.736 MHz, capture_pclk_20m Fmax 69.206 MHz. Programmed SRAM with CRC32 0x28899608 and USERCODE 0x49be. USB-SPI FIFO readback validation passed in a non-full FIFO run: bypass raw_word=0x7261503f, osr8 mix_meta=0xe20e0001, mix_word01=0x003f5500, mix_word23=0x003fff3f. After an extra clean rerun attempt, the ESP32-P4 USB vendor request handler stopped responding while the device still enumerated; record this as a P4 USB/firmware recovery issue before the next board session, not as an S8 format failure. Next implementation step is replacing the S8 summary-byte RLE source with real raw-ring block scan and multi-run RLE descriptors.
+
+## Product Stage-A S9 dual encoder FIFO and P4 USB-SPI recovery pass
+
+- Time: 2026-07-11 19:24:42
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Scope: corrected Stage-A frame architecture from S8 one global 2048x32 frame FIFO to S9 product target with 2 replay encoders and 2 independent 512x32 frame FIFOs. encoder0 handles group0/group1; encoder1 handles group2/group3; GROUP_SEL[1] selects FRAME_* readback. Any frame FIFO full or overflow now asserts hardware force_stop.\n\nP4 root cause and fix: HBPROBE_REQ_FPGA_SPI_XFER previously executed hardware SPI synchronously inside the TinyUSB control-transfer callback, so an ESP-IDF SPI polling stall blocked the USB control endpoint and caused later vendor requests to time out. Moved USB-SPI transfer execution to an fpga_spi worker task pinned to core1 priority 14, below TinyUSB priority 15, with bounded control callback wait and host-visible worker status. Reflashed ESP32-P4 via COM4 USB JTAG/serial. Post-validation status showed xfer=4047, timeouts=0, busy_rejects=0.\n\nRTL/docs/scripts: pb_stage_a_frame_top_20260711 BUILD_ID=0x38, two replay encoders, two DEPTH_LOG2=9 frame FIFOs, frame status/readback mux by GROUP_SEL[1]. pb_capture_reg_bank_16ch_20260711 force_stop now clears capture_active without blocking non-start register writes. validate_stage_a_frame_mix_spi.py now checks encoder0 group0 and encoder1 group2 in bypass and OSR8 MIX modes.\n\nSimulation: run_stage_a_frame_sim.ps1 PASS tb_pb_stage_a_frame_top_20260711 bypass_g0=00 g1=40 g2=80 g3=c0 frame_words=512 releases=19. run_stage_a_16ch_capture_sim.ps1 PASS tb_pb_stage_a_16ch_capture_top_20260711 bypass_g0=00 g1=40 g2=80 g3=c0.\n\nGowin: run_gowin_stage_a_frame_lq144.ps1 generated fpga_stage_a_frame_lq144.fs. Logic 2832/4608 62%, Register 3020/3756 81%, BSRAM 6/10 60%, I/O 14/120, rPLL 1/2, setup/hold violated endpoints 0, osc_50m Fmax 63.678 MHz. Resource hierarchy confirms four raw-ring BSRAM plus one BSRAM per encoder FIFO.\n\nBoard validation: programmed SRAM bitstream CRC32 0x00dedb70, IDCODE 0x1100481b, USERCODE 0x2b43. validate_stage_a_frame_mix_spi.py --bypass-ms 0 --osr8-ms 0 --max-words 512 --json passed: VERSION=0xa8, BUILD_ID=0x38, bypass encoder0 group0, bypass encoder1 group2, OSR8 MIX encoder0 group0, OSR8 MIX encoder1 group2 all returned valid frame headers and payload words.\n\nCurrent conclusion: S9 matches the product frame FIFO requirement better than S7/S8: two encoder-owned frame FIFOs, frame FIFO overflow stops sampling in hardware, and BSRAM is reduced from 8/10 to 6/10.
+
+## Product Stage-A S9 resource risk audit
+
+- Time: 2026-07-11 20:51:55
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Current S9 dual-encoder frame bitstream is functionally useful but not a safe product resource baseline. PNR resource ladder: S1 reg smoke 246 logic / 190 register; S2 PLL 340 / 238; S3 lane4 390 / 304; S4 raw ring 699 / 706 / 1 BSRAM; S6 16ch capture 1674 / 2032 / 4 BSRAM; S9 frame 2832 / 3020 / 6 BSRAM. Register usage is 81%, which is over the proposed product hard-stop threshold.\n\nRoot cause: synthesis hierarchy shows about 1188 direct top-level registers, mostly from verification-only full-width group status CDC: group count/ptr/block/status/drop/overflow/last_word/raw_word/desc_level/desc_ovf are all double-synchronized into sys_clk for USB-SPI observability. This costs roughly 700-1000 registers and is not a robust final multi-bit CDC structure. Other hotspots are two generic 4-group replay encoders, about 539 registers total, and raw-ring debug/status counters.\n\nDecision: do not continue adding product features on top of S9. Add S10 resource_lean_frame stage first. Target <=70% register hard stop, <=60% register preferred, BSRAM <=6/10. S10 should remove full verification CDC, keep only product-min status/frame readback/overflow-stop, specialize replay encoder for 2 groups per instance, and parameterize or remove raw-ring debug counters/readback. Audit written to integration/product_stage_a_osr8_only_20260711/docs/2026-07-11_stage_a_resource_risk_audit_cn.md.
+
+## Product Stage-A S10 lean single encoder 125MHz attempt
+
+- Time: 2026-07-11 21:27:58
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented S10 BUILD_ID=0x39 as a resource-lean single-encoder frame architecture. Added pb_fast_clock_125_20260711 using the second rPLL, pb_frame_async_fifo_20260711 for fast-clock write and USB-SPI sys-clock read, pb_stage_a_frame_lean_top_20260711, ModelSim runner script, S10 gprj/constraints/Gowin script, and S10 testbench.\n\nModelSim/Questa was not found on this machine via PATH/common directories; added scripts/run_stage_a_frame_lean_modelsim.ps1 with -ModelSimBin support. Long S10 system simulation should run in ModelSim, not vvp. I only used iverilog -tnull for quick syntax/elaboration, which passed.\n\nGowin PR completed for fpga_stage_a_frame_lean_lq144. Final S10 resource after preserving raw-ring BSRAM via selected raw readback: Logic 2360/4608 52%, Register 2433/3756 65%, BSRAM 5/10 50%, I/O 14/120, rPLL 2/2. Compared with S9 2832/4608 62%, 3020/3756 81%, 6/10 BSRAM, S10 proves lean CDC + single encoder materially improves resource viability.\n\nTiming: capture_pclk_20m passes with Actual Fmax 59.020 MHz. fast_125m does not pass: Actual Fmax 75.458 MHz, 387 setup-violated endpoints, TNS -1104.874. Worst paths are inside the old generic pb_replay_encoder_20260711 FSM/pending/RLE logic. Current generic encoder cannot be used at 125 MHz without pipelining/specialization. Next step should be either a pipelined 2/3-stage encoder for 125 MHz, or a 75/80 MHz fast-clock variant if 2.4-2.56 Gbit/s frame FIFO write bandwidth is sufficient.
+
+## S10 lean frame 80MHz ModelSim and PR pass
+
+- Time: 2026-07-11 21:52:52
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Implemented S10 BUILD_ID=0x3a resource-lean single replay encoder frame path under integration/product_stage_a_osr8_only_20260711. Added pb_fast_clock_80_20260711 with rPLL IDIV=5 FBDIV=8 ODIV=8, pipelined pb_replay_encoder_pipe_20260711 commit polling, and registered-full pb_frame_async_fifo_20260711. ModelSim run using C:\intelFPGA\20.1\modelsim_ase\win32aloem passed RAW group0/group2, OSR8 MIX group0/group2, FIFO full force-stop, and reserved mode reject. Gowin PR passed: Logic 2213/4608 49%, Register 2452/3756 66%, BSRAM 5/10, rPLL 2/2, capture_pclk_20m Actual Fmax 65.247 MHz, fast_80m Actual Fmax 89.219 MHz, setup/hold violated endpoints 0. 125MHz remains rejected for now after previous fast_125m timing failures; 80MHz gives 2.56Gbps frame write bandwidth and is the current board-validation candidate.
+
+## S10 resource-lean frame board validation
+
+- Time: 2026-07-11 22:31:21
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Completed S10 BUILD_ID=0x3a validation. ModelSim passed with frame_words=514 and releases=22. Gowin PR passed with Logic 2214/4608, Register 2458/3756, BSRAM 5/10, rPLL 2/2, no setup/hold violations, capture_pclk_20m Fmax 77.051 MHz, fast_80m Fmax 85.232 MHz. Reflashed existing P4 hbprobe firmware through COM4 to recover a stuck USB control endpoint, then reprogrammed FPGA SRAM with CRC32 0x5e70aa9f, idcode 0x1100481b, usercode 0x7d03. USB-SPI validation passed bypass RAW group0/group2, OSR8 MIX group0/group2, FIFO full stop, clear, and post-overflow restart. DSLogic final capture measured CH0 FCLK 79.999687 MHz, CH1 PCLK 20.000000 MHz, CH2 fast clock 79.999687 MHz, frame full to capture inactive 85 ns, no underflow. Recorded future parallel sim/PR strategy guidance with independent impl/pnr_* directories.
+
+## S10 resource feasibility risk update
+
+- Time: 2026-07-11 22:37:17
+- Repo: `D:\hbpn\gw1nlv4qn88_frontend`
+
+Corrected S10 resource interpretation after checking fpga_stage_a_frame_lean_lq144.rpt.txt. Although Logic is 2214/4608 49% and Register is 2458/3756 66%, PnR reports CLS 1882/2304 82%, LW clock 8/8, and rPLL 2/2. This means S10 is a functionally validated baseline, not a safe resource baseline for adding MIPI CSI TX packetizer/DPHY and SPI-to-SWD/JTAG. Updated the resource audit, module validation plan, and S10 board report to require an S11 product resource feasibility gate with MIPI TX IP shell, packetizer stub, minimal SPI-to-SWD/JTAG shift engine, debug removal, and independent impl/pnr_s11_* directories.

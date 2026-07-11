@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1N-4B" pn="GW1N-LV4LQ144C6/I5">gw1n4b-011</Device>
+    <FileList>
+        <File path="rtl/pb_spi_reg_bridge_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_capture_reg_bank_16ch_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_rpll_sdiv4_dyn_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_sample_clock_ctrl_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_osr8_filter_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_osr8_lane4_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_block_descriptor_fifo_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_raw_ring_4ch_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_stage_a_4ch_group_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_frame_fifo_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_frame_reg_overlay_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_replay_encoder_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_stage_a_frame_top_20260711.v" type="file.verilog" enable="1"/>
+        <File path="constraints/stage_a_frame_lq144.cst" type="file.cst" enable="1"/>
+        <File path="constraints/stage_a_frame_lq144.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

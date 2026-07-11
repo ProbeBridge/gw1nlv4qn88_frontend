@@ -1,0 +1,41 @@
+sr: lib_main: Init libsigrok.
+sr: backend: No config_set in driver 3 ('hb-probe-la-disabled').
+sr: backend: No config_list in driver 3 ('hb-probe-la-disabled').
+sr: backend: No dev_open in driver 3 ('hb-probe-la-disabled').
+sr: backend: No dev_close in driver 3 ('hb-probe-la-disabled').
+sr: backend: No dev_acquisition_start in driver 3 ('hb-probe-la-disabled').
+sr: backend: No dev_acquisition_stop in driver 3 ('hb-probe-la-disabled').
+sr: lib_main: Scan all connected hardware device.
+sr: dslogic: Scan DSLogic device...
+sr: dslogic: Found a new device,handle:0000019612F7A6A0
+sr: dslogic: Found a DSLogic device,name:"DSLogic U2Pro16",handle:0000019612F7A6A0, pid:2d
+sr: dslogic: Found new DSLogic device count: 1
+sr: dscope: Scan DSCope device...
+sr: dscope: Found new DSCope device count: 0
+sr: backend: Register hotplug callback.
+sr: lib_main: Start activating device.
+sr: lib_main: Activating device name: "DSLogic U2Pro16".
+sr: lib_main: To open device, name:"DSLogic U2Pro16"
+sr: dsl: Open usb device instance, handle: 0000019612F7A6A0
+sr: lib_main: Hotplug thread start!
+sr: dsl: Opened device 0000019612F7A6A0 on 1.28, interface 0, firmware 2.2.
+sr: dsl: Security check pass!
+sr: lib_main: Activating device end.
+sr: dslogic: config_set: setting channel mode to 24
+sr: lib_main: Start collect.
+sr: lib_main: Collect thread start.
+sr: dslogic: dev_acquisition_start: Stop Previous DSLogic acquisition!
+sr: dsl: Arm FPGA done
+sr: dslogic: dev_acquisition_start: libusb_get_pollfds returned NULL; using session dummy source
+sr: dsl: 766966171515: receive_trigger_pos(): status 0; timeout 0; received 512 bytes.
+logic format: length=999424 unitsize=12448 format=0 index=32762 order=0 data_error=0
+sr: dsl: Call finish_acquisition()
+sr: dsl: finish_acquisition: send SR_DF_END packet
+sr: dslogic: remove_sources: remove fds from polling
+sr: dsl: Send command:"bmFORCE_RDY"
+sr: lib_main: Collect thread end.
+sr: lib_main: Uninit libsigrok.
+sr: lib_main: Release current actived device. name:"DSLogic U2Pro16", handle:0000019612F7A6A0
+sr: dsl: DSLogic: Closing device 0 on 1.28 interface 0.
+sr: backend: Unregister hotplug callback.
+sr: lib_main: Hotplug thread end!

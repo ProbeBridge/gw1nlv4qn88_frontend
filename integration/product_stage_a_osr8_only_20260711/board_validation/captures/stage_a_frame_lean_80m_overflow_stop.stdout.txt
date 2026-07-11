@@ -1,0 +1,10 @@
+active: DSLogic U2Pro16 driver=DSLogic type=3
+trigger: CH5=R pos=10%
+logic_packets=1 logic_bytes=999424 triggers=1 overflow=0 end=1
+DSView DSL: D:\hbpn\gw1nlv4qn88_frontend\integration\product_stage_a_osr8_only_20260711\board_validation\captures\ds_stage_a_frame_lean_80m_overflow_stop.dsl
+Size: 23839 bytes
+Sample count: 999424
+Channels: CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7
+Per-channel packed bytes: 124928
+Embedded decoders: 0
+dslogic-capture: samples=999424 sr=D:\hbpn\gw1nlv4qn88_frontend\integration\product_stage_a_osr8_only_20260711\board_validation\captures\ds_stage_a_frame_lean_80m_overflow_stop.sr dsl=D:\hbpn\gw1nlv4qn88_frontend\integration\product_stage_a_osr8_only_20260711\board_validation\captures\ds_stage_a_frame_lean_80m_overflow_stop.dsl
