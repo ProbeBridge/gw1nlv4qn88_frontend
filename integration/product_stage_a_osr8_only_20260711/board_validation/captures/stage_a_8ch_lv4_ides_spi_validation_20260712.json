@@ -1,0 +1,239 @@
+{
+  "action": "capture",
+  "build_id": "0x3c",
+  "frames": [
+    {
+      "channels": [
+        {
+          "decoded_preview": "00000000000000000000000000000000",
+          "decoded_sha256": "38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca",
+          "enabled": true,
+          "global_channel": 0,
+          "local_channel": 0,
+          "mode": "rle",
+          "run_count": 1,
+          "size_bytes": 2,
+          "tokens": [
+            {
+              "run_length": 128,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "decoded_preview": "00000000000000000000000000000000",
+          "decoded_sha256": "38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca",
+          "enabled": true,
+          "global_channel": 1,
+          "local_channel": 1,
+          "mode": "rle",
+          "run_count": 1,
+          "size_bytes": 2,
+          "tokens": [
+            {
+              "run_length": 128,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "decoded_preview": "00000000000000000000000000000000",
+          "decoded_sha256": "38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca",
+          "enabled": true,
+          "global_channel": 2,
+          "local_channel": 2,
+          "mode": "rle",
+          "run_count": 1,
+          "size_bytes": 2,
+          "tokens": [
+            {
+              "run_length": 128,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "decoded_preview": "00000000000000000000000000000000",
+          "decoded_sha256": "38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca",
+          "enabled": true,
+          "global_channel": 3,
+          "local_channel": 3,
+          "mode": "rle",
+          "run_count": 1,
+          "size_bytes": 2,
+          "tokens": [
+            {
+              "run_length": 128,
+              "value": 0
+            }
+          ]
+        }
+      ],
+      "counter_checked": false,
+      "header": {
+        "block_id": 0,
+        "channel_mask": 15,
+        "group": 0,
+        "reserved": 0,
+        "source_synthetic": false,
+        "tag": 247
+      },
+      "meta": {
+        "frame_words": 7,
+        "payload_bytes": 8,
+        "rle_mask": 15,
+        "slot": 0,
+        "tag": 227
+      },
+      "sizes": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "words": [
+        "0xf70f0000",
+        "0xe3f01c08",
+        "0x02020202",
+        "0x0000007f",
+        "0x0000007f",
+        "0x0000007f",
+        "0x0000007f"
+      ]
+    },
+    {
+      "channels": [
+        {
+          "decoded_preview": "00000000000000000000000000000000",
+          "decoded_sha256": "38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca",
+          "enabled": true,
+          "global_channel": 4,
+          "local_channel": 0,
+          "mode": "rle",
+          "run_count": 1,
+          "size_bytes": 2,
+          "tokens": [
+            {
+              "run_length": 128,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "decoded_preview": "00000000000000000000000000000000",
+          "decoded_sha256": "38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca",
+          "enabled": true,
+          "global_channel": 5,
+          "local_channel": 1,
+          "mode": "rle",
+          "run_count": 1,
+          "size_bytes": 2,
+          "tokens": [
+            {
+              "run_length": 128,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "decoded_preview": "00000000000000000000000000000000",
+          "decoded_sha256": "38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca",
+          "enabled": true,
+          "global_channel": 6,
+          "local_channel": 2,
+          "mode": "rle",
+          "run_count": 1,
+          "size_bytes": 2,
+          "tokens": [
+            {
+              "run_length": 128,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "decoded_preview": "00000000000000000000000000000000",
+          "decoded_sha256": "38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca",
+          "enabled": true,
+          "global_channel": 7,
+          "local_channel": 3,
+          "mode": "rle",
+          "run_count": 1,
+          "size_bytes": 2,
+          "tokens": [
+            {
+              "run_length": 128,
+              "value": 0
+            }
+          ]
+        }
+      ],
+      "counter_checked": false,
+      "header": {
+        "block_id": 0,
+        "channel_mask": 15,
+        "group": 1,
+        "reserved": 0,
+        "source_synthetic": false,
+        "tag": 247
+      },
+      "meta": {
+        "frame_words": 7,
+        "payload_bytes": 8,
+        "rle_mask": 15,
+        "slot": 0,
+        "tag": 227
+      },
+      "sizes": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "words": [
+        "0xf71f0000",
+        "0xe3f01c08",
+        "0x02020202",
+        "0x0000007f",
+        "0x0000007f",
+        "0x0000007f",
+        "0x0000007f"
+      ]
+    }
+  ],
+  "ok": true,
+  "pll_readback": {
+    "ctrl": "0x00",
+    "fbdsel": "0x3e",
+    "idsel": "0x3b",
+    "odsel": "0x30",
+    "profile_tag": "0x11",
+    "sdiv": 20
+  },
+  "pll_status0": "0x11",
+  "profile": "keep",
+  "requested_channel_mask": "0x00ff",
+  "requested_frames": 2,
+  "requested_source": "ides",
+  "status_after_read": {
+    "accepted_word_count": 1907,
+    "capture_ctrl": "0x00",
+    "channel_mask": "0x00ff",
+    "frame_level": 1893,
+    "frame_status": "0x90",
+    "input_ctrl": "0x00",
+    "release_count": 136,
+    "status0": "0x01"
+  },
+  "status_before_read": {
+    "accepted_word_count": 1907,
+    "capture_ctrl": "0x00",
+    "channel_mask": "0x00ff",
+    "frame_level": 1907,
+    "frame_status": "0x10",
+    "input_ctrl": "0x00",
+    "release_count": 136,
+    "status0": "0x01"
+  },
+  "version": "0xa8"
+}
