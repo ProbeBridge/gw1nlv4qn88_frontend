@@ -1,0 +1,4 @@
+[
+  {"case":"trigger_rise_ch0","exit":0,"block":0,"offset":1,"expected_offset":1,"ok":true},
+  {"case":"trigger_fall_ch0","exit":0,"block":0,"offset":2,"expected_offset":2,"ok":true}
+]

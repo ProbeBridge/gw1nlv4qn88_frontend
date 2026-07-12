@@ -52,7 +52,7 @@ module pb_sample_clock_ctrl_80_20260712 #(
                          (odsel_q != odsel_w);
     wire path_changed = (fclk_div_path_q != fclk_div_path);
     wire restart_event = (pll_reconfig_req_toggle != req_seen) ||
-                         param_changed || path_changed;
+                         path_changed;
     wire lock_stable = (lock_stable_count == LOCK_STABLE_CYCLES_U17);
     wire sample_stop_async = ctrl_reset || !pll_raw_lock;
     wire selected_pll_clock = fclk_div_path_q ? pll_clkoutd : pll_clkout;

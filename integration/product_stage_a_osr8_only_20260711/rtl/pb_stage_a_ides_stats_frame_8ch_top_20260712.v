@@ -66,13 +66,20 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
     wire [7:0] sys_rdata;
     wire [7:0] base_sys_rdata;
     wire [7:0] frame_sys_rdata;
-    wire frame_reg_sel = (sys_addr >= 8'h34) && (sys_addr <= 8'h3f);
+    wire frame_reg_sel = (sys_addr[7:4] == 4'h3) &&
+                         (sys_addr[3:2] != 2'b00);
     assign sys_rdata = frame_reg_sel ? frame_sys_rdata : base_sys_rdata;
 
     wire spi_miso_dbg;
     wire dbg_spi_req_toggle;
     wire dbg_sys_wr_toggle;
     wire dbg_sys_rd_toggle;
+    wire frame_burst_start;
+    wire frame_burst_take;
+    wire frame_burst_abort;
+    wire [6:0] frame_burst_length;
+    wire [7:0] frame_burst_data;
+    wire frame_burst_valid;
 
     pb_spi_reg_bridge_20260711 u_spi_bridge (
         .sys_clk(fast_clk),
@@ -88,6 +95,12 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
         .sys_addr(sys_addr),
         .sys_wdata(sys_wdata),
         .sys_rdata(sys_rdata),
+        .sys_burst_start(frame_burst_start),
+        .sys_burst_take(frame_burst_take),
+        .sys_burst_abort(frame_burst_abort),
+        .sys_burst_length(frame_burst_length),
+        .sys_burst_data(frame_burst_data),
+        .sys_burst_valid(frame_burst_valid),
         .dbg_spi_req_toggle(dbg_spi_req_toggle),
         .dbg_sys_wr_toggle(dbg_sys_wr_toggle),
         .dbg_sys_rd_toggle(dbg_sys_rd_toggle)
@@ -98,6 +111,16 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
     wire [15:0] channel_enable_raw;
     wire [15:0] channel_enable = {8'h00, channel_enable_raw[7:0]};
     wire input_source_synthetic;
+    wire trigger_enable_cfg;
+    wire [1:0] trigger_mode_cfg;
+    wire [15:0] trigger_mask_cfg;
+    wire [15:0] trigger_value_cfg;
+    wire [1:0] trigger_pre_blocks_cfg;
+    wire [1:0] trigger_post_blocks_cfg;
+    wire [38:0] trigger_config_bus = {
+        trigger_enable_cfg, trigger_mode_cfg, trigger_mask_cfg,
+        trigger_value_cfg, trigger_pre_blocks_cfg, trigger_post_blocks_cfg
+    };
     wire [7:0] pll_idsel_shadow;
     wire [7:0] pll_fbdsel_shadow;
     wire [7:0] pll_odsel_shadow;
@@ -217,6 +240,9 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
     reg source_synthetic_cap_sync;
     reg [15:0] session_channel_enable_cap;
     reg session_source_synthetic_cap;
+    reg [38:0] trigger_config_cap_meta;
+    reg [38:0] trigger_config_cap_sync;
+    reg [38:0] session_trigger_config_cap;
     reg clear_req_cap_meta;
     reg clear_req_cap_sync;
     reg clear_req_cap_seen;
@@ -236,6 +262,12 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
         |session_channel_enable_cap[7:4],
         |session_channel_enable_cap[3:0]
     };
+    wire session_trigger_enable_cap = session_trigger_config_cap[38];
+    wire [1:0] session_trigger_mode_cap = session_trigger_config_cap[37:36];
+    wire [15:0] session_trigger_mask_cap = session_trigger_config_cap[35:20];
+    wire [15:0] session_trigger_value_cap = session_trigger_config_cap[19:4];
+    wire [1:0] session_trigger_pre_cap = session_trigger_config_cap[3:2];
+    wire [1:0] session_trigger_post_cap = session_trigger_config_cap[1:0];
 
     always @(posedge sample_pclk or posedge sys_reset) begin
         if (sys_reset) begin
@@ -250,6 +282,12 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
             source_synthetic_cap_sync <= 1'b1;
             session_channel_enable_cap <= 16'hffff;
             session_source_synthetic_cap <= 1'b1;
+            trigger_config_cap_meta <= {1'b0, 2'b00, 16'h0001,
+                                        16'h0000, 2'd0, 2'd0};
+            trigger_config_cap_sync <= {1'b0, 2'b00, 16'h0001,
+                                        16'h0000, 2'd0, 2'd0};
+            session_trigger_config_cap <= {1'b0, 2'b00, 16'h0001,
+                                           16'h0000, 2'd0, 2'd0};
             clear_req_cap_meta <= 1'b0;
             clear_req_cap_sync <= 1'b0;
             clear_req_cap_seen <= 1'b0;
@@ -267,9 +305,12 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
             channel_enable_cap_sync <= channel_enable_cap_meta;
             source_synthetic_cap_meta <= input_source_synthetic;
             source_synthetic_cap_sync <= source_synthetic_cap_meta;
+            trigger_config_cap_meta <= trigger_config_bus;
+            trigger_config_cap_sync <= trigger_config_cap_meta;
             if (capture_start_cap) begin
                 session_channel_enable_cap <= channel_enable_cap_sync;
                 session_source_synthetic_cap <= source_synthetic_cap_sync;
+                session_trigger_config_cap <= trigger_config_cap_sync;
             end
             clear_req_cap_meta <= clear_req_toggle_fast;
             clear_req_cap_sync <= clear_req_cap_meta;
@@ -419,6 +460,11 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
     wire [3:0] ring_rd_valid;
     wire [143:0] enc_ring_rd_data = {72'd0, ring_rd_data[71:0]};
     wire [3:0] enc_ring_rd_valid = {2'b00, ring_rd_valid[1:0]};
+    wire trigger_armed_cap;
+    wire trigger_fired_cap;
+    wire trigger_complete_cap;
+    wire [15:0] trigger_block_id_cap;
+    wire [9:0] trigger_sample_offset_cap;
 
     pb_cm_ring_stats_16ch_shared_20260712 u_ring (
         .cap_clk(sample_pclk),
@@ -426,11 +472,11 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
         .reset(sys_reset),
         .cap_clear(cap_clear),
         .fast_clear(frame_clear_datapath_q),
-        .capture_enable(source_capture_enable_q),
+        .capture_enable(source_capture_enable_q && !trigger_complete_cap),
         .slot_available(ring_slot_available_cap_q),
         .next_block_permit(ring_next_block_permit_cap_q),
         .channel_enable(session_channel_enable_cap),
-        .channel_any_enabled(source_capture_enable_q),
+        .channel_any_enabled(source_capture_enable_q && !trigger_complete_cap),
         .source_valid(source_valid_q),
         .channel_major(source_channel_major_q),
         .byte_changed(source_byte_changed_q),
@@ -445,6 +491,27 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
         .fast_rd_valid(ring_rd_valid)
     );
 
+    pb_sample_trigger_8ch_20260712 u_trigger (
+        .clk(sample_pclk),
+        .reset(sys_reset),
+        .clear(cap_clear),
+        .capture_enable(source_capture_enable_q && !trigger_complete_cap),
+        .source_valid(source_valid_q),
+        .channel_major(source_channel_major_q[63:0]),
+        .input_block_done(shared_input_block_done),
+        .trigger_enable(session_trigger_enable_cap),
+        .trigger_mode(session_trigger_mode_cap),
+        .trigger_mask(session_trigger_mask_cap),
+        .trigger_value(session_trigger_value_cap),
+        .pre_blocks(session_trigger_pre_cap),
+        .post_blocks(session_trigger_post_cap),
+        .armed(trigger_armed_cap),
+        .fired(trigger_fired_cap),
+        .complete(trigger_complete_cap),
+        .trigger_block_id(trigger_block_id_cap),
+        .trigger_sample_offset(trigger_sample_offset_cap)
+    );
+
     wire enc_frame_valid;
     wire [31:0] enc_frame_data;
     wire enc_capacity_stop;
@@ -457,14 +524,32 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
     wire [11:0] frame_fifo_free_words;
     reg [15:0] session_channel_enable_fast;
     reg session_source_synthetic_fast;
+    reg [38:0] session_trigger_config_fast;
+    wire [28:0] trigger_status_cap_bus = {
+        trigger_armed_cap, trigger_fired_cap, trigger_complete_cap,
+        trigger_block_id_cap, trigger_sample_offset_cap
+    };
+    reg [28:0] trigger_status_fast_meta;
+    reg [28:0] trigger_status_fast_sync;
+    wire session_trigger_enable_fast = session_trigger_config_fast[38];
+    wire [1:0] session_trigger_pre_fast = session_trigger_config_fast[3:2];
 
     always @(posedge fast_clk or posedge sys_reset) begin
         if (sys_reset) begin
             session_channel_enable_fast <= 16'hffff;
             session_source_synthetic_fast <= 1'b1;
-        end else if (capture_start_sys) begin
-            session_channel_enable_fast <= channel_enable;
-            session_source_synthetic_fast <= input_source_synthetic;
+            session_trigger_config_fast <= {1'b0, 2'b00, 16'h0001,
+                                            16'h0000, 2'd0, 2'd0};
+            trigger_status_fast_meta <= 29'd0;
+            trigger_status_fast_sync <= 29'd0;
+        end else begin
+            trigger_status_fast_meta <= trigger_status_cap_bus;
+            trigger_status_fast_sync <= trigger_status_fast_meta;
+            if (capture_start_sys) begin
+                session_channel_enable_fast <= channel_enable;
+                session_source_synthetic_fast <= input_source_synthetic;
+                session_trigger_config_fast <= trigger_config_bus;
+            end
         end
     end
 
@@ -474,7 +559,10 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
         .reset(sys_reset),
         .cap_clear(cap_clear),
         .fast_clear(frame_clear_datapath_q),
-        .capture_enable_cap(capture_enable_cap),
+        .capture_enable_cap(capture_enable_cap && !trigger_complete_cap),
+        .trigger_enable_fast(session_trigger_enable_fast),
+        .trigger_fired_fast(trigger_status_fast_sync[27]),
+        .pretrigger_keep_fast(session_trigger_pre_fast),
         .active_group_mask_cap(active_group_mask_cap),
         .group_input_block_done(group_input_block_done),
         .group_block_commit(group_block_commit),
@@ -514,6 +602,8 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
     wire [11:0] frame_fifo_level;
     wire frame_fifo_rd_overflow;
     wire frame_fifo_underflow;
+    wire frame_burst_underflow;
+    wire frame_burst_fifo_read_req;
     reg [15:0] frame_accepted_word_count;
 
     pb_frame_sync_fifo_20260712 #(
@@ -529,7 +619,7 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
         .level(frame_fifo_wr_level),
         .free_words(frame_fifo_free_words),
         .write_accept(frame_fifo_write_accept),
-        .read_en(frame_pop_req),
+        .read_en(frame_pop_req || frame_burst_fifo_read_req),
         .read_data(frame_read_word),
         .read_valid(frame_read_valid),
         .empty(frame_fifo_empty),
@@ -539,6 +629,23 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
     assign frame_fifo_rd_full = frame_fifo_full;
     assign frame_fifo_level = frame_fifo_wr_level;
     assign frame_fifo_rd_overflow = frame_fifo_overflow;
+
+    pb_frame_burst_reader_20260712 u_frame_burst_reader (
+        .clk(fast_clk),
+        .reset(sys_reset),
+        .clear(frame_clear_datapath_q),
+        .burst_start(frame_burst_start),
+        .burst_take(frame_burst_take),
+        .burst_abort(frame_burst_abort),
+        .burst_length(frame_burst_length),
+        .burst_data(frame_burst_data),
+        .burst_valid(frame_burst_valid),
+        .underflow_seen(frame_burst_underflow),
+        .fifo_empty(frame_fifo_empty),
+        .fifo_read_req(frame_burst_fifo_read_req),
+        .fifo_read_word(frame_read_word),
+        .fifo_read_valid(frame_read_valid)
+    );
 
     always @(posedge fast_clk or posedge sys_reset) begin
         if (sys_reset) begin
@@ -579,6 +686,7 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
     wire frame_encoder_error = enc_error || ring_error_sync;
     wire force_stop = frame_capacity_stop || frame_encoder_error ||
                       frame_fifo_full || frame_fifo_overflow;
+    wire capture_stop = force_stop || trigger_status_fast_sync[26];
 
     wire [31:0] last_pop_word;
     wire last_pop_valid;
@@ -595,7 +703,7 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
         .fifo_full(frame_fifo_full || frame_fifo_rd_full),
         .fifo_level(frame_fifo_level),
         .fifo_overflow_seen(frame_fifo_overflow || frame_fifo_rd_overflow),
-        .fifo_underflow_seen(frame_fifo_underflow),
+        .fifo_underflow_seen(frame_fifo_underflow || frame_burst_underflow),
         .capacity_stop(frame_capacity_stop),
         .encoder_error(frame_encoder_error),
         .frame_read_word(frame_read_word),
@@ -608,12 +716,13 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
 
     pb_capture_reg_bank_product_20260712 #(
         .VERSION_VALUE(8'ha8),
-        .BUILD_ID_VALUE(8'h3c),
+        .BUILD_ID_VALUE(8'h40),
         .PLL_SDIV_VALUE(8'd20),
         .PLL_IDSEL_RESET(8'h3b),
         .PLL_FBDSEL_RESET(8'h3e),
         .PLL_ODSEL_RESET(8'h30),
-        .PLL_PROFILE_RESET(8'h11)
+        .PLL_PROFILE_RESET(8'h11),
+        .VALID_TRIGGER_MASK(16'h00ff)
     ) u_reg_bank (
         .clk(fast_clk),
         .reset(sys_reset),
@@ -625,6 +734,11 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
         .pll_lock(sample_pll_ready_fast_sync),
         .pll_busy(sample_pll_busy_fast_sync),
         .force_stop(force_stop),
+        .trigger_armed(trigger_status_fast_sync[28]),
+        .trigger_fired(trigger_status_fast_sync[27]),
+        .trigger_complete(trigger_status_fast_sync[26]),
+        .trigger_block_id(trigger_status_fast_sync[25:10]),
+        .trigger_sample_offset(trigger_status_fast_sync[9:0]),
         .capture_active(capture_active),
         .mode_shadow(mode_shadow),
         .channel_enable(channel_enable_raw),
@@ -633,6 +747,12 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
         .pll_odsel_shadow(pll_odsel_shadow),
         .pll_profile_tag(pll_profile_tag),
         .fclk_div_path(fclk_div_path),
+        .trigger_enable(trigger_enable_cfg),
+        .trigger_mode(trigger_mode_cfg),
+        .trigger_mask(trigger_mask_cfg),
+        .trigger_value(trigger_value_cfg),
+        .trigger_pre_blocks(trigger_pre_blocks_cfg),
+        .trigger_post_blocks(trigger_post_blocks_cfg),
         .input_source_synthetic(input_source_synthetic),
         .pll_reconfig_req_toggle(pll_reconfig_req_toggle),
         .invalid_start_cfg(invalid_start_cfg),
@@ -642,7 +762,7 @@ module pb_stage_a_ides_stats_frame_8ch_top_20260712 #(
     assign dbg_pin23 = sample_pclk;
     assign dbg_pin24 = capture_enable_cap;
     assign dbg_pin29 = enc_frame_valid && !frame_fifo_full;
-    assign dbg_pin30 = force_stop;
+    assign dbg_pin30 = capture_stop;
     assign bank2_vccio33_anchor = 1'b0;
 
     wire unused_fast_status = fast_raw_lock | fast_reset_pll |

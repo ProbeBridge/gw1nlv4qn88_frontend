@@ -303,27 +303,46 @@ module pb_cm_ring_stats_16ch_shared_20260712 (
     // harmless because the eventual first valid beat overwrites it.
     always @(posedge cap_clk or posedge reset) begin
         if (reset) begin
-            stage_buffer <= 384'd0;
+            stage_buffer[127:0] <= 128'd0;
         end else if (source_valid) begin
-            case (pack_phase_oh)
-                4'b0001: stage_buffer[127:0] <= channel_major;
-                4'b0010: stage_buffer[255:128] <= channel_major;
-                4'b0100: stage_buffer[383:256] <= channel_major;
-                default: begin
-                    stage_buffer[31:0] <= complete_ch1;
-                    stage_buffer[63:32] <= complete_ch5;
-                    stage_buffer[95:64] <= complete_ch9;
-                    stage_buffer[127:96] <= complete_ch13;
-                    stage_buffer[159:128] <= complete_ch2;
-                    stage_buffer[191:160] <= complete_ch6;
-                    stage_buffer[223:192] <= complete_ch10;
-                    stage_buffer[255:224] <= complete_ch14;
-                    stage_buffer[287:256] <= complete_ch3;
-                    stage_buffer[319:288] <= complete_ch7;
-                    stage_buffer[351:320] <= complete_ch11;
-                    stage_buffer[383:352] <= complete_ch15;
-                end
-            endcase
+            if (pack_phase_oh[0]) begin
+                stage_buffer[127:0] <= channel_major;
+            end else if (pack_phase_oh[3]) begin
+                stage_buffer[31:0] <= complete_ch1;
+                stage_buffer[63:32] <= complete_ch5;
+                stage_buffer[95:64] <= complete_ch9;
+                stage_buffer[127:96] <= complete_ch13;
+            end
+        end
+    end
+
+    always @(posedge cap_clk or posedge reset) begin
+        if (reset) begin
+            stage_buffer[255:128] <= 128'd0;
+        end else if (source_valid) begin
+            if (pack_phase_oh[1]) begin
+                stage_buffer[255:128] <= channel_major;
+            end else if (pack_phase_oh[3]) begin
+                stage_buffer[159:128] <= complete_ch2;
+                stage_buffer[191:160] <= complete_ch6;
+                stage_buffer[223:192] <= complete_ch10;
+                stage_buffer[255:224] <= complete_ch14;
+            end
+        end
+    end
+
+    always @(posedge cap_clk or posedge reset) begin
+        if (reset) begin
+            stage_buffer[383:256] <= 128'd0;
+        end else if (source_valid) begin
+            if (pack_phase_oh[2]) begin
+                stage_buffer[383:256] <= channel_major;
+            end else if (pack_phase_oh[3]) begin
+                stage_buffer[287:256] <= complete_ch3;
+                stage_buffer[319:288] <= complete_ch7;
+                stage_buffer[351:320] <= complete_ch11;
+                stage_buffer[383:352] <= complete_ch15;
+            end
         end
     end
 

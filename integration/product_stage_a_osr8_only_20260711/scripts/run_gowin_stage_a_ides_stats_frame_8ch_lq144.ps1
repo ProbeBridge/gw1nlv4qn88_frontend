@@ -85,6 +85,7 @@ set_option -clock_route_order 1
 set_option -replicate_resources 1
 set_option -place_option 0
 set_option -route_option 1
+set_option -route_maxfan 23
 set_option -gen_text_timing_rpt 1
 run all
 exit

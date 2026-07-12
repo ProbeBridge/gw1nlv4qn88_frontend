@@ -8,6 +8,14 @@ module tb_pb_stage_a_ides_stats_frame_8ch_top_20260712;
     localparam [31:0] REG_CH_EN0        = 32'h00000005;
     localparam [31:0] REG_CH_EN1        = 32'h00000006;
     localparam [31:0] REG_INPUT_CTRL    = 32'h00000007;
+    localparam [31:0] REG_TRIGGER_CTRL  = 32'h00000018;
+    localparam [31:0] REG_TRIGGER_MASK0 = 32'h00000019;
+    localparam [31:0] REG_TRIGGER_MASK1 = 32'h0000001a;
+    localparam [31:0] REG_TRIGGER_VAL0  = 32'h0000001b;
+    localparam [31:0] REG_TRIGGER_VAL1  = 32'h0000001c;
+    localparam [31:0] REG_TRIGGER_STATUS = 32'h0000001d;
+    localparam [31:0] REG_TRIGGER_BLOCK0 = 32'h0000001e;
+    localparam [31:0] REG_TRIGGER_OFFSET0 = 32'h00000020;
     localparam [31:0] REG_INVALID_CFG   = 32'h00000023;
     localparam [31:0] REG_FRAME_CTRL    = 32'h00000034;
     localparam [31:0] REG_FRAME_STATUS  = 32'h00000035;
@@ -36,6 +44,7 @@ module tb_pb_stage_a_ides_stats_frame_8ch_top_20260712;
     reg [15:0] level_after;
     reg [31:0] frame_mem [0:255];
     integer current_frame_words;
+    integer trigger_frame_index;
     integer tests_passed = 0;
 
     integer throughput_arm = 0;
@@ -117,6 +126,53 @@ module tb_pb_stage_a_ides_stats_frame_8ch_top_20260712;
                 spi_sck = 1'b0;
                 #10;
             end
+        end
+    endtask
+
+    task spi_burst_words;
+        input integer start_word;
+        input integer word_count;
+        reg [7:0] tmp;
+        integer byte_number;
+        integer target_word;
+        begin
+            if ((word_count < 1) || (word_count > 16)) begin
+                $fatal(1, "FAIL invalid burst word count=%0d", word_count);
+            end
+            spi_cs_n = 1'b0;
+            #50;
+            spi_byte(8'h0b, tmp);
+            spi_byte(8'h00, tmp);
+            spi_byte(8'h00, tmp);
+            spi_byte(8'h00, tmp);
+            spi_byte(word_count * 4, tmp);
+            for (byte_number = 0; byte_number < word_count * 4;
+                 byte_number = byte_number + 1) begin
+                spi_byte(8'h00, tmp);
+                target_word = start_word + (byte_number / 4);
+                case (byte_number & 3)
+                    0: frame_mem[target_word][7:0] = tmp;
+                    1: frame_mem[target_word][15:8] = tmp;
+                    2: frame_mem[target_word][23:16] = tmp;
+                    default: frame_mem[target_word][31:24] = tmp;
+                endcase
+            end
+            #50;
+            spi_cs_n = 1'b1;
+            #100;
+        end
+    endtask
+
+    task spi_abort_burst_header;
+        reg [7:0] tmp;
+        begin
+            spi_cs_n = 1'b0;
+            #50;
+            spi_byte(8'h0b, tmp);
+            spi_byte(8'h00, tmp);
+            #25;
+            spi_cs_n = 1'b1;
+            #200;
         end
     endtask
 
@@ -279,6 +335,33 @@ module tb_pb_stage_a_ides_stats_frame_8ch_top_20260712;
         end
     endtask
 
+    task read_frame_exact_burst;
+        integer words_read;
+        integer chunk_words;
+        begin
+            spi_burst_words(0, 2);
+            if (frame_mem[0][31:24] !== 8'hf7 ||
+                frame_mem[1][31:24] !== 8'he3) begin
+                $fatal(1, "FAIL bad burst frame prefix w0=%08x w1=%08x",
+                       frame_mem[0], frame_mem[1]);
+            end
+            current_frame_words = frame_mem[1][17:10];
+            if (current_frame_words < 3 || current_frame_words > 255) begin
+                $fatal(1, "FAIL invalid burst frame length=%0d",
+                       current_frame_words);
+            end
+            words_read = 2;
+            while (words_read < current_frame_words) begin
+                chunk_words = current_frame_words - words_read;
+                if (chunk_words > 16) begin
+                    chunk_words = 16;
+                end
+                spi_burst_words(words_read, chunk_words);
+                words_read = words_read + chunk_words;
+            end
+        end
+    endtask
+
     function [7:0] synthetic_oracle_byte;
         input integer global_channel;
         input integer byte_index;
@@ -330,6 +413,7 @@ module tb_pb_stage_a_ides_stats_frame_8ch_top_20260712;
         input [3:0] expected_mask;
         input [3:0] expected_rle_mask;
         input integer oracle_kind;
+        input [15:0] expected_block_id;
         integer ch;
         integer w;
         integer b;
@@ -355,17 +439,17 @@ module tb_pb_stage_a_ides_stats_frame_8ch_top_20260712;
                 frame_mem[0][22] !== expected_source[0] ||
                 frame_mem[0][21:20] !== expected_group[1:0] ||
                 frame_mem[0][19:16] !== expected_mask ||
-                block_id !== 16'd0) begin
+                block_id !== expected_block_id) begin
                 $fatal(1, "FAIL W0=%08x source=%0d group=%0d mask=%x block=%0d",
                        frame_mem[0], expected_source, expected_group,
                        expected_mask, block_id);
             end
             if (rle_mask !== expected_rle_mask ||
-                frame_mem[1][19:18] !== 2'd0 ||
+                frame_mem[1][19:18] !== expected_block_id[1:0] ||
                 current_frame_words !== frame_mem[1][17:10]) begin
-                $fatal(1, "FAIL W1=%08x rle=%x expected=%x words=%0d",
+                $fatal(1, "FAIL W1=%08x rle=%x expected=%x slot=%0d words=%0d",
                        frame_mem[1], rle_mask, expected_rle_mask,
-                       current_frame_words);
+                       expected_block_id[1:0], current_frame_words);
             end
 
             payload_sum = channel_size(frame_mem[2], 0) +
@@ -474,7 +558,7 @@ module tb_pb_stage_a_ides_stats_frame_8ch_top_20260712;
     initial begin
         #3000;
         expect_spi(REG_VERSION, 8'ha8);
-        expect_spi(REG_BUILD_ID, 8'h3c);
+        expect_spi(REG_BUILD_ID, 8'h40);
         expect_spi(REG_INPUT_CTRL, 8'h01);
         wait_ready();
 
@@ -502,8 +586,8 @@ module tb_pb_stage_a_ides_stats_frame_8ch_top_20260712;
         #10000;
         wait_level_at_least(38);
         read_level(level_before);
-        read_frame_exact();
-        validate_current_frame(1, 0, 4'hf, 4'h7, 0);
+        read_frame_exact_burst();
+        validate_current_frame(1, 0, 4'hf, 4'h7, 0, 16'd0);
         read_level(level_after);
         if ((level_before - level_after) != current_frame_words) begin
             $fatal(1, "FAIL non-atomic read before=%0d after=%0d declared=%0d",
@@ -542,11 +626,31 @@ module tb_pb_stage_a_ides_stats_frame_8ch_top_20260712;
         wait_level_at_least(7);
         read_level(level_before);
         read_frame_exact();
-        validate_current_frame(0, 0, 4'hf, 4'hf, 1);
+        validate_current_frame(0, 0, 4'hf, 4'hf, 1, 16'd0);
         read_level(level_after);
         if ((level_before - level_after) != current_frame_words) begin
             $fatal(1, "FAIL IDES declared-length read before=%0d after=%0d words=%0d",
                    level_before, level_after, current_frame_words);
+        end
+
+
+        // A burst abandoned after its opcode/header has already prefetched
+        // one FIFO word. It must fail-stop with sticky underflow rather than
+        // silently continue parsing a shifted frame stream.
+        clear_frame_path();
+        spi_write8(REG_INPUT_CTRL, 8'h01);
+        spi_write8(REG_CH_EN0, 8'h01);
+        spi_write8(REG_CH_EN1, 8'h00);
+        spi_write8(REG_CAPTURE_CTRL0, 8'h01);
+        #6000;
+        spi_write8(REG_CAPTURE_CTRL0, 8'h00);
+        #10000;
+        wait_level_at_least(4);
+        spi_abort_burst_header();
+        spi_read8(REG_FRAME_STATUS, frame_status);
+        if ((frame_status & 8'h08) == 8'h00) begin
+            $fatal(1, "FAIL aborted burst did not set underflow status=%02x",
+                   frame_status);
         end
 
         // Let RAW-dominated frames fill the FIFO. Capacity stop must occur
@@ -586,11 +690,61 @@ module tb_pb_stage_a_ides_stats_frame_8ch_top_20260712;
         #10000;
         wait_level_at_least(4);
         read_frame_exact();
-        validate_current_frame(1, 1, 4'h8, 4'h8, 0);
+        validate_current_frame(1, 1, 4'h8, 4'h8, 0, 16'd0);
+
+        // Counter16 trigger: keep two complete pre-trigger blocks, fire on
+        // low byte 0 at block 2 sample 0, then capture one post block.
+        clear_frame_path();
+        spi_write8(REG_TRIGGER_CTRL, 8'h00);
+        spi_write8(REG_CH_EN0, 8'h01);
+        spi_write8(REG_CH_EN1, 8'h00);
+        spi_write8(REG_INPUT_CTRL, 8'h01);
+        spi_write8(REG_TRIGGER_MASK0, 8'hff);
+        spi_write8(REG_TRIGGER_MASK1, 8'h00);
+        spi_write8(REG_TRIGGER_VAL0, 8'h00);
+        spi_write8(REG_TRIGGER_VAL1, 8'h00);
+        // enable | level | pre=2 | post=1
+        spi_write8(REG_TRIGGER_CTRL, 8'h31);
+        spi_write8(REG_CAPTURE_CTRL0, 8'h01);
+        wait_capture_inactive();
+        #10000;
+        spi_read8(REG_TRIGGER_STATUS, rd);
+        if ((rd & 8'h07) != 8'h06) begin
+            $fatal(1, "FAIL trigger status=%02x expected fired+complete", rd);
+        end
+        spi_read8(REG_STATUS0, status0);
+        if ((status0 & 8'h10) != 8'h00) begin
+            $fatal(1, "FAIL normal trigger completion reported force_stop status=%02x",
+                   status0);
+        end
+        spi_read8(REG_TRIGGER_BLOCK0, rd);
+        if (rd != 8'h02) begin
+            $fatal(1, "FAIL trigger block low=%02x expected=02", rd);
+        end
+        spi_read8(REG_TRIGGER_BLOCK0 + 32'd1, rd);
+        if (rd != 8'h00) begin
+            $fatal(1, "FAIL trigger block high=%02x expected=00", rd);
+        end
+        spi_read8(REG_TRIGGER_OFFSET0, rd);
+        if (rd != 8'h00) begin
+            $fatal(1, "FAIL trigger offset low=%02x expected=00", rd);
+        end
+        spi_read8(REG_TRIGGER_OFFSET0 + 32'd1, rd);
+        if ((rd & 8'h03) != 8'h00) begin
+            $fatal(1, "FAIL trigger offset high=%02x expected=00", rd);
+        end
+        wait_level_at_least(16);
+        for (trigger_frame_index = 0; trigger_frame_index < 4;
+             trigger_frame_index = trigger_frame_index + 1) begin
+            read_frame_exact_burst();
+            validate_current_frame(1, 0, 4'h1, 4'h1, 0,
+                                   trigger_frame_index);
+        end
+        spi_write8(REG_TRIGGER_CTRL, 8'h00);
 
         clear_frame_path();
-        if (tests_passed != 3) begin
-            $fatal(1, "FAIL expected 3 validated frames got=%0d", tests_passed);
+        if (tests_passed != 7) begin
+            $fatal(1, "FAIL expected 7 validated frames got=%0d", tests_passed);
         end
         $display("PASS tb_pb_stage_a_ides_stats_frame_8ch_top_20260712 tests=%0d",
                  tests_passed);

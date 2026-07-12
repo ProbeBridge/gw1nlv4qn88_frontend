@@ -1,0 +1,14 @@
+[
+  {"case":"direct800_all8","profile":"direct_800m","mask":"0x00ff","frames":2,"exit":0,"ok":true},
+  {"case":"div2m_all8","profile":"div_2m","mask":"0x00ff","frames":2,"exit":0,"ok":true},
+  {"case":"ch0","profile":"direct_160m","mask":"0x0001","frames":1,"exit":0,"ok":true},
+  {"case":"ch1","profile":"direct_160m","mask":"0x0002","frames":1,"exit":0,"ok":true},
+  {"case":"ch2","profile":"direct_160m","mask":"0x0004","frames":1,"exit":0,"ok":true},
+  {"case":"ch3","profile":"direct_160m","mask":"0x0008","frames":1,"exit":0,"ok":true},
+  {"case":"ch4","profile":"direct_160m","mask":"0x0010","frames":1,"exit":0,"ok":true},
+  {"case":"ch5","profile":"direct_160m","mask":"0x0020","frames":1,"exit":0,"ok":true},
+  {"case":"ch6","profile":"direct_160m","mask":"0x0040","frames":1,"exit":0,"ok":true},
+  {"case":"ch7","profile":"direct_160m","mask":"0x0080","frames":1,"exit":0,"ok":true},
+  {"case":"mask55","profile":"direct_160m","mask":"0x0055","frames":2,"exit":0,"ok":true},
+  {"case":"maskaa","profile":"direct_160m","mask":"0x00aa","frames":2,"exit":0,"ok":true}
+]

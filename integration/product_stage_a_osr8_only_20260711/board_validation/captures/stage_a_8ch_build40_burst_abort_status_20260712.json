@@ -1,0 +1,88 @@
+{
+  "action": "status",
+  "build_id": "0x40",
+  "frame_burst_bytes": null,
+  "frame_read_transport": null,
+  "frames": [],
+  "ok": true,
+  "profile": "keep",
+  "requested_channel_mask": "0x00ff",
+  "requested_frames": 1,
+  "requested_source": "synthetic",
+  "requested_trigger": {
+    "applied": false,
+    "enabled": false,
+    "mask": "0x0001",
+    "mode": "off",
+    "post_blocks": 0,
+    "pre_blocks": 0,
+    "value": "0x0000"
+  },
+  "status_after_read": {
+    "accepted_word_count": 2121,
+    "capture_ctrl": "0x00",
+    "channel_mask": "0x00ff",
+    "counter_snapshot_atomic": false,
+    "frame_level": 2019,
+    "frame_status": "0xb8",
+    "input_ctrl": "0x01",
+    "release_count": 21,
+    "status0": "0x11",
+    "trigger": {
+      "config": {
+        "enabled": false,
+        "mask": "0x0001",
+        "mode": "off",
+        "post_blocks": 0,
+        "pre_blocks": 0,
+        "raw": "0x00",
+        "reserved_bit7": false,
+        "value": "0x0000"
+      },
+      "status": {
+        "armed": false,
+        "block_id": 0,
+        "coherent": true,
+        "complete": false,
+        "fired": false,
+        "raw": "0x00",
+        "sample_offset": 0
+      },
+      "supported": true
+    }
+  },
+  "status_before_read": {
+    "accepted_word_count": 2121,
+    "capture_ctrl": "0x00",
+    "channel_mask": "0x00ff",
+    "counter_snapshot_atomic": false,
+    "frame_level": 2019,
+    "frame_status": "0xb8",
+    "input_ctrl": "0x01",
+    "release_count": 21,
+    "status0": "0x11",
+    "trigger": {
+      "config": {
+        "enabled": false,
+        "mask": "0x0001",
+        "mode": "off",
+        "post_blocks": 0,
+        "pre_blocks": 0,
+        "raw": "0x00",
+        "reserved_bit7": false,
+        "value": "0x0000"
+      },
+      "status": {
+        "armed": false,
+        "block_id": 0,
+        "coherent": true,
+        "complete": false,
+        "fired": false,
+        "raw": "0x00",
+        "sample_offset": 0
+      },
+      "supported": true
+    }
+  },
+  "version": "0xa8"
+}

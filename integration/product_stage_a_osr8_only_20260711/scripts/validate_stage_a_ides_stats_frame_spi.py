@@ -43,7 +43,11 @@ RESULT_FMT = f"<IHHIIiII{MAX_XFER_BYTES}s"
 RESULT_SIZE = 92
 RESULT_MAGIC = 0x46535052
 DEFAULT_SPI_CLOCK_HZ = 15_000_000
-DEFAULT_EXPECTED_BUILD_ID = 0x3C
+DEFAULT_EXPECTED_BUILD_ID = 0x40
+FRAME_BURST_MIN_BUILD_ID = 0x3D
+FRAME_BURST_SAFE_AUTO_MIN_BUILD_ID = 0x3F
+TRIGGER_MIN_BUILD_ID = 0x3E
+EIGHT_CHANNEL_BUILD_IDS = {0x3C, 0x3D, 0x3E, 0x3F, 0x40}
 
 REG_VERSION = 0x00
 REG_BUILD_ID = 0x01
@@ -58,6 +62,16 @@ REG_PLL_ODSEL = 0x12
 REG_PLL_CTRL = 0x13
 REG_PLL_PROFILE = 0x14
 REG_PLL_SDIV = 0x15
+REG_TRIGGER_CTRL = 0x18
+REG_TRIGGER_MASK0 = 0x19
+REG_TRIGGER_MASK1 = 0x1A
+REG_TRIGGER_VAL0 = 0x1B
+REG_TRIGGER_VAL1 = 0x1C
+REG_TRIGGER_STATUS = 0x1D
+REG_TRIGGER_BLOCK0 = 0x1E
+REG_TRIGGER_BLOCK1 = 0x1F
+REG_TRIGGER_OFFSET0 = 0x20
+REG_TRIGGER_OFFSET1 = 0x21
 REG_INVALID_CFG = 0x23
 REG_FRAME_CTRL = 0x34
 REG_FRAME_STATUS = 0x35
@@ -80,6 +94,17 @@ FRAME_STATUS_WRITE_SEEN = 0x10
 FRAME_STATUS_CAPACITY_STOP = 0x20
 FRAME_STATUS_ENCODER_ERROR = 0x40
 FRAME_STATUS_READ_VALID = 0x80
+
+TRIGGER_STATUS_ARMED = 0x01
+TRIGGER_STATUS_FIRED = 0x02
+TRIGGER_STATUS_COMPLETE = 0x04
+
+TRIGGER_MODES = {
+    "off": 0,
+    "level": 0,
+    "rise": 1,
+    "fall": 2,
+}
 
 PLL_PROFILES = {
     "direct_800m": {
@@ -201,6 +226,8 @@ def ctrl_xfer(dev, tx, rx_len, flags):
     tx = bytes(tx)
     if len(tx) > MAX_XFER_BYTES:
         raise ValueError(f"tx too long: {len(tx)} > {MAX_XFER_BYTES}")
+    if not 0 <= rx_len <= MAX_XFER_BYTES:
+        raise ValueError(f"rx too long: {rx_len} > {MAX_XFER_BYTES}")
     payload = struct.pack(
         XFER_REQUEST_FMT,
         len(tx),
@@ -247,6 +274,11 @@ def frame_status(dev):
 
 def frame_level(dev):
     return read_u16(dev, REG_FRAME_LEVEL_L) & 0x0FFF
+
+
+def stable_frame_level(dev):
+    """Return a conservative level while the encoder may still be writing."""
+    return min(frame_level(dev), frame_level(dev), frame_level(dev))
 
 
 def wait_pll_ready(dev, timeout_ms):
@@ -310,6 +342,165 @@ def configure_capture(dev, channel_mask, synthetic):
         )
 
 
+def trigger_capable(version, build_id):
+    return version == 0xA8 and build_id >= TRIGGER_MIN_BUILD_ID
+
+
+def encode_trigger_ctrl(mode, pre_blocks, post_blocks):
+    if mode not in TRIGGER_MODES:
+        raise ValueError(f"unknown trigger mode {mode!r}")
+    if pre_blocks not in (0, 1, 2):
+        raise ValueError("trigger pre-block count must be 0..2")
+    if post_blocks not in (0, 1, 2, 3):
+        raise ValueError("trigger post-block count must be 0..3")
+    if mode == "off":
+        return 0
+    return (
+        0x01 |
+        (TRIGGER_MODES[mode] << 1) |
+        (pre_blocks << 3) |
+        (post_blocks << 5)
+    )
+
+
+def validate_trigger_config(mode, mask, value, pre_blocks, post_blocks,
+                            valid_mask=0xFFFF):
+    ctrl = encode_trigger_ctrl(mode, pre_blocks, post_blocks)
+    if not 0 <= mask <= 0xFFFF:
+        raise ValueError("trigger mask must be 0x0000..0xffff")
+    if not 0 <= value <= 0xFFFF:
+        raise ValueError("trigger value must be 0x0000..0xffff")
+    if mode != "off":
+        if mask == 0:
+            raise ValueError("enabled trigger mask must be nonzero")
+        if mask & ~valid_mask:
+            raise ValueError(
+                f"trigger mask 0x{mask:04x} uses unavailable channels; "
+                f"valid mask is 0x{valid_mask:04x}"
+            )
+    return ctrl
+
+
+def decode_trigger_ctrl(ctrl):
+    mode_bits = (ctrl >> 1) & 0x3
+    mode_names = {0: "level", 1: "rise", 2: "fall", 3: "invalid"}
+    enabled = bool(ctrl & 0x01)
+    return {
+        "raw": f"0x{ctrl:02x}",
+        "enabled": enabled,
+        "mode": mode_names[mode_bits] if enabled else "off",
+        "pre_blocks": (ctrl >> 3) & 0x3,
+        "post_blocks": (ctrl >> 5) & 0x3,
+        "reserved_bit7": bool(ctrl & 0x80),
+    }
+
+
+def trigger_config_snapshot(dev):
+    ctrl = read8(dev, REG_TRIGGER_CTRL)
+    mask = read_u16(dev, REG_TRIGGER_MASK0)
+    value = read_u16(dev, REG_TRIGGER_VAL0)
+    result = decode_trigger_ctrl(ctrl)
+    result.update({
+        "mask": f"0x{mask:04x}",
+        "value": f"0x{value:04x}",
+    })
+    return result
+
+
+def configure_trigger(dev, mode, mask, value, pre_blocks, post_blocks,
+                      valid_mask=0xFFFF):
+    ctrl = validate_trigger_config(
+        mode, mask, value, pre_blocks, post_blocks, valid_mask
+    )
+    write8(dev, REG_TRIGGER_CTRL, 0x00)
+    write8(dev, REG_TRIGGER_MASK0, mask & 0xFF)
+    write8(dev, REG_TRIGGER_MASK1, (mask >> 8) & 0xFF)
+    write8(dev, REG_TRIGGER_VAL0, value & 0xFF)
+    write8(dev, REG_TRIGGER_VAL1, (value >> 8) & 0xFF)
+    write8(dev, REG_TRIGGER_CTRL, ctrl)
+
+    readback = trigger_config_snapshot(dev)
+    if int(readback["raw"], 0) != ctrl:
+        raise RuntimeError(
+            f"trigger control readback mismatch: wrote 0x{ctrl:02x}, "
+            f"read {readback['raw']}"
+        )
+    if int(readback["mask"], 0) != mask:
+        raise RuntimeError(
+            f"trigger mask readback mismatch: wrote 0x{mask:04x}, "
+            f"read {readback['mask']}"
+        )
+    if int(readback["value"], 0) != value:
+        raise RuntimeError(
+            f"trigger value readback mismatch: wrote 0x{value:04x}, "
+            f"read {readback['value']}"
+        )
+    return readback
+
+
+def trigger_status_snapshot(dev):
+    coherent = False
+    status = 0
+    block_id = 0
+    sample_offset = 0
+    for _ in range(5):
+        status_before = read8(dev, REG_TRIGGER_STATUS)
+        block_id = read_u16(dev, REG_TRIGGER_BLOCK0)
+        sample_offset = (
+            read8(dev, REG_TRIGGER_OFFSET0) |
+            ((read8(dev, REG_TRIGGER_OFFSET1) & 0x03) << 8)
+        )
+        status = read8(dev, REG_TRIGGER_STATUS)
+        if status == status_before:
+            coherent = True
+            break
+    return {
+        "raw": f"0x{status:02x}",
+        "armed": bool(status & TRIGGER_STATUS_ARMED),
+        "fired": bool(status & TRIGGER_STATUS_FIRED),
+        "complete": bool(status & TRIGGER_STATUS_COMPLETE),
+        "block_id": block_id,
+        "sample_offset": sample_offset,
+        "coherent": coherent,
+    }
+
+
+def trigger_snapshot(dev):
+    return {
+        "supported": True,
+        "config": trigger_config_snapshot(dev),
+        "status": trigger_status_snapshot(dev),
+    }
+
+
+def wait_trigger_complete(dev, timeout_ms):
+    deadline = time.monotonic() + timeout_ms / 1000.0
+    last = None
+    while time.monotonic() <= deadline:
+        last = trigger_status_snapshot(dev)
+        if last["coherent"] and last["complete"]:
+            if not last["fired"]:
+                raise FrameValidationError(
+                    "trigger completed without recording a fired state"
+                )
+            return last
+        status = frame_status(dev)
+        if status & (
+                FRAME_STATUS_OVERFLOW |
+                FRAME_STATUS_CAPACITY_STOP |
+                FRAME_STATUS_ENCODER_ERROR):
+            raise FrameValidationError(
+                f"frame path stopped before trigger completion: "
+                f"FRAME_STATUS=0x{status:02x}"
+            )
+        time.sleep(0.001)
+    detail = "no status" if last is None else (
+        f"armed={int(last['armed'])} fired={int(last['fired'])} "
+        f"complete={int(last['complete'])}"
+    )
+    raise TimeoutError(f"trigger did not complete within {timeout_ms} ms ({detail})")
+
+
 def start_capture(dev):
     write8(dev, REG_CAPTURE_CTRL0, 0x01)
     invalid_cfg = read8(dev, REG_INVALID_CFG)
@@ -340,6 +531,34 @@ def wait_for_fifo_word(dev, timeout_ms, context):
         time.sleep(0.001)
     raise FrameValidationError(
         f"truncated FIFO stream while waiting for {context}: "
+        f"FRAME_STATUS=0x{last_status:02x} LEVEL={last_level}"
+    )
+
+
+def wait_for_fifo_words(dev, minimum, timeout_ms, context):
+    if minimum <= 0:
+        raise ValueError("minimum FIFO word count must be positive")
+    deadline = time.monotonic() + timeout_ms / 1000.0
+    last_status = 0
+    last_level = 0
+    while time.monotonic() <= deadline:
+        last_status = frame_status(dev)
+        last_level = stable_frame_level(dev)
+        if last_status & FRAME_STATUS_ENCODER_ERROR:
+            raise FrameValidationError(
+                f"encoder error while waiting for {context}: "
+                f"FRAME_STATUS=0x{last_status:02x}"
+            )
+        if last_status & FRAME_STATUS_OVERFLOW:
+            raise FrameValidationError(
+                f"FIFO overflow while waiting for {context}: "
+                f"FRAME_STATUS=0x{last_status:02x}"
+            )
+        if last_level >= minimum:
+            return last_status, last_level
+        time.sleep(0.001)
+    raise FrameValidationError(
+        f"truncated FIFO stream while waiting for {context}: need {minimum} words, "
         f"FRAME_STATUS=0x{last_status:02x} LEVEL={last_level}"
     )
 
@@ -626,7 +845,7 @@ def frame_to_json(frame):
     }
 
 
-def read_one_frame(
+def read_one_frame_legacy(
         dev,
         timeout_ms,
         frame_index,
@@ -655,48 +874,456 @@ def read_one_frame(
     )
 
 
-def status_snapshot(dev):
-    return {
+def burst_read_words(dev, word_count):
+    if not 0 < word_count <= MAX_XFER_BYTES // 4:
+        raise ValueError("burst word count must be 1..16")
+    expected_bytes = word_count * 4
+    result = ctrl_xfer(
+        dev,
+        spi_header(0x0B, expected_bytes),
+        expected_bytes,
+        XFER_F_SPI_READ,
+    )
+    data = bytes(result["data"])
+    if len(data) != expected_bytes:
+        raise FrameValidationError(
+            f"frame burst returned {len(data)} bytes, expected {expected_bytes}"
+        )
+    return [
+        int.from_bytes(data[offset:offset + 4], "little")
+        for offset in range(0, expected_bytes, 4)
+    ]
+
+
+def read_one_frame_burst(
+        dev,
+        timeout_ms,
+        frame_index,
+        counter_check,
+        expected_source,
+        expected_channel_mask,
+        burst_bytes):
+    if burst_bytes not in (32, 64):
+        raise ValueError("frame burst size must be 32 or 64 bytes")
+
+    wait_for_fifo_words(dev, 2, timeout_ms, f"frame {frame_index} header")
+    words = burst_read_words(dev, 2)
+    if ((words[0] >> 24) & 0xFF) != 0xF7:
+        _fail(
+            f"frame {frame_index} burst starts with 0x{words[0]:08x}, "
+            "not an F7 header"
+        )
+    meta = decode_word1(words[1])
+    if meta["tag"] != 0xE3:
+        _fail(
+            f"frame {frame_index} burst W1 has tag 0x{meta['tag']:02x}, "
+            "expected 0xe3"
+        )
+    declared_words = meta["frame_words"]
+    if declared_words < 3 or declared_words > 131:
+        _fail(f"frame {frame_index} declares invalid length {declared_words}")
+
+    remaining = declared_words - len(words)
+    maximum_words = burst_bytes // 4
+    while remaining:
+        _, level = wait_for_fifo_words(
+            dev, 1, timeout_ms, f"frame {frame_index} burst payload"
+        )
+        request_words = min(remaining, maximum_words, level)
+        words.extend(burst_read_words(dev, request_words))
+        remaining -= request_words
+
+    return parse_frame_words(
+        words,
+        counter_check=counter_check,
+        expected_source=expected_source,
+        expected_channel_mask=expected_channel_mask,
+    )
+
+
+def select_frame_read_transport(requested, version, build_id):
+    burst_capable = version == 0xA8 and build_id >= FRAME_BURST_MIN_BUILD_ID
+    if requested == "auto":
+        burst_safe_auto = (
+            version == 0xA8 and
+            build_id >= FRAME_BURST_SAFE_AUTO_MIN_BUILD_ID
+        )
+        return "burst" if burst_safe_auto else "legacy"
+    if requested == "burst" and not burst_capable:
+        raise RuntimeError(
+            f"frame burst requires VERSION=0xa8 BUILD_ID>=0x{FRAME_BURST_MIN_BUILD_ID:02x}; "
+            f"device is VERSION=0x{version:02x} BUILD_ID=0x{build_id:02x}"
+        )
+    return requested
+
+
+def read_one_frame(
+        dev,
+        timeout_ms,
+        frame_index,
+        counter_check,
+        expected_source,
+        expected_channel_mask,
+        transport="legacy",
+        burst_bytes=64):
+    if transport == "burst":
+        return read_one_frame_burst(
+            dev,
+            timeout_ms,
+            frame_index,
+            counter_check,
+            expected_source,
+            expected_channel_mask,
+            burst_bytes,
+        )
+    if transport != "legacy":
+        raise ValueError(f"unsupported frame read transport {transport!r}")
+    return read_one_frame_legacy(
+        dev,
+        timeout_ms,
+        frame_index,
+        counter_check,
+        expected_source,
+        expected_channel_mask,
+    )
+
+
+def status_snapshot(dev, has_trigger=False):
+    snapshot = {
         "status0": f"0x{status0(dev):02x}",
         "frame_status": f"0x{frame_status(dev):02x}",
-        "frame_level": frame_level(dev),
+        "frame_level": stable_frame_level(dev),
         "accepted_word_count": read_u16(dev, REG_FRAME_WR_CNT_L),
         "release_count": read_u16(dev, REG_FRAME_REL_CNT_L),
+        "counter_snapshot_atomic": False,
         "capture_ctrl": f"0x{read8(dev, REG_CAPTURE_CTRL0):02x}",
         "input_ctrl": f"0x{read8(dev, REG_INPUT_CTRL):02x}",
         "channel_mask": f"0x{(read8(dev, REG_CH_EN0) | (read8(dev, REG_CH_EN1) << 8)):04x}",
     }
+    snapshot["trigger"] = (
+        trigger_snapshot(dev) if has_trigger else {"supported": False}
+    )
+    return snapshot
 
 
 def enabled_group_count(channel_mask):
     return sum(bool((channel_mask >> (4 * group)) & 0xF) for group in range(4))
 
 
-def validate_capture_sequence(frames, channel_mask):
-    groups = [
+def default_frame_count(action, channel_mask, trigger_mode, pre_blocks,
+                        post_blocks):
+    if action != "capture":
+        return 1
+    captured_blocks = (
+        pre_blocks + 1 + post_blocks if trigger_mode != "off" else 1
+    )
+    return enabled_group_count(channel_mask) * captured_blocks
+
+
+def enabled_groups(channel_mask):
+    return [
         group for group in range(4)
         if ((channel_mask >> (4 * group)) & 0xF)
     ]
+
+
+def validate_frame_sequence(frames, channel_mask, require_capture_start=False):
+    """Validate frame ordering and report a lossless stream summary.
+
+    A capture starts at block zero and the first enabled group. A standalone
+    read may begin in the middle of an existing block, so its first frame is
+    used as the sequence anchor. Every following frame must still be exactly
+    the next enabled group/block pair.
+    """
+    groups = enabled_groups(channel_mask)
     if not groups:
-        raise ValueError("capture sequence requires at least one enabled group")
+        raise ValueError("frame sequence requires at least one enabled group")
+    if not frames:
+        _fail("frame sequence is empty")
+
+    first_header = frames[0]["header"]
+    if require_capture_start:
+        expected_group = groups[0]
+        expected_block = 0
+    else:
+        expected_group = first_header["group"]
+        expected_block = first_header["block_id"]
+        if expected_group not in groups:
+            _fail(
+                f"frame 0 group {expected_group} is disabled by global mask "
+                f"0x{channel_mask:04x}"
+            )
+
+    expected_source = bool(first_header["source_synthetic"])
+    current_block_id = None
+    current_block_groups = []
+    complete_blocks = 0
     for index, frame in enumerate(frames):
-        expected_group = groups[index % len(groups)]
-        expected_block = index // len(groups)
         header = frame["header"]
-        if header["group"] != expected_group:
+        meta = frame["meta"]
+        group = header["group"]
+        block_id = header["block_id"]
+
+        if group != expected_group:
             _fail(
-                f"frame {index} group {header['group']}, expected {expected_group} "
-                f"for ascending enabled-group order"
+                f"dropped or out-of-order frame {index}: group {group}, "
+                f"expected {expected_group}"
             )
-        if header["block_id"] != expected_block:
+        if block_id != expected_block:
             _fail(
-                f"frame {index} block_id {header['block_id']}, expected {expected_block}"
+                f"dropped or out-of-order frame {index}: block_id {block_id}, "
+                f"expected {expected_block}"
             )
-        expected_slot = expected_block & 0x3
-        if frame["meta"]["slot"] != expected_slot:
+
+        expected_local_mask = (channel_mask >> (4 * group)) & 0xF
+        if header["channel_mask"] != expected_local_mask:
             _fail(
-                f"frame {index} slot {frame['meta']['slot']}, expected {expected_slot}"
+                f"frame {index} group {group} channel mask "
+                f"0x{header['channel_mask']:x}, expected 0x{expected_local_mask:x} "
+                f"from global mask 0x{channel_mask:04x}"
             )
+        expected_slot = block_id & 0x3
+        if meta["slot"] != expected_slot:
+            _fail(
+                f"frame {index} block {block_id} slot {meta['slot']}, "
+                f"expected {expected_slot}"
+            )
+        if bool(header["source_synthetic"]) != expected_source:
+            _fail(
+                f"frame {index} source changed within stream: synthetic="
+                f"{int(bool(header['source_synthetic']))}, expected "
+                f"{int(expected_source)}"
+            )
+
+        if block_id != current_block_id:
+            if current_block_groups == groups:
+                complete_blocks += 1
+            current_block_id = block_id
+            current_block_groups = []
+        if group in current_block_groups:
+            _fail(f"duplicate frame for block {block_id} group {group}")
+        current_block_groups.append(group)
+
+        group_position = groups.index(expected_group)
+        if group_position + 1 < len(groups):
+            expected_group = groups[group_position + 1]
+        else:
+            expected_group = groups[0]
+            expected_block = (expected_block + 1) & 0xFFFF
+
+    if current_block_groups == groups:
+        complete_blocks += 1
+    return {
+        "frames": len(frames),
+        "enabled_groups": groups,
+        "first_block_id": frames[0]["header"]["block_id"],
+        "last_block_id": frames[-1]["header"]["block_id"],
+        "complete_blocks": complete_blocks,
+        "observed_frame_gaps": 0,
+        "source_synthetic": expected_source,
+    }
+
+
+def validate_capture_sequence(frames, channel_mask):
+    return validate_frame_sequence(
+        frames, channel_mask, require_capture_start=True
+    )
+
+
+def validate_trigger_capture_sequence(frames, channel_mask, trigger_status,
+                                      pre_blocks, post_blocks):
+    if not trigger_status["fired"] or not trigger_status["complete"]:
+        _fail("trigger capture ended without fired+complete status")
+    expected_frames = (
+        enabled_group_count(channel_mask) *
+        (pre_blocks + 1 + post_blocks)
+    )
+    if len(frames) != expected_frames:
+        _fail(
+            f"trigger window has {len(frames)} frames, expected {expected_frames}"
+        )
+
+    sequence = validate_frame_sequence(
+        frames, channel_mask, require_capture_start=False
+    )
+    trigger_block = trigger_status["block_id"]
+    expected_first = (trigger_block - pre_blocks) & 0xFFFF
+    expected_last = (trigger_block + post_blocks) & 0xFFFF
+    if sequence["first_block_id"] != expected_first:
+        _fail(
+            f"trigger window starts at block {sequence['first_block_id']}, "
+            f"expected {expected_first}"
+        )
+    if sequence["last_block_id"] != expected_last:
+        _fail(
+            f"trigger window ends at block {sequence['last_block_id']}, "
+            f"expected {expected_last}"
+        )
+    expected_blocks = pre_blocks + 1 + post_blocks
+    if sequence["complete_blocks"] != expected_blocks:
+        _fail(
+            f"trigger window has {sequence['complete_blocks']} complete blocks, "
+            f"expected {expected_blocks}"
+        )
+    sequence["trigger_block_id"] = trigger_block
+    sequence["trigger_sample_offset"] = trigger_status["sample_offset"]
+    sequence["pre_blocks"] = pre_blocks
+    sequence["post_blocks"] = post_blocks
+    return sequence
+
+
+def frames_to_sample_blocks(frames, channel_mask):
+    """Combine complete 4-channel frames into 1024-sample channel blocks."""
+    groups = enabled_groups(channel_mask)
+    validate_frame_sequence(frames, channel_mask, require_capture_start=False)
+    if frames[0]["header"]["group"] != groups[0]:
+        _fail(
+            f"waveform starts at group {frames[0]['header']['group']}; "
+            f"a complete block must start at group {groups[0]}"
+        )
+    if len(frames) % len(groups):
+        _fail(
+            f"waveform has {len(frames)} frames for {len(groups)} enabled groups; "
+            "the final block is incomplete"
+        )
+
+    blocks = []
+    for offset in range(0, len(frames), len(groups)):
+        block_frames = frames[offset:offset + len(groups)]
+        block_id = block_frames[0]["header"]["block_id"]
+        channel_data = {}
+        for frame in block_frames:
+            if frame["header"]["block_id"] != block_id:
+                _fail(f"waveform block {block_id} is incomplete")
+            for channel in frame["channels"]:
+                if not channel["enabled"]:
+                    continue
+                decoded = channel["decoded"]
+                if len(decoded) != 128:
+                    _fail(
+                        f"block {block_id} channel {channel['global_channel']} has "
+                        f"{len(decoded)} decoded bytes, expected 128"
+                    )
+                channel_data[channel["global_channel"]] = decoded
+
+        expected_channels = [
+            channel for channel in range(16)
+            if channel_mask & (1 << channel)
+        ]
+        if sorted(channel_data) != expected_channels:
+            _fail(
+                f"block {block_id} decoded channels {sorted(channel_data)}, "
+                f"expected {expected_channels}"
+            )
+        blocks.append({"block_id": block_id, "channels": channel_data})
+    return blocks
+
+
+def sample_from_channel_bytes(data, sample_index):
+    """Read one chronological sample; IDES bytes are LSB-first in time."""
+    return (data[sample_index >> 3] >> (sample_index & 0x7)) & 0x1
+
+
+def write_vcd(frames, channel_mask, output_path, sample_rate_hz):
+    if not 0 < sample_rate_hz <= 1_000_000_000_000:
+        raise ValueError("sample rate must be 1 Hz..1 THz")
+    blocks = frames_to_sample_blocks(frames, channel_mask)
+    channels = [
+        channel for channel in range(16)
+        if channel_mask & (1 << channel)
+    ]
+    sample_count = len(blocks) * 1024
+    if not sample_count:
+        _fail("cannot write an empty VCD")
+
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    identifiers = {channel: f"v{channel:x}" for channel in channels}
+
+    def timestamp_ps(sample_index):
+        return (sample_index * 1_000_000_000_000 + sample_rate_hz // 2) // sample_rate_hz
+
+    with path.open("w", encoding="ascii", newline="\n") as handle:
+        handle.write("$version ProbeBridge Stage-A frame decoder $end\n")
+        handle.write("$timescale 1ps $end\n")
+        handle.write("$scope module logic $end\n")
+        for channel in channels:
+            handle.write(
+                f"$var wire 1 {identifiers[channel]} ch{channel} $end\n"
+            )
+        handle.write("$upscope $end\n$enddefinitions $end\n")
+
+        first_block = blocks[0]["channels"]
+        last_values = {
+            channel: sample_from_channel_bytes(first_block[channel], 0)
+            for channel in channels
+        }
+        handle.write("#0\n$dumpvars\n")
+        for channel in channels:
+            handle.write(f"{last_values[channel]}{identifiers[channel]}\n")
+        handle.write("$end\n")
+
+        absolute_sample = 0
+        for block in blocks:
+            for block_sample in range(1024):
+                if absolute_sample == 0:
+                    absolute_sample += 1
+                    continue
+                changes = []
+                for channel in channels:
+                    value = sample_from_channel_bytes(
+                        block["channels"][channel], block_sample
+                    )
+                    if value != last_values[channel]:
+                        last_values[channel] = value
+                        changes.append((channel, value))
+                if changes:
+                    handle.write(f"#{timestamp_ps(absolute_sample)}\n")
+                    for channel, value in changes:
+                        handle.write(f"{value}{identifiers[channel]}\n")
+                absolute_sample += 1
+        handle.write(f"#{timestamp_ps(sample_count)}\n")
+
+    return {
+        "path": str(path.resolve()),
+        "sample_rate_hz": sample_rate_hz,
+        "sample_count": sample_count,
+        "channel_count": len(channels),
+        "first_block_id": blocks[0]["block_id"],
+        "last_block_id": blocks[-1]["block_id"],
+        "duration_ps": timestamp_ps(sample_count),
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+    }
+
+
+def validate_status_no_loss(snapshot, context):
+    status = int(snapshot["frame_status"], 0)
+    failures = []
+    if status & FRAME_STATUS_OVERFLOW:
+        failures.append("FIFO overflow")
+    if status & FRAME_STATUS_UNDERFLOW:
+        failures.append("FIFO underflow")
+    if status & FRAME_STATUS_ENCODER_ERROR:
+        failures.append("encoder error")
+    if failures:
+        _fail(f"{context}: " + ", ".join(failures))
+    return {
+        "fifo_full": bool(status & FRAME_STATUS_FULL),
+        "capacity_stop": bool(status & FRAME_STATUS_CAPACITY_STOP),
+        "overflow": False,
+        "underflow": False,
+        "encoder_error": False,
+    }
+
+
+def inferred_sample_rate_hz(args):
+    if args.sample_rate_hz is not None:
+        return args.sample_rate_hz
+    if args.profile in PLL_PROFILES:
+        return PLL_PROFILES[args.profile]["expected_pclk_hz"] * 8
+    raise ValueError(
+        "--output-vcd with --profile keep requires --sample-rate-hz"
+    )
 
 
 def run(args):
@@ -704,12 +1331,38 @@ def run(args):
         raise ValueError("channel mask must be 0x0001..0xffff")
     channel_mask = args.channel_mask
     synthetic = args.source == "synthetic"
+    validate_trigger_config(
+        args.trigger_mode,
+        args.trigger_mask,
+        args.trigger_value,
+        args.trigger_pre_blocks,
+        args.trigger_post_blocks,
+    )
     if args.frames is None:
-        frames_to_read = enabled_group_count(channel_mask) if args.action == "capture" else 1
+        frames_to_read = default_frame_count(
+            args.action,
+            channel_mask,
+            args.trigger_mode,
+            args.trigger_pre_blocks,
+            args.trigger_post_blocks,
+        )
     else:
         frames_to_read = args.frames
     if frames_to_read <= 0:
         raise ValueError("frame count must be positive")
+    if args.action == "capture" and args.trigger_mode != "off":
+        trigger_window_frames = default_frame_count(
+            "capture",
+            channel_mask,
+            args.trigger_mode,
+            args.trigger_pre_blocks,
+            args.trigger_post_blocks,
+        )
+        if frames_to_read != trigger_window_frames:
+            raise ValueError(
+                f"trigger capture must read its complete {trigger_window_frames}-frame "
+                f"window; got --frames {frames_to_read}"
+            )
 
     dev = None
     try:
@@ -724,6 +1377,36 @@ def run(args):
                     f"unexpected bitstream VERSION=0x{version:02x} BUILD_ID=0x{build_id:02x}; "
                     f"expected 0x{args.expected_version:02x}/0x{args.expected_build_id:02x}"
                 )
+        if build_id in EIGHT_CHANNEL_BUILD_IDS and (channel_mask & 0xFF00):
+            raise ValueError(
+                f"BUILD_ID 0x{build_id:02x} implements channels 0..7 only; "
+                f"mask 0x{channel_mask:04x} enables an unavailable channel"
+            )
+        has_trigger = trigger_capable(version, build_id)
+        if (
+                args.action in ("capture", "start") and
+                args.trigger_mode != "off" and
+                not has_trigger):
+            raise RuntimeError(
+                f"sample trigger requires VERSION=0xa8 "
+                f"BUILD_ID>=0x{TRIGGER_MIN_BUILD_ID:02x}; device is "
+                f"VERSION=0x{version:02x} BUILD_ID=0x{build_id:02x}"
+            )
+        valid_trigger_mask = (
+            0x00FF if build_id in EIGHT_CHANNEL_BUILD_IDS else 0xFFFF
+        )
+        trigger_ctrl = validate_trigger_config(
+            args.trigger_mode,
+            args.trigger_mask,
+            args.trigger_value,
+            args.trigger_pre_blocks,
+            args.trigger_post_blocks,
+            valid_trigger_mask,
+        )
+        frame_read_transport = (
+            select_frame_read_transport(args.frame_read, version, build_id)
+            if args.action in ("capture", "read") else None
+        )
 
         result = {
             "ok": True,
@@ -734,6 +1417,20 @@ def run(args):
             "requested_channel_mask": f"0x{channel_mask:04x}",
             "requested_frames": frames_to_read,
             "profile": args.profile,
+            "requested_trigger": {
+                "applied": args.action in ("capture", "start"),
+                "mode": args.trigger_mode,
+                "enabled": bool(trigger_ctrl & 0x01),
+                "mask": f"0x{args.trigger_mask:04x}",
+                "value": f"0x{args.trigger_value:04x}",
+                "pre_blocks": args.trigger_pre_blocks,
+                "post_blocks": args.trigger_post_blocks,
+            },
+            "frame_read_transport": frame_read_transport,
+            "frame_burst_bytes": (
+                args.frame_burst_bytes
+                if frame_read_transport == "burst" else None
+            ),
             "frames": [],
         }
 
@@ -742,11 +1439,31 @@ def run(args):
             result["pll_readback"] = pll_readback(dev)
             clear_capture_and_fifo(dev, args.settle_ms)
             configure_capture(dev, channel_mask, synthetic)
+            if has_trigger:
+                result["trigger_config"] = configure_trigger(
+                    dev,
+                    args.trigger_mode,
+                    args.trigger_mask,
+                    args.trigger_value,
+                    args.trigger_pre_blocks,
+                    args.trigger_post_blocks,
+                    valid_trigger_mask,
+                )
+            else:
+                result["trigger_config"] = {"supported": False}
             start_capture(dev)
 
         if args.action == "capture":
-            time.sleep(args.capture_ms / 1000.0)
-            stop_capture(dev)
+            if args.trigger_mode == "off":
+                time.sleep(args.capture_ms / 1000.0)
+                stop_capture(dev)
+            else:
+                try:
+                    result["trigger_completion"] = wait_trigger_complete(
+                        dev, args.timeout_ms
+                    )
+                finally:
+                    stop_capture(dev)
             time.sleep(args.settle_ms / 1000.0)
         elif args.action == "stop":
             stop_capture(dev)
@@ -754,9 +1471,15 @@ def run(args):
         elif args.action == "clear":
             clear_capture_and_fifo(dev, args.settle_ms)
 
-        result["status_before_read"] = status_snapshot(dev)
+        result["status_before_read"] = status_snapshot(dev, has_trigger)
 
+        parsed_frames = None
         if args.action in ("capture", "read"):
+            result["loss_validation"] = {
+                "before_read": validate_status_no_loss(
+                    result["status_before_read"], "before frame read"
+                )
+            }
             expected_source = synthetic if args.action == "capture" else None
             expected_mask = channel_mask if args.action == "capture" else None
             parsed_frames = []
@@ -768,13 +1491,37 @@ def run(args):
                     args.counter_check,
                     expected_source,
                     expected_mask,
+                    frame_read_transport,
+                    args.frame_burst_bytes,
                 )
                 parsed_frames.append(frame)
-            if args.action == "capture":
-                validate_capture_sequence(parsed_frames, channel_mask)
+            if args.action == "capture" and args.trigger_mode != "off":
+                sequence = validate_trigger_capture_sequence(
+                    parsed_frames,
+                    channel_mask,
+                    result["trigger_completion"],
+                    args.trigger_pre_blocks,
+                    args.trigger_post_blocks,
+                )
+            elif args.action == "capture":
+                sequence = validate_capture_sequence(parsed_frames, channel_mask)
+            else:
+                sequence = validate_frame_sequence(parsed_frames, channel_mask)
+            result["sequence_validation"] = sequence
             result["frames"] = [frame_to_json(frame) for frame in parsed_frames]
 
-        result["status_after_read"] = status_snapshot(dev)
+        result["status_after_read"] = status_snapshot(dev, has_trigger)
+        if args.action in ("capture", "read"):
+            result["loss_validation"]["after_read"] = validate_status_no_loss(
+                result["status_after_read"], "after frame read"
+            )
+            if args.output_vcd:
+                result["vcd"] = write_vcd(
+                    parsed_frames,
+                    channel_mask,
+                    args.output_vcd,
+                    inferred_sample_rate_hz(args),
+                )
         return result
     finally:
         close_device(dev)
@@ -795,17 +1542,28 @@ def build_arg_parser():
     )
     parser.add_argument(
         "--action",
-        choices=("capture", "start", "stop", "read", "clear"),
+        choices=("capture", "start", "stop", "read", "clear", "status"),
         default="capture",
-        help="capture starts/stops then reads; start/stop/read/clear allow scripted control",
+        help=(
+            "capture starts/stops then reads; status is read-only; "
+            "start/stop/read/clear allow scripted control"
+        ),
     )
     parser.add_argument("--source", choices=("synthetic", "ides"), default="synthetic")
-    parser.add_argument("--channel-mask", type=parse_int, default=0xFFFF)
+    parser.add_argument(
+        "--channel-mask",
+        type=parse_int,
+        default=0x00FF,
+        help="global channel mask (default: 0x00ff for active 8-channel build)",
+    )
     parser.add_argument(
         "--frames",
         type=int,
         default=None,
-        help="frames to read (capture default: one per enabled group; read default: 1)",
+        help=(
+            "frames to read; capture defaults to one frame per enabled group "
+            "and retained trigger block, read defaults to 1"
+        ),
     )
     parser.add_argument(
         "--counter-check",
@@ -813,16 +1571,72 @@ def build_arg_parser():
         default="auto",
         help="auto validates counter16 data only when the frame marks synthetic source",
     )
-    parser.add_argument("--capture-ms", type=float, default=0.5)
+    parser.add_argument(
+        "--trigger-mode",
+        choices=("off", "level", "rise", "fall"),
+        default="off",
+        help="sample trigger mode (default: off)",
+    )
+    parser.add_argument(
+        "--trigger-mask",
+        type=parse_int,
+        default=0x0001,
+        help="trigger channel comparison mask (active 8ch build: 0x0001..0x00ff)",
+    )
+    parser.add_argument(
+        "--trigger-value",
+        type=parse_int,
+        default=0x0000,
+        help="trigger comparison value; only masked channel bits participate",
+    )
+    parser.add_argument(
+        "--trigger-pre-blocks",
+        type=int,
+        choices=(0, 1, 2),
+        default=0,
+        help="complete 1024-sample blocks retained before the trigger block",
+    )
+    parser.add_argument(
+        "--trigger-post-blocks",
+        type=int,
+        choices=(0, 1, 2, 3),
+        default=0,
+        help="complete 1024-sample blocks retained after the trigger block",
+    )
+    parser.add_argument(
+        "--capture-ms",
+        type=float,
+        default=0.5,
+        help="free-running capture duration; trigger captures wait for completion",
+    )
     parser.add_argument("--settle-ms", type=float, default=5.0)
     parser.add_argument("--timeout-ms", type=int, default=1000)
     parser.add_argument(
         "--clock",
         type=int,
         default=DEFAULT_SPI_CLOCK_HZ,
-        help="P4 SPI clock in Hz (default: validated 15 MHz maximum for BUILD_ID 0x3c)",
+        help=(
+            "P4 SPI clock in Hz (default: 15 MHz product target; revalidate "
+            "after each bitstream change)"
+        ),
     )
     parser.add_argument("--mode", type=int, default=0)
+    parser.add_argument(
+        "--frame-read",
+        choices=("auto", "burst", "legacy"),
+        default="auto",
+        help=(
+            "frame FIFO transport; auto uses opcode 0x0b only on "
+            "VERSION=0xa8 BUILD_ID>=0x3d"
+        ),
+    )
+    parser.add_argument(
+        "--frame-burst-bytes",
+        type=int,
+        choices=(32, 64),
+        default=64,
+        help="maximum 0x0b payload per P4 USB-SPI request (default: 64)",
+    )
     parser.add_argument(
         "--profile",
         choices=("direct_800m", "direct_160m", "div_2m", "keep"),
@@ -839,6 +1653,18 @@ def build_arg_parser():
         help="accepted for compatibility; output is always JSON",
     )
     parser.add_argument("--output-json", help="also write the JSON result to this path")
+    parser.add_argument(
+        "--output-vcd",
+        help="decode complete frame blocks and write a chronological VCD waveform",
+    )
+    parser.add_argument(
+        "--sample-rate-hz",
+        type=parse_int,
+        help=(
+            "VCD sample rate; inferred from an explicit PLL profile, but required "
+            "when --profile keep is used"
+        ),
+    )
     return parser
 
 

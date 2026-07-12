@@ -26,6 +26,9 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
     input  wire         fast_clear,
 
     input  wire         capture_enable_cap,
+    input  wire         trigger_enable_fast,
+    input  wire         trigger_fired_fast,
+    input  wire [1:0]   pretrigger_keep_fast,
     input  wire [3:0]   active_group_mask_cap,
     input  wire [3:0]   group_input_block_done,
     input  wire [3:0]   group_block_commit,
@@ -145,12 +148,11 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
     reg [2:0] producer_bin_cap;
     reg [2:0] consumer_gray_cap_meta;
     reg [2:0] consumer_gray_cap_sync;
+    reg [2:0] consumer_bin_cap_q;
     reg       producer_error_cap;
     reg [15:0] producer_block_count_cap;
 
-    wire [2:0] consumer_bin_cap_sync =
-        gray_to_bin3(consumer_gray_cap_sync);
-    assign producer_level_cap = producer_bin_cap - consumer_bin_cap_sync;
+    assign producer_level_cap = producer_bin_cap - consumer_bin_cap_q;
     assign slot_available_cap = (producer_level_cap < 3'd4);
     assign next_block_permit_cap = (producer_level_cap < 3'd3);
     // The shared 16-channel ring emits one global done/commit pulse only
@@ -164,6 +166,7 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
             producer_gray_cap <= 3'd0;
             consumer_gray_cap_meta <= 3'd0;
             consumer_gray_cap_sync <= 3'd0;
+            consumer_bin_cap_q <= 3'd0;
             producer_capacity_stop <= 1'b0;
             producer_error_cap <= 1'b0;
             producer_block_count_cap <= 16'd0;
@@ -172,12 +175,14 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
             producer_gray_cap <= 3'd0;
             consumer_gray_cap_meta <= 3'd0;
             consumer_gray_cap_sync <= 3'd0;
+            consumer_bin_cap_q <= 3'd0;
             producer_capacity_stop <= 1'b0;
             producer_error_cap <= 1'b0;
             producer_block_count_cap <= 16'd0;
         end else begin
             consumer_gray_cap_meta <= consumer_gray_fast;
             consumer_gray_cap_sync <= consumer_gray_cap_meta;
+            consumer_bin_cap_q <= gray_to_bin3(consumer_gray_cap_sync);
             if (shared_input_done_now) begin
                 if (capture_enable_cap && !next_block_permit_cap)
                     producer_capacity_stop <= 1'b1;
@@ -248,6 +253,7 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
     reg [9:0] payload_bytes;
     reg [7:0] frame_words;
     reg [7:0] frame_words_issued;
+    reg       frame_length_match_q;
     reg [11:0] frame_free_words_q;
 
     reg [5:0] read_issue_count;
@@ -447,9 +453,9 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
         (scan_bundle_mask_q == 5'b01000) ||
         (scan_bundle_mask_q == 5'b10000);
 
-    wire rle_bundle_enqueue = rle_running_q && scan_bundle_valid_q;
-    wire rle_token_take = rle_running_q && !bundle_empty &&
-                          (!rle_half_valid || emit_can_load);
+    wire rle_bundle_enqueue = scan_bundle_valid_q;
+    wire rle_token_take = !bundle_empty &&
+                           (!rle_half_valid || emit_can_load);
     wire rle_bundle_dequeue = rle_token_take &&
                               head_last_q;
     wire rle_bundle_accept = rle_bundle_enqueue &&
@@ -460,7 +466,7 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
     wire rle_can_issue = (read_issue_count < 6'd32) &&
                          (rle_reservation_count < 3'd6);
     wire rle_issue_event = rle_running_q && rle_can_issue;
-    wire rle_scan_reservation_release = rle_running_q && scan_release_q;
+    wire rle_scan_reservation_release = scan_release_q;
     wire rle_final_token_take = rle_bundle_dequeue && scan_done &&
         !scan_word_valid && bundle_one &&
         !rle_bundle_enqueue;
@@ -515,6 +521,7 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
             payload_bytes <= 10'd0;
             frame_words <= 8'd0;
             frame_words_issued <= 8'd0;
+            frame_length_match_q <= 1'b1;
             frame_free_words_q <= 12'd0;
             read_issue_count <= 6'd0;
             read_response_count <= 6'd0;
@@ -610,12 +617,14 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
             raw_channel_count <= 16'd0;
             rle_channel_count <= 16'd0;
             frame_free_words_q <= 12'd0;
+            frame_length_match_q <= 1'b1;
         end else begin
             producer_gray_fast_meta <= producer_gray_cap;
             producer_gray_fast_sync <= producer_gray_fast_meta;
             producer_error_fast_meta <= producer_error_cap;
             producer_error_fast_sync <= producer_error_fast_meta;
             frame_free_words_q <= frame_free_words;
+            frame_length_match_q <= (frame_words_issued == frame_words);
             ring_rd_en <= 4'd0;
             meta_response_valid_q <= 1'b0;
             meta_decoded_valid_q <= 1'b0;
@@ -863,7 +872,7 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
             // case so state decoding is absent from these register inputs.
             // RAW responses may update this context, but cannot enqueue while
             // RAW is active; ST_CH_SELECT resets it before the next RLE scan.
-            if (scan_word_valid) begin
+            if (scan_word_valid && rle_running_q) begin
                 scan_started <= 1'b1;
                 scan_prev_byte <= scan_b3;
                 scan_run_length <= scan_run_length_next;
@@ -878,10 +887,20 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
             case (state)
                 ST_IDLE: begin
                     if (!consumer_empty) begin
-                        active_group <= 2'd0;
-                        active_ch_mask_q <= channel_enable_fast[3:0];
-                        block_id <= release_count;
-                        state <= ST_GROUP;
+                        if (trigger_enable_fast && !trigger_fired_fast) begin
+                            if (consumer_level_fast >
+                                {1'b0, pretrigger_keep_fast}) begin
+                                consumer_bin_fast <= consumer_bin_fast + 3'd1;
+                                consumer_gray_fast <= bin_to_gray3(
+                                    consumer_bin_fast + 3'd1);
+                                release_count <= release_count + 16'd1;
+                            end
+                        end else begin
+                            active_group <= 2'd0;
+                            active_ch_mask_q <= channel_enable_fast[3:0];
+                            block_id <= release_count;
+                            state <= ST_GROUP;
+                        end
                     end
                 end
 
@@ -1209,7 +1228,7 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
 
                 ST_FRAME_DRAIN: begin
                     if (!frame_valid) begin
-                        if (frame_words_issued != frame_words) begin
+                        if (!frame_length_match_q) begin
                             encoder_error <= 1'b1;
 `ifdef SIM
                             $display("ERROR pb_stats_replay_word_pipeline: frame word mismatch expected=%0d got=%0d",

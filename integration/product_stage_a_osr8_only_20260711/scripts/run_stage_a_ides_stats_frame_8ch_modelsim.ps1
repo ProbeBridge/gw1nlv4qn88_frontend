@@ -74,15 +74,18 @@ $relativeSources = @(
     "rtl\pb_fast_clock_75_20260712.v",
     "rtl\pb_tlvds_ides8_8ch_20260712.v",
     "rtl\pb_synthetic_counter16_cm_20260712.v",
+    "rtl\pb_sample_trigger_8ch_20260712.v",
     "rtl\pb_cm_ring_stats_16ch_shared_20260712.v",
     "rtl\pb_stats_replay_encoder_20260712.v",
     "rtl\pb_stats_replay_encoder_word_pipeline_20260712.v",
     "rtl\pb_frame_async_fifo_20260711.v",
     "rtl\pb_frame_sync_fifo_20260712.v",
+    "rtl\pb_frame_burst_reader_20260712.v",
     "rtl\pb_frame_reg_overlay_product_20260712.v",
     "rtl\pb_stage_a_ides_stats_frame_8ch_top_20260712.v",
     "sim\tb_pb_sample_clock_ctrl_80_20260712.v",
     "sim\tb_pb_spi_reg_bridge_fastclk_20260712.v",
+    "sim\tb_pb_sample_trigger_8ch_20260712.v",
     "sim\tb_pb_cm_ring_stats_16ch_shared_20260712.v",
     "sim\tb_pb_stats_replay_encoder_word_pipeline_20260712.v",
     "sim\tb_pb_stats_boundary_20260712.v",
@@ -102,6 +105,7 @@ $vmapLog = Join-Path $outDir "vmap.log"
 $vlogLog = Join-Path $outDir "vlog.log"
 $clockLog = Join-Path $outDir "vsim_sample_clock_ctrl.log"
 $spiLog = Join-Path $outDir "vsim_spi_fastclk.log"
+$triggerLog = Join-Path $outDir "vsim_trigger.log"
 $ringLog = Join-Path $outDir "vsim_shared_ring.log"
 $encoderLog = Join-Path $outDir "vsim_word_pipeline_encoder.log"
 $boundaryLog = Join-Path $outDir "vsim_boundary.log"
@@ -159,6 +163,21 @@ try {
     }
     if ($spiText -notmatch 'PASS tb_pb_spi_reg_bridge_fastclk_20260712') {
         throw "Fast-clock SPI ModelSim ended without the required PASS marker; see $spiLog"
+    }
+
+    $triggerOutput = & $vsim -c -quiet `
+        tb_pb_sample_trigger_8ch_20260712 -do $doFile 2>&1
+    $triggerExit = $LASTEXITCODE
+    $triggerOutput | Tee-Object -FilePath $triggerLog
+    $triggerText = $triggerOutput -join "`n"
+    if ($triggerExit -ne 0) {
+        throw "trigger vsim failed with exit code $triggerExit; see $triggerLog"
+    }
+    if ($triggerText -match '(?im)\*\*\s+(Fatal|Error)|\bFAIL\b|Errors:\s*[1-9]') {
+        throw "Trigger ModelSim reported a fatal/error/failure; see $triggerLog"
+    }
+    if ($triggerText -notmatch 'PASS tb_pb_sample_trigger_8ch_20260712') {
+        throw "Trigger ModelSim ended without the required PASS marker; see $triggerLog"
     }
 
     $ringOutput = & $vsim -c -quiet `
@@ -228,6 +247,7 @@ try {
     Write-Host "ModelSim: $modelSimDir"
     Write-Host "Sample clock: $clockLog"
     Write-Host "Fast-clock SPI: $spiLog"
+    Write-Host "Trigger: $triggerLog"
     Write-Host "Shared ring: $ringLog"
     Write-Host "Encoder: $encoderLog"
     Write-Host "Boundary: $boundaryLog"

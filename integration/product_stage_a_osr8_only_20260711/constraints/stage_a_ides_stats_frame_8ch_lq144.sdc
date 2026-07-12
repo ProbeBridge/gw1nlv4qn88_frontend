@@ -14,3 +14,4 @@ create_clock -name encoder_fast_75m -period 13.333 -waveform {0.000 6.667} [get_
 set_clock_groups -asynchronous -group [get_clocks {osc_50m}] -group [get_clocks {sample_pll_clkout_max400 sample_pll_clkoutd_max20 sample_fclk_max400 sample_pclk_max100}] -group [get_clocks {encoder_fast_75m}]
 
 report_timing -setup -from_clock [get_clocks {encoder_fast_75m}] -to_clock [get_clocks {encoder_fast_75m}] -max_paths 50 -max_common_paths 1
+report_timing -setup -from_clock [get_clocks {sample_pclk_max100}] -to_clock [get_clocks {sample_pclk_max100}] -max_paths 50 -max_common_paths 1

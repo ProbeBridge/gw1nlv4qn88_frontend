@@ -1,6 +1,6 @@
 # Board Validation Log
 
-本目录记录 Stage-A active bitstream 的板级验证方法和结果。当前 build 是 LV4 8ch CM ring/statistics `BUILD_ID=0x3c`；历史 `0x3a/0x3b` 结果不能替代当前板测。
+本目录记录 Stage-A active bitstream 的板级验证方法和结果。当前 build 是 LV4 8ch CM ring/statistics/burst/trigger `BUILD_ID=0x40`；历史 `0x3a..0x3f` 结果不能替代当前板测。
 
 ## Fixed Hardware Wiring
 
@@ -30,11 +30,11 @@ SPI 时序抓波必须设置 CS 下降沿触发，避免错过 transaction 起�
 
 ## Active Validation
 
-- `2026-07-12_stage_a_8ch_lv4_validation.md`: `BUILD_ID=0x3c` LV4 8ch shared-ring/statistics/E3 frame build，已通过 OpenOCD SRAM、synthetic 和真实 IDES USB-SPI 板测。
-  P4 SPI 的当前验证上限和产品默认值为 `15MHz`。
+- `2026-07-12_stage_a_8ch_build40_burst_trigger_validation.md`: `BUILD_ID=0x40` LV4 8ch shared-ring/statistics/E3 frame build，已通过 OpenOCD SRAM、post-IDES counter16、32/64-byte burst、trigger、abort fail-stop 和稳定性板测。P4 SPI 的当前验证上限和产品默认值为 `15MHz`。
 
 ## Historical Validation
 
+- `2026-07-12_stage_a_8ch_lv4_validation.md`: 历史 `BUILD_ID=0x3c` LV4 8ch baseline。
 - `2026-07-12_stage_a_nofilter_sdiv20_board_validation.md`: 历史 `BUILD_ID=0x3a` 的 SDIV20/no-filter 结果，仅用于回溯旧 bitstream。
 
 ## Stage Template
