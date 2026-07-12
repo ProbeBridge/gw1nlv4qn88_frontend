@@ -42,6 +42,8 @@ XFER_REQUEST_FMT = f"<HHI{MAX_XFER_BYTES}s"
 RESULT_FMT = f"<IHHIIiII{MAX_XFER_BYTES}s"
 RESULT_SIZE = 92
 RESULT_MAGIC = 0x46535052
+DEFAULT_SPI_CLOCK_HZ = 15_000_000
+DEFAULT_EXPECTED_BUILD_ID = 0x3C
 
 REG_VERSION = 0x00
 REG_BUILD_ID = 0x01
@@ -814,7 +816,12 @@ def build_arg_parser():
     parser.add_argument("--capture-ms", type=float, default=0.5)
     parser.add_argument("--settle-ms", type=float, default=5.0)
     parser.add_argument("--timeout-ms", type=int, default=1000)
-    parser.add_argument("--clock", type=int, default=1_000_000)
+    parser.add_argument(
+        "--clock",
+        type=int,
+        default=DEFAULT_SPI_CLOCK_HZ,
+        help="P4 SPI clock in Hz (default: validated 15 MHz maximum for BUILD_ID 0x3c)",
+    )
     parser.add_argument("--mode", type=int, default=0)
     parser.add_argument(
         "--profile",
@@ -822,7 +829,9 @@ def build_arg_parser():
         default="keep",
     )
     parser.add_argument("--expected-version", type=parse_int, default=0xA8)
-    parser.add_argument("--expected-build-id", type=parse_int, default=0x3B)
+    parser.add_argument(
+        "--expected-build-id", type=parse_int, default=DEFAULT_EXPECTED_BUILD_ID
+    )
     parser.add_argument("--skip-identity-check", action="store_true")
     parser.add_argument(
         "--json",

@@ -42,4 +42,29 @@ run. Result:
 
 The host validator was updated from the obsolete 15-run policy to the current
 dual-sideband policy: RLE is valid for 1..63 runs (2..126 bytes), and 64 or
-more runs use RAW. Its 12 unit tests pass, including an explicit 63-run case.
+more runs use RAW. Its 13 unit tests pass, including an explicit 63-run case
+and the active 15 MHz / `0x3c` defaults.
+
+## P4 SPI Maximum Stable Clock
+
+The P4 firmware permits up to 40 MHz, but the 75 MHz oversampled FPGA SPI
+slave is the limiting side. Independent-reset frame tests and no-retry
+register stress tests established the product limit:
+
+- 15.000 MHz: 100,784 single-attempt transactions, zero mismatches in 46.03 s.
+- 15.000 MHz: ten consecutive captures without reset, two strict counter16
+  frames per capture, zero parser or data failures.
+- 15.001 MHz: first mismatch after 24 transactions.
+- Higher rates produced corrupted identity bytes, `0xee`, bad frame headers,
+  or invalid padding.
+
+The active validator now defaults to exactly 15 MHz and `BUILD_ID=0x3c`.
+Generic HBProbe defaults remain at 1 MHz because other FPGA images were not
+validated at this rate. Evidence:
+
+```powershell
+python scripts/stress_stage_a_spi_clock.py --iterations 25000
+```
+
+- `board_validation/captures/stage_a_8ch_lv4_spi_15m_stability_20260712.json`
+- `board_validation/captures/stage_a_8ch_lv4_synthetic_spi_15m_default_20260712.json`

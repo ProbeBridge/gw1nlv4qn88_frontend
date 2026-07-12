@@ -8,6 +8,7 @@
 - `scripts/run_gowin_stage_a_ides_stats_frame_8ch_lq144.ps1`: 单进程构建当前 LV4 8ch 工程。
 - `scripts/run_stage_a_ides_stats_frame_8ch_modelsim.ps1`: 当前 LV4 8ch ModelSim 回归入口。
 - `scripts/validate_stage_a_ides_stats_frame_spi.py`: 当前 USB-SPI frame readback 校验脚本。
+- `scripts/stress_stage_a_spi_clock.py`: P4 SPI 单次读回、无重试的寄存器长测脚本。
 - `board_validation/2026-07-12_stage_a_8ch_lv4_validation.md`: 当前 `BUILD_ID=0x3c` 的仿真、P&R、OpenOCD SRAM 和 USB-SPI 板测报告。
 
 ## Current Baseline
@@ -25,6 +26,7 @@
 - `CAPTURE_CTRL0[2:1]` 仅作为 reserved shadow，非零 start 必须拒绝。
 - frame FIFO full/overflow 后 FPGA 必须自动停止采样。
 - 当前接口保持 `VERSION=0xa8`、`BUILD_ID=0x3c`。ModelSim 已通过 CM byte order、slot wrap、63/64-run、RAW/RLE frame、clear/restart、容量停止和吞吐断言。LV4 P&R setup/hold TNS 均为 0，并已完成 10MHz OpenOCD SRAM 下载、8ch synthetic counter16 和真实 IDES USB-SPI frame readback。
+- 当前产品验证器默认将 P4 SPI master 配置为 `15MHz`。该频率通过 100,784 次无重试寄存器事务和连续 10 轮双帧校验；`15.001MHz` 已出现数据错误，不得继续上调。
 
 ## Deprecated Code
 

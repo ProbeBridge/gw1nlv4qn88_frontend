@@ -52,6 +52,11 @@ def rle_bytes(data):
 
 
 class ProductFrameParserTest(unittest.TestCase):
+    def test_active_hardware_defaults(self):
+        args = validator.build_arg_parser().parse_args([])
+        self.assertEqual(args.clock, 15_000_000)
+        self.assertEqual(args.expected_build_id, 0x3C)
+
     def test_synthetic_single_rle_channel(self):
         # Counter bit 0 is 0xaa in every channel-major byte for an aligned block.
         words = [

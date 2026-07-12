@@ -31,6 +31,7 @@ SPI 时序抓波必须设置 CS 下降沿触发，避免错过 transaction 起�
 ## Active Validation
 
 - `2026-07-12_stage_a_8ch_lv4_validation.md`: `BUILD_ID=0x3c` LV4 8ch shared-ring/statistics/E3 frame build，已通过 OpenOCD SRAM、synthetic 和真实 IDES USB-SPI 板测。
+  P4 SPI 的当前验证上限和产品默认值为 `15MHz`。
 
 ## Historical Validation
 
