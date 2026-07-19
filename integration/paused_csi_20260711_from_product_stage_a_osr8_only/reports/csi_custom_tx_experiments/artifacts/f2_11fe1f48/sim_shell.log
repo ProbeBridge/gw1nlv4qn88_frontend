@@ -1,0 +1,14 @@
+# vsim -c -lib D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\artifacts\f2_11fe1f48\sim_shell_work tb_pb_csi2_custom_tx_shell_phy_bundle_f2_fixed_gap0 -l D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\artifacts\f2_11fe1f48\sim_shell.log -do "log -r /*; run -all; quit -f" 
+# Start time: 19:40:24 on Jul 19,2026
+# Loading D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\artifacts\f2_11fe1f48\sim_shell_work.tb_pb_csi2_custom_tx_shell_phy_bundle_f2_fixed_gap0
+# Loading D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\artifacts\f2_11fe1f48\sim_shell_work.pb_csi2_custom_tx_shell
+# Loading D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\artifacts\f2_11fe1f48\sim_shell_work.pb_spi_reg_bridge_20260711
+# Loading D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\artifacts\f2_11fe1f48\sim_shell_work.pb_csi2_custom_packet_dphy_2lane
+# Loading D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\artifacts\f2_11fe1f48\sim_shell_work.MIPI_TX_Advance_TLVDS_Top
+# log -r /*
+#  run -all
+# PASS: F2 fixed-zero-gap shell PHY bundle, 548 packet bytes, HS/LP alignment, telemetry, gap ABI
+# ** Note: $finish    : D:/hbpn/gw1nlv4qn88_frontend/integration/paused_csi_20260711_from_product_stage_a_osr8_only/reports/csi_custom_tx_experiments/artifacts/f2_11fe1f48/src/project/tb_pb_csi2_custom_tx_shell_phy_bundle_f2_fixed_gap0.v(266)
+#    Time: 8879592 ns  Iteration: 1  Instance: /tb_pb_csi2_custom_tx_shell_phy_bundle_f2_fixed_gap0
+# End time: 19:40:59 on Jul 19,2026, Elapsed time: 0:00:35
+# Errors: 0, Warnings: 0

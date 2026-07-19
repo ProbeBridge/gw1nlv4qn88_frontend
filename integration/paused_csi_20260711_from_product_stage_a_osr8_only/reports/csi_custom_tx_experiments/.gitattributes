@@ -1,0 +1,4 @@
+# Preserve byte-exact files covered by the frozen SHA-256 manifests.
+common/** -text
+build_f1_custom_2lane_500m_1920x546/** -text
+artifacts/f2_11fe1f48/** -text
