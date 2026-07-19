@@ -208,6 +208,7 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
 
     reg [2:0] producer_gray_fast_meta;
     reg [2:0] producer_gray_fast_sync;
+    reg [2:0] producer_bin_fast_q;
     reg       producer_error_fast_meta;
     reg       producer_error_fast_sync;
     reg [2:0] consumer_bin_fast;
@@ -216,7 +217,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
     reg [1:0] active_group;
     reg [3:0] active_ch_mask_q;
     reg [1:0] payload_channel;
-    reg [15:0] block_id;
 
     reg [5:0] meta0;
     reg [5:0] meta1;
@@ -253,7 +253,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
     reg [9:0] payload_bytes;
     reg [7:0] frame_words;
     reg [7:0] frame_words_issued;
-    reg       frame_length_match_q;
     reg [11:0] frame_free_words_q;
 
     reg [5:0] read_issue_count;
@@ -284,6 +283,10 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
     // Simulation-visible occupancy mirror. Datapath control uses the one-hot
     // level so a binary comparator does not fan out across the wide FIFO.
     reg [2:0]  bundle_count_q;
+    // Head payload is intentionally not cleared. bundle_level_oh_q gates all
+    // consumers, and the first enqueue into an empty queue overwrites every
+    // field. Keeping empty-queue state out of this wide register cone avoids
+    // a high-fanout state/clear path without changing queue semantics.
     reg [4:0]  head_mask_q;
     reg [79:0] head_tokens_q;
     reg [15:0] head_token_q;
@@ -298,10 +301,8 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
     wire bundle_more_than_one = |bundle_level_oh_q[4:2];
     wire bundle_full = bundle_level_oh_q[4];
 
-    wire [2:0] producer_bin_fast_sync =
-        gray_to_bin3(producer_gray_fast_sync);
-    assign consumer_level_fast = producer_bin_fast_sync - consumer_bin_fast;
-    wire consumer_empty = (consumer_gray_fast == producer_gray_fast_sync);
+    assign consumer_level_fast = producer_bin_fast_q - consumer_bin_fast;
+    wire consumer_empty = consumer_gray_fast == producer_gray_fast_sync;
     assign error = encoder_error | producer_error_fast_sync;
 
     wire [3:0] active_ch_mask = active_ch_mask_q;
@@ -459,7 +460,7 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
     wire rle_bundle_dequeue = rle_token_take &&
                               head_last_q;
     wire rle_bundle_accept = rle_bundle_enqueue &&
-                             (!bundle_full || rle_bundle_dequeue);
+                              (!bundle_full || rle_bundle_dequeue);
     wire [101:0] scan_bundle_entry = {
         scan_bundle_last, scan_bundle_mask_q, scan_bundle_tokens_q,
         first_bundle_token(scan_bundle_mask_q, scan_bundle_tokens_q)};
@@ -475,6 +476,7 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
         if (reset) begin
             producer_gray_fast_meta <= 3'd0;
             producer_gray_fast_sync <= 3'd0;
+            producer_bin_fast_q <= 3'd0;
             producer_error_fast_meta <= 1'b0;
             producer_error_fast_sync <= 1'b0;
             consumer_bin_fast <= 3'd0;
@@ -485,7 +487,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
             active_group <= 2'd0;
             active_ch_mask_q <= 4'd0;
             payload_channel <= 2'd0;
-            block_id <= 16'd0;
             meta0 <= 6'h3f;
             meta1 <= 6'h3f;
             meta2 <= 6'h3f;
@@ -521,7 +522,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
             payload_bytes <= 10'd0;
             frame_words <= 8'd0;
             frame_words_issued <= 8'd0;
-            frame_length_match_q <= 1'b1;
             frame_free_words_q <= 12'd0;
             read_issue_count <= 6'd0;
             read_response_count <= 6'd0;
@@ -539,10 +539,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
             scan_bundle_tokens_q <= 80'd0;
             bundle_level_oh_q <= 5'b00001;
             bundle_count_q <= 3'd0;
-            head_mask_q <= 5'd0;
-            head_tokens_q <= 80'd0;
-            head_token_q <= 16'd0;
-            head_last_q <= 1'b0;
             rle_running_q <= 1'b0;
             rle_reservation_count <= 3'd0;
             rle_half_valid <= 1'b0;
@@ -559,6 +555,7 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
         end else if (fast_clear) begin
             producer_gray_fast_meta <= 3'd0;
             producer_gray_fast_sync <= 3'd0;
+            producer_bin_fast_q <= 3'd0;
             producer_error_fast_meta <= 1'b0;
             producer_error_fast_sync <= 1'b0;
             consumer_bin_fast <= 3'd0;
@@ -568,7 +565,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
             state <= ST_IDLE;
             active_group <= 2'd0;
             active_ch_mask_q <= 4'd0;
-            block_id <= 16'd0;
             meta_collecting_q <= 1'b0;
             meta_issue_channel <= 2'd0;
             meta_issue_word31 <= 1'b0;
@@ -603,10 +599,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
             scan_bundle_tokens_q <= 80'd0;
             bundle_level_oh_q <= 5'b00001;
             bundle_count_q <= 3'd0;
-            head_mask_q <= 5'd0;
-            head_tokens_q <= 80'd0;
-            head_token_q <= 16'd0;
-            head_last_q <= 1'b0;
             rle_running_q <= 1'b0;
             rle_reservation_count <= 3'd0;
             rle_half_valid <= 1'b0;
@@ -617,14 +609,13 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
             raw_channel_count <= 16'd0;
             rle_channel_count <= 16'd0;
             frame_free_words_q <= 12'd0;
-            frame_length_match_q <= 1'b1;
         end else begin
             producer_gray_fast_meta <= producer_gray_cap;
             producer_gray_fast_sync <= producer_gray_fast_meta;
+            producer_bin_fast_q <= gray_to_bin3(producer_gray_fast_sync);
             producer_error_fast_meta <= producer_error_cap;
             producer_error_fast_sync <= producer_error_fast_meta;
             frame_free_words_q <= frame_free_words;
-            frame_length_match_q <= (frame_words_issued == frame_words);
             ring_rd_en <= 4'd0;
             meta_response_valid_q <= 1'b0;
             meta_decoded_valid_q <= 1'b0;
@@ -700,7 +691,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                     if (meta_response_seen_next == 4'hf) begin
                         meta_collecting_q <= 1'b0;
                         if (meta_worst_case_space) begin
-                            frame_words_issued <= 8'd0;
                             state <= ST_HDR0;
                         end else begin
                             // The registered exact total is visible in
@@ -743,8 +733,10 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                 end
             end
 
-            if (frame_valid && frame_ready)
+            if (frame_valid && frame_ready) begin
                 frame_valid <= 1'b0;
+                frame_words_issued <= frame_words_issued + 8'd1;
+            end
             // Response flags are one-cycle handoff registers.  Clear them
             // from their own valid state; the RLE-qualified action wires
             // below still decide whether they affect FIFO/credit state.
@@ -773,7 +765,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                         frame_valid <= 1'b1;
                         frame_data <= {16'd0, head_token_q};
                         frame_word_count <= frame_word_count + 32'd1;
-                        frame_words_issued <= frame_words_issued + 8'd1;
                         rle_half_valid <= 1'b0;
                     end else begin
                         rle_half_token <= head_token_q;
@@ -783,7 +774,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                     frame_valid <= 1'b1;
                     frame_data <= {head_token_q, rle_half_token};
                     frame_word_count <= frame_word_count + 32'd1;
-                    frame_words_issued <= frame_words_issued + 8'd1;
                     rle_half_valid <= 1'b0;
                 end
 
@@ -793,11 +783,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                         head_mask_q <= bundle_tail0_q[100:96];
                         head_tokens_q <= bundle_tail0_q[95:16];
                         head_token_q <= bundle_tail0_q[15:0];
-                    end else begin
-                        head_last_q <= 1'b0;
-                        head_mask_q <= 5'd0;
-                        head_tokens_q <= 80'd0;
-                        head_token_q <= 16'd0;
                     end
                     // Entries beyond bundle_count are don't-care, so both
                     // shifts are unconditional and avoid count guards.
@@ -898,7 +883,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                         end else begin
                             active_group <= 2'd0;
                             active_ch_mask_q <= channel_enable_fast[3:0];
-                            block_id <= release_count;
                             state <= ST_GROUP;
                         end
                     end
@@ -931,6 +915,7 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                         rle_mask <= 4'd0;
                         payload_bytes <= 10'd0;
                         frame_words <= 8'd3;
+                        frame_words_issued <= 8'd0;
                         meta_issue_channel <= 2'd0;
                         meta_issue_word31 <= 1'b1;
                         meta_issue_done <= 1'b0;
@@ -958,7 +943,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
 
                 ST_CALC: begin
                     if (frame_free_words_q >= {4'd0, frame_words}) begin
-                        frame_words_issued <= 8'd0;
                         state <= ST_HDR0;
                     end else
                         capacity_stop <= 1'b1;
@@ -971,9 +955,8 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                         frame_valid <= 1'b1;
                         frame_data <= {8'hf7, 1'b0,
                             source_synthetic_fast, active_group,
-                            active_ch_mask, block_id};
+                            active_ch_mask, release_count};
                         frame_word_count <= frame_word_count + 32'd1;
-                        frame_words_issued <= frame_words_issued + 8'd1;
                         state <= ST_HDR1;
                     end
                 end
@@ -985,7 +968,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                                        consumer_bin_fast[1:0], frame_words,
                                        payload_bytes};
                         frame_word_count <= frame_word_count + 32'd1;
-                        frame_words_issued <= frame_words_issued + 8'd1;
                         state <= ST_HDR2;
                     end
                 end
@@ -995,7 +977,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                         frame_valid <= 1'b1;
                         frame_data <= {size3, size2, size1, size0};
                         frame_word_count <= frame_word_count + 32'd1;
-                        frame_words_issued <= frame_words_issued + 8'd1;
                         payload_channel <= 2'd0;
                         payload_enabled_q <= active_ch_mask[0];
                         payload_rle_q <= rle_mask[0];
@@ -1021,10 +1002,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                         scan_release_q <= 1'b0;
                         bundle_level_oh_q <= 5'b00001;
                         bundle_count_q <= 3'd0;
-                        head_mask_q <= 5'd0;
-                        head_tokens_q <= 80'd0;
-                        head_token_q <= 16'd0;
-                        head_last_q <= 1'b0;
                         rle_running_q <= 1'b1;
                         // The word0 request issued below owns one reservation.
                         rle_reservation_count <= 3'd1;
@@ -1066,7 +1043,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                             frame_valid <= 1'b1;
                             frame_data <= scan_word_data;
                             frame_word_count <= frame_word_count + 32'd1;
-                            frame_words_issued <= frame_words_issued + 8'd1;
                             read_response_count <=
                                 read_response_count + 6'd1;
                             scan_word_valid <= 1'b0;
@@ -1138,7 +1114,8 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                         scan_word_valid <= 1'b1;
                         scan_word_data <= selected_ring_data[31:0];
                         scan_word_index <= read_response_count[4:0];
-                        read_response_count <= read_response_count + 6'd1;
+                        read_response_count <=
+                            read_response_count + 6'd1;
                     end
 
                     if (rle_final_token_take) begin
@@ -1185,7 +1162,6 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
                             frame_valid <= 1'b1;
                             frame_data <= {16'd0, rle_half_token};
                             frame_word_count <= frame_word_count + 32'd1;
-                            frame_words_issued <= frame_words_issued + 8'd1;
                             rle_half_valid <= 1'b0;
                         end
                         if (payload_channel == 2'd3) begin
@@ -1228,7 +1204,7 @@ module pb_stats_replay_encoder_word_pipeline_20260712 (
 
                 ST_FRAME_DRAIN: begin
                     if (!frame_valid) begin
-                        if (!frame_length_match_q) begin
+                        if (frame_words_issued != frame_words) begin
                             encoder_error <= 1'b1;
 `ifdef SIM
                             $display("ERROR pb_stats_replay_word_pipeline: frame word mismatch expected=%0d got=%0d",

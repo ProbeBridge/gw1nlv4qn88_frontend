@@ -1,0 +1,15 @@
+open_project fpga_product_csi_8ch_1g_lq144.gprj
+set_device -name GW1N-4B GW1N-LV4LQ144C6/I5
+set_option -top_module pb_stage_a_ides_stats_frame_csi_8ch_top_20260719
+set_option -output_base_name fpga_product_csi_8ch_1g_lq144
+set_option -use_jtag_as_gpio 0
+set_option -use_sspi_as_gpio 1
+set_option -use_mspi_as_gpio 1
+set_option -timing_driven 1
+set_option -clock_route_order 0
+set_option -replicate_resources 0
+set_option -place_option 1
+set_option -route_option 1
+set_option -gen_text_timing_rpt 1
+run all
+exit

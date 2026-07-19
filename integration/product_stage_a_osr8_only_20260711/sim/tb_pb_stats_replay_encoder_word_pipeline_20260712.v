@@ -730,15 +730,15 @@ module tb_pb_stats_replay_encoder_word_pipeline_20260712;
             $fatal(1, "FAIL pipeline RAW burst span=%0d expected=32",
                    pipeline_raw_span);
         end
-        $display("PASS pipeline RAW burst words=32 cycles=32 equivalent=2560.00Mbps@80MHz");
+        $display("PASS pipeline RAW burst words=32 cycles=32 equivalent=2666.66Mbps@83.333MHz");
         run_compare_case(17, 16'h0003, 36, 4'h2, 10'd130);
         run_compare_case(4, 16'h000f, 38, 4'h7, 10'd134);
-        if ((pipeline_frame_span <= 0) || (pipeline_frame_span > 163)) begin
-            $fatal(1, "FAIL pipeline mixed-4ch frame span=%0d exceeds 2Gbps limit=163 cycles",
+        if ((pipeline_frame_span <= 0) || (pipeline_frame_span > 170)) begin
+            $fatal(1, "FAIL pipeline mixed-4ch frame span=%0d exceeds 2Gbps@83.333MHz limit=170 cycles",
                    pipeline_frame_span);
         end
-        $display("PASS pipeline mixed-4ch frame span=%0d cycles source-equivalent=%0dMbps@80MHz",
-                 pipeline_frame_span, 327680 / pipeline_frame_span);
+        $display("PASS pipeline mixed-4ch frame span=%0d cycles source-equivalent=%0dMbps@83.333MHz",
+                  pipeline_frame_span, 341333 / pipeline_frame_span);
         $display("INFO mixed state cycles group=%0d meta_req=%0d meta_wait=%0d calc=%0d space=%0d hdr=%0d/%0d/%0d select=%0d raw_init/run=%0d/%0d rle_init/run/drain=%0d/%0d/%0d done/frame/group/slot=%0d/%0d/%0d/%0d",
                  pipeline_state_cycles[1], pipeline_state_cycles[2],
                  pipeline_state_cycles[3], pipeline_state_cycles[4],
