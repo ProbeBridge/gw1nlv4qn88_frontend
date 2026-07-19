@@ -1,0 +1,86 @@
+﻿===== TX idle =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2146 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+===== stress start =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=95 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=0 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=0 ch=3 mv=2500 alloc=0
+heap: internal_free=435372 internal_largest=360448 psram_free=32414400 psram_largest=31981568
+phy: version=0x00000000 n_lanes_reg=0x00000000 rx=0x00000000 stop=0x00000000 stop_clk=0 stop_d1=0 stop_d0=0
+phy_dbg: csi2_resetn=0x00000000 shutdownz=0x00000000 dphy_rstz=0x00000000 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=n/a override=1 override_value=0x2a applied=none test_ctrl0=0x00000000 test_ctrl1=0x00000000
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x00000000 (hadr=0 vadr=0 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x00000000 dma_req=0x00000000 dmablk=0x00000000 host_ctrl=0x00000000 data_type_cfg=0x00000000 endian_mode=0x00000000
+stress: state=running active=1 last_error=0 stop_requested=0 health=ok
+stress_ring: buffers=4 in_use=0 high_watermark=0 starvation=0 drops=0 alloc=0
+stress_rx: frames=0 bytes=0 last_received=0 elapsed_s=0.000000 MiB_s=0.000 Mbps=0.000
+===== BASELINE =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=95 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=1 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=2199137
+ldo: acquired=1 ch=3 mv=2500 alloc=4193280
+heap: internal_free=435192 internal_largest=360448 psram_free=28220680 psram_largest=27787264
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000001 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+stress: state=running active=1 last_error=0 stop_requested=0 health=ok
+stress_ring: buffers=4 in_use=1 high_watermark=1 starvation=0 drops=0 alloc=4193280
+stress_rx: frames=0 bytes=0 last_received=0 elapsed_s=2.220947 MiB_s=0.000 Mbps=0.000
+===== TX enable invoke=2026-07-19T20:33:11.7135718+08:00 returned=2026-07-19T20:33:11.9774886+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2148 rx=[]
+write8 addr=0x00000010 value=0x05
+readback addr=0x00000010 value=0x05
+===== TX disable invoke=2026-07-19T20:34:11.9945892+08:00 returned=2026-07-19T20:34:12.2597705+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2150 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+===== FINAL =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=95 done=13188 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=13189 trans_done=13188 received=1048320 checksum=0x00000000 first_word=0x00000000 elapsed_us=62999136
+ldo: acquired=1 ch=3 mv=2500 alloc=4193280
+heap: internal_free=435192 internal_largest=360448 psram_free=28220680 psram_largest=27787264
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000001 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000024 int_st=0x00000000 flow=0x01c403c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+stress: state=running active=1 last_error=0 stop_requested=0 health=ok
+stress_ring: buffers=4 in_use=1 high_watermark=2 starvation=0 drops=0 alloc=4193280
+stress_rx: frames=13188 bytes=13825244160 last_received=1048320 elapsed_s=63.009730 MiB_s=209.250 Mbps=1755.315
+===== cleanup TX idle =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2152 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+===== cleanup CSI stop =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=95 done=13188 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=13189 trans_done=13188 received=1048320 checksum=0x00000000 first_word=0x00000000 elapsed_us=63495867
+ldo: acquired=1 ch=3 mv=2500 alloc=4193280
+heap: internal_free=435252 internal_largest=360448 psram_free=28220716 psram_largest=27787264
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000024 int_st=0x00000000 flow=0x01c403c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+===== cleanup stress status =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=95 done=13188 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=13189 trans_done=13188 received=1048320 checksum=0x00000000 first_word=0x00000000 elapsed_us=63496365
+ldo: acquired=0 ch=3 mv=2500 alloc=4193280
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000024 int_st=0x00000000 flow=0x01c403c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+stress: state=done active=0 last_error=0 stop_requested=1 health=ok
+stress_ring: buffers=4 in_use=0 high_watermark=2 starvation=0 drops=0 alloc=4193280
+stress_rx: frames=13188 bytes=13825244160 last_received=1048320 elapsed_s=63.496365 MiB_s=207.646 Mbps=1741.863
+host_lower_bound_s=60.017101
+host_upper_bound_s=60.546199
+fs_sha256=dc735c38f668e53e1acb783d4a8c68977d404b18bd377fa28de10ccaec0d1eba

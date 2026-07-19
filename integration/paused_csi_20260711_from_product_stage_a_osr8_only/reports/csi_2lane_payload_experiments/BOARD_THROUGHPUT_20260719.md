@@ -137,6 +137,53 @@ a conservative **1,455.634 Mbps** payload rate; dividing by the deliberate
 start/stop/status overhead.  All CSI and DMA error counters remained zero,
 with no starvation or drops and a PSRAM-ring high-watermark of two of four.
 
+## 1 Gbps/lane result
+
+F4C reaches the GW1N-4 TLVDS target ceiling of 1,000 Mbps on each of two data
+lanes. It keeps F2's verified physical clock convention and zero packet gap,
+then removes the remaining 125 MHz critical cones with independent one-hot
+next-state equations, parallel state-output predecode, and local phase
+counters. PNR reports zero setup/hold violations, setup slack `+0.599 ns`, hold
+slack `+0.536 ns`, and byte-clock Fmax `135.111 MHz`. Resources are 705 logic,
+536 registers, no BSRAM, three OSER8s, two DCSs, and one rPLL.
+
+Ten independent single-frame captures passed 10/10. Every capture contained
+exactly 1,048,320 bytes, checksum `0xd11f88c5`, first word `0x03020100`, 548 HS
+bursts, and 548 SoT bytes. All P4 PHY, packet, boundary, sequence, CRC, data-ID,
+and ECC status fields were zero. Evidence is in
+`../csi_custom_tx_experiments/build_f4c_custom_2lane_1000m_predecode/board/repeat10_board_matrix.csv`.
+
+The 60-second continuous run completed 13,188 frames / 13,825,244,160 bytes.
+Subtracting the initialized baseline from the final P4 counter gives
+60.788783 seconds and a conservative **1,819.447 Mbps** payload rate. Dividing
+by the deliberate 60-second host wait gives a nominal **1,843.366 Mbps**, but
+that value includes SPI enable/disable latency. The exact steady-state RTL
+schedule is 571,358 byte clocks per frame, giving **1,834.787 Mbps** or
+**91.739%** of the 2 Gbps aggregate physical line rate. At that schedule,
+13,188 frames occupy 60.280554 seconds, within the logged host timing bounds.
+The four-buffer PSRAM ring reached a high-watermark of two; starvation, drops,
+CSI error status, CRC/ECC faults, and DMA errors all remained zero. The raw
+evidence is
+`../csi_custom_tx_experiments/build_f4c_custom_2lane_1000m_predecode/board/stress_60s_20260719_203308.log`.
+
+The frozen board image is
+`../csi_custom_tx_experiments/build_f4c_custom_2lane_1000m_predecode/f4c_1000m_timing_clean.fs`
+with SHA-256
+`dc735c38f668e53e1acb783d4a8c68977d404b18bd377fa28de10ccaec0d1eba`.
+
+The 47,198 non-payload clocks in each current frame consist of 43,840 clocks
+for 548 data-lane D-PHY LPX/PREP/ZERO/TRAIL/EXIT sequences, 2,190 clocks for
+CSI SoT/header/CRC, 1,092 line staging clocks, and 76 frame-clock/scheduler
+clocks. The per-packet data-lane transitions are therefore the dominant loss.
+
+For a data-link profile, the highest-return next step is to reshape the same
+1,048,320-byte buffer as 32760 x 32 RAW8. Word count 32760 and P4 bridge
+HADR=4095/VADR=32 are supported by the current receiver ABI. Reducing the
+frame from 548 to 34 bursts while retaining all current D-PHY margins gives a
+cycle-model ceiling of **1,988.641 Mbps**, or **99.432%**. The FPGA change must
+widen the payload-word index from 10 to 14 bits and then repeat timing and
+board validation; this profile has not yet been built or tested at 1 Gbps.
+
 ## P4 DMA path
 
 The current receiver already supplies PSRAM addresses directly to the CSI

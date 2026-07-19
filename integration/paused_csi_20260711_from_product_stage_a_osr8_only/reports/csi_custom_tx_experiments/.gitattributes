@@ -2,3 +2,4 @@
 common/** -text
 build_f1_custom_2lane_500m_1920x546/** -text
 artifacts/f2_11fe1f48/** -text
+build_f4c_custom_2lane_1000m_predecode/** -text whitespace=-trailing-space,cr-at-eol

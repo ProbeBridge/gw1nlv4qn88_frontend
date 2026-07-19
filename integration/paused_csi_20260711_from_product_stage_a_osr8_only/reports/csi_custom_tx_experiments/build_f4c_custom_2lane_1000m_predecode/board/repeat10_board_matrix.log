@@ -1,0 +1,1293 @@
+﻿CSI Bank1=2.5V corrected-clock board matrix
+run_id=20260719_202623
+rates=1000
+drives_mA=3.5
+bit_slips=0
+timeout_ms=1000 settle_ms=1150 ready_timeout_ms=750 observe_ms=50 repeat=10 phy_clock_mhz=20 p4_rate_override_mbps=1000 p4_hsfreq_override=-1 p4_data_lanes=2 p4_resolution=1920x546 configured_frame_bytes=1048320
+bitstream_override=D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\build_f4c_custom_2lane_1000m_predecode\impl\pnr\fpga_csi2_f4c_custom_2lane_1000m_1920x546.fs expected_build_id_override=f4 variant_label_override=f4c_custom_2lane_1000m_gap0 expected_hadr=240 expected_vadr=546 expected_has_hsync=0 expected_received_bytes=1048320 expected_checksum=0xd11f88c5 expected_first_word=0x03020100 continuous=False skip_program=True official_packetizer_reset_gate=True extended_byte_clock_metadata=True official_tx_transform_mask=0x00 official_sot_timing_mask=0x00 idle_control=0x04 expected_hs_bursts=548 expected_hs_active_cycles=28366 expected_sot_b8_count=548
+started=2026-07-19T20:26:23.7525675+08:00
+
+===== program f4c_custom_2lane_1000m_gap0 skipped at 2026-07-19T20:26:23.8155556+08:00 =====
+Using the currently loaded FPGA image; SPI metadata verification follows.
+
+===== SPI config f4c_custom_2lane_1000m_gap0 at 2026-07-19T20:26:24.1108437+08:00 =====
+fpga_spi: initialized=1 last_error=0 clock_hz=1000000 mode=0 irq=0 xfer=1916 tx_bytes=10044 rx_bytes=1452 last_tx=5 last_rx=1 max_xfer=64
+worker: task=1 busy=0 stage=3(done) timeouts=0 recoveries=0 busy_rejects=0 flags=0x07
+p4 pins: CS=IO48 SCK=IO47 DQ0=IO46 DQ1=IO36 DQ2=IO49 DQ3=IO50 IRQ=IO33
+QSPI LA: DQ2=IO49/external CH15 DQ3=IO50/external CH14
+debug: bus_ready=1 pin_levels=0x09(cs=1 sck=0 dq0=0 dq1=1 irq=0 dq2=0 dq3=0) last_pre=0x19(cs=1 sck=0 dq0=0 dq1=1 irq=1 dq2=0 dq3=0) last_post=0x09(cs=1 sck=0 dq0=0 dq1=1 irq=0 dq2=0 dq3=0)
+gpio-test: count=0 cycles=0 last=0x00(cs=0 sck=0 dq0=0 dq1=0 irq=0 dq2=0 dq3=0)
+
+===== SPI magic f4c_custom_2lane_1000m_gap0 at 2026-07-19T20:26:24.4017793+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1917 rx=[c7]
+read8 addr=0x00000000 value=0xc7
+
+===== SPI build f4c_custom_2lane_1000m_gap0 at 2026-07-19T20:26:24.6662458+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1918 rx=[f4]
+read8 addr=0x00000001 value=0xf4
+
+===== SPI rate low f4c_custom_2lane_1000m_gap0 at 2026-07-19T20:26:24.9635799+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1919 rx=[e8]
+read8 addr=0x00000020 value=0xe8
+
+===== SPI rate high f4c_custom_2lane_1000m_gap0 at 2026-07-19T20:26:25.2396629+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1920 rx=[03]
+read8 addr=0x00000021 value=0x03
+
+===== SPI byte clock low f4c_custom_2lane_1000m_gap0 at 2026-07-19T20:26:25.5023108+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1921 rx=[48]
+read8 addr=0x00000022 value=0x48
+
+===== SPI byte clock high f4c_custom_2lane_1000m_gap0 at 2026-07-19T20:26:25.7684577+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1922 rx=[e8]
+read8 addr=0x00000023 value=0xe8
+
+===== SPI byte clock upper f4c_custom_2lane_1000m_gap0 at 2026-07-19T20:26:26.0443939+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1923 rx=[01]
+read8 addr=0x00000029 value=0x01
+
+===== TX disable before f4c_custom_2lane_1000m_gap0 at 2026-07-19T20:26:26.3206642+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=1924 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== CSI config f4c_custom_2lane_1000m_gap0 at 2026-07-19T20:26:26.6633269+08:00 =====
+csi_rx: state=idle active=0 enabled=1 last_error=0 starts=83 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=577303
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x00000000 n_lanes_reg=0x00000000 rx=0x00000000 stop=0x00000000 stop_clk=0 stop_d1=0 stop_d0=0
+phy_dbg: csi2_resetn=0x00000000 shutdownz=0x00000000 dphy_rstz=0x00000000 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=n/a override=1 override_value=0x2a applied=none test_ctrl0=0x00000000 test_ctrl1=0x00000000
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x00000000 (hadr=0 vadr=0 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x00000000 dma_req=0x00000000 dmablk=0x00000000 host_ctrl=0x00000000 data_type_cfg=0x00000000 endian_mode=0x00000000
+
+===== TX idle f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 at 2026-07-19T20:26:26.9609307+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=1926 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 request at 2026-07-19T20:26:27.2618450+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=1928 rx=[]
+write8 addr=0x00000019 value=0x01
+readback addr=0x00000019 value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 status 0 at 2026-07-19T20:26:27.6094630+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1930 rx=[00]
+read8 addr=0x00000019 value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 verify 0 burst low at 2026-07-19T20:26:27.9065822+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1931 rx=[00]
+read8 addr=0x0000001a value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 verify 0 burst high at 2026-07-19T20:26:28.2084172+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1932 rx=[00]
+read8 addr=0x0000001b value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 verify 0 cycles low at 2026-07-19T20:26:28.4973048+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1933 rx=[00]
+read8 addr=0x0000001c value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 verify 0 cycles high at 2026-07-19T20:26:28.7761723+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1934 rx=[00]
+read8 addr=0x0000001d value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 verify 0 B8 low at 2026-07-19T20:26:29.0593523+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1935 rx=[00]
+read8 addr=0x0000001e value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 verify 0 B8 high at 2026-07-19T20:26:29.3450346+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1936 rx=[00]
+read8 addr=0x0000001f value=0x00
+
+===== CSI start f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 at 2026-07-19T20:26:29.6257858+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=84 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=0 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435372 internal_largest=360448 psram_free=32414400 psram_largest=31981568
+phy: version=0x00000000 n_lanes_reg=0x00000000 rx=0x00000000 stop=0x00000000 stop_clk=0 stop_d1=0 stop_d0=0
+phy_dbg: csi2_resetn=0x00000000 shutdownz=0x00000000 dphy_rstz=0x00000000 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=n/a override=1 override_value=0x2a applied=none test_ctrl0=0x00000000 test_ctrl1=0x00000000
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x00000000 (hadr=0 vadr=0 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x00000000 dma_req=0x00000000 dmablk=0x00000000 host_ctrl=0x00000000 data_type_cfg=0x00000000 endian_mode=0x00000000
+
+===== CSI ready poll 1 f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 at 2026-07-19T20:26:29.9134566+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=84 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=1 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=1 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435192 internal_largest=360448 psram_free=32413984 psram_largest=31981568
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000001 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX trigger f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 at 2026-07-19T20:26:30.1712276+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=1937 rx=[]
+write8 addr=0x00000010 value=0x07
+readback addr=0x00000010 value=0x07
+
+===== CSI live status f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 at 2026-07-19T20:26:30.5215001+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=84 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=549531
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== CSI status f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 at 2026-07-19T20:26:31.9169208+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=84 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=549531
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX disable f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 at 2026-07-19T20:26:32.2017401+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=1939 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 burst low at 2026-07-19T20:26:32.4632350+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1941 rx=[24]
+read8 addr=0x0000001a value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 burst high at 2026-07-19T20:26:32.8670579+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1942 rx=[02]
+read8 addr=0x0000001b value=0x02
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 cycles low at 2026-07-19T20:26:33.1362323+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1943 rx=[ce]
+read8 addr=0x0000001c value=0xce
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 cycles high at 2026-07-19T20:26:33.3864877+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1944 rx=[6e]
+read8 addr=0x0000001d value=0x6e
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 B8 low at 2026-07-19T20:26:33.6535704+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1945 rx=[24]
+read8 addr=0x0000001e value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=1 B8 high at 2026-07-19T20:26:33.9161555+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1946 rx=[02]
+read8 addr=0x0000001f value=0x02
+
+===== TX idle f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 at 2026-07-19T20:26:34.2255092+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=1947 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 request at 2026-07-19T20:26:34.4896993+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=1949 rx=[]
+write8 addr=0x00000019 value=0x01
+readback addr=0x00000019 value=0x01
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 status 0 at 2026-07-19T20:26:34.7521586+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1951 rx=[01]
+read8 addr=0x00000019 value=0x01
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 verify 0 burst low at 2026-07-19T20:26:35.0039775+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1952 rx=[00]
+read8 addr=0x0000001a value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 verify 0 burst high at 2026-07-19T20:26:35.2626618+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1953 rx=[00]
+read8 addr=0x0000001b value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 verify 0 cycles low at 2026-07-19T20:26:35.5528783+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1954 rx=[00]
+read8 addr=0x0000001c value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 verify 0 cycles high at 2026-07-19T20:26:35.8238213+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1955 rx=[00]
+read8 addr=0x0000001d value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 verify 0 B8 low at 2026-07-19T20:26:36.0830438+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1956 rx=[00]
+read8 addr=0x0000001e value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 verify 0 B8 high at 2026-07-19T20:26:36.3472763+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1957 rx=[00]
+read8 addr=0x0000001f value=0x00
+
+===== CSI start f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 at 2026-07-19T20:26:36.5962564+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=85 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=0 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435372 internal_largest=360448 psram_free=32414400 psram_largest=31981568
+phy: version=0x00000000 n_lanes_reg=0x00000000 rx=0x00000000 stop=0x00000000 stop_clk=0 stop_d1=0 stop_d0=0
+phy_dbg: csi2_resetn=0x00000000 shutdownz=0x00000000 dphy_rstz=0x00000000 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=n/a override=1 override_value=0x2a applied=none test_ctrl0=0x00000000 test_ctrl1=0x00000000
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x00000000 (hadr=0 vadr=0 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x00000000 dma_req=0x00000000 dmablk=0x00000000 host_ctrl=0x00000000 data_type_cfg=0x00000000 endian_mode=0x00000000
+
+===== CSI ready poll 1 f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 at 2026-07-19T20:26:36.8754937+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=85 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=1 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=1 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435192 internal_largest=360448 psram_free=32413984 psram_largest=31981568
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000001 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX trigger f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 at 2026-07-19T20:26:37.1283448+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=1958 rx=[]
+write8 addr=0x00000010 value=0x07
+readback addr=0x00000010 value=0x07
+
+===== CSI live status f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 at 2026-07-19T20:26:37.4412216+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=85 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=537043
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== CSI status f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 at 2026-07-19T20:26:38.8061048+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=85 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=537043
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX disable f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 at 2026-07-19T20:26:39.0641602+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=1960 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 burst low at 2026-07-19T20:26:39.3544057+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1962 rx=[24]
+read8 addr=0x0000001a value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 burst high at 2026-07-19T20:26:39.6312134+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1963 rx=[02]
+read8 addr=0x0000001b value=0x02
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 cycles low at 2026-07-19T20:26:39.8911592+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1964 rx=[ce]
+read8 addr=0x0000001c value=0xce
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 cycles high at 2026-07-19T20:26:40.1695674+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1965 rx=[6e]
+read8 addr=0x0000001d value=0x6e
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 B8 low at 2026-07-19T20:26:40.4206743+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1966 rx=[24]
+read8 addr=0x0000001e value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=2 B8 high at 2026-07-19T20:26:40.6836611+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1967 rx=[02]
+read8 addr=0x0000001f value=0x02
+
+===== TX idle f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 at 2026-07-19T20:26:40.9438853+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=1968 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 request at 2026-07-19T20:26:41.2061727+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=1970 rx=[]
+write8 addr=0x00000019 value=0x01
+readback addr=0x00000019 value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 status 0 at 2026-07-19T20:26:41.4663051+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1972 rx=[00]
+read8 addr=0x00000019 value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 verify 0 burst low at 2026-07-19T20:26:41.7228894+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1973 rx=[00]
+read8 addr=0x0000001a value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 verify 0 burst high at 2026-07-19T20:26:41.9778490+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1974 rx=[00]
+read8 addr=0x0000001b value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 verify 0 cycles low at 2026-07-19T20:26:42.2391551+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1975 rx=[00]
+read8 addr=0x0000001c value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 verify 0 cycles high at 2026-07-19T20:26:42.5024652+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1976 rx=[00]
+read8 addr=0x0000001d value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 verify 0 B8 low at 2026-07-19T20:26:42.7646597+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1977 rx=[00]
+read8 addr=0x0000001e value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 verify 0 B8 high at 2026-07-19T20:26:43.0215031+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1978 rx=[00]
+read8 addr=0x0000001f value=0x00
+
+===== CSI start f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 at 2026-07-19T20:26:43.2690841+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=86 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=0 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435372 internal_largest=360448 psram_free=32414400 psram_largest=31981568
+phy: version=0x00000000 n_lanes_reg=0x00000000 rx=0x00000000 stop=0x00000000 stop_clk=0 stop_d1=0 stop_d0=0
+phy_dbg: csi2_resetn=0x00000000 shutdownz=0x00000000 dphy_rstz=0x00000000 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=n/a override=1 override_value=0x2a applied=none test_ctrl0=0x00000000 test_ctrl1=0x00000000
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x00000000 (hadr=0 vadr=0 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x00000000 dma_req=0x00000000 dmablk=0x00000000 host_ctrl=0x00000000 data_type_cfg=0x00000000 endian_mode=0x00000000
+
+===== CSI ready poll 1 f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 at 2026-07-19T20:26:43.5503932+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=86 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=1 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=1 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435192 internal_largest=360448 psram_free=32413984 psram_largest=31981568
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000001 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX trigger f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 at 2026-07-19T20:26:43.8068784+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=1979 rx=[]
+write8 addr=0x00000010 value=0x07
+readback addr=0x00000010 value=0x07
+
+===== CSI live status f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 at 2026-07-19T20:26:44.1346799+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=86 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=542288
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== CSI status f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 at 2026-07-19T20:26:45.4928889+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=86 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=542288
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX disable f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 at 2026-07-19T20:26:45.7605443+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=1981 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 burst low at 2026-07-19T20:26:46.0252382+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1983 rx=[24]
+read8 addr=0x0000001a value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 burst high at 2026-07-19T20:26:46.2806382+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1984 rx=[02]
+read8 addr=0x0000001b value=0x02
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 cycles low at 2026-07-19T20:26:46.5417277+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1985 rx=[ce]
+read8 addr=0x0000001c value=0xce
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 cycles high at 2026-07-19T20:26:46.7992664+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1986 rx=[6e]
+read8 addr=0x0000001d value=0x6e
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 B8 low at 2026-07-19T20:26:47.0511811+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1987 rx=[24]
+read8 addr=0x0000001e value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=3 B8 high at 2026-07-19T20:26:47.3072363+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1988 rx=[02]
+read8 addr=0x0000001f value=0x02
+
+===== TX idle f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 at 2026-07-19T20:26:47.5796935+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=1989 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 request at 2026-07-19T20:26:47.8323923+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=1991 rx=[]
+write8 addr=0x00000019 value=0x01
+readback addr=0x00000019 value=0x01
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 status 0 at 2026-07-19T20:26:48.1014680+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1993 rx=[01]
+read8 addr=0x00000019 value=0x01
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 verify 0 burst low at 2026-07-19T20:26:48.3566921+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1994 rx=[00]
+read8 addr=0x0000001a value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 verify 0 burst high at 2026-07-19T20:26:48.6173198+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1995 rx=[00]
+read8 addr=0x0000001b value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 verify 0 cycles low at 2026-07-19T20:26:48.8649272+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1996 rx=[00]
+read8 addr=0x0000001c value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 verify 0 cycles high at 2026-07-19T20:26:49.1181494+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1997 rx=[00]
+read8 addr=0x0000001d value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 verify 0 B8 low at 2026-07-19T20:26:49.3666310+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=1998 rx=[00]
+read8 addr=0x0000001e value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 verify 0 B8 high at 2026-07-19T20:26:49.6250997+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=1999 rx=[00]
+read8 addr=0x0000001f value=0x00
+
+===== CSI start f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 at 2026-07-19T20:26:49.8661448+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=87 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=0 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435372 internal_largest=360448 psram_free=32414400 psram_largest=31981568
+phy: version=0x00000000 n_lanes_reg=0x00000000 rx=0x00000000 stop=0x00000000 stop_clk=0 stop_d1=0 stop_d0=0
+phy_dbg: csi2_resetn=0x00000000 shutdownz=0x00000000 dphy_rstz=0x00000000 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=n/a override=1 override_value=0x2a applied=none test_ctrl0=0x00000000 test_ctrl1=0x00000000
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x00000000 (hadr=0 vadr=0 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x00000000 dma_req=0x00000000 dmablk=0x00000000 host_ctrl=0x00000000 data_type_cfg=0x00000000 endian_mode=0x00000000
+
+===== CSI ready poll 1 f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 at 2026-07-19T20:26:50.1375001+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=87 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=1 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=1 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435192 internal_largest=360448 psram_free=32413984 psram_largest=31981568
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000001 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX trigger f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 at 2026-07-19T20:26:50.3863680+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2000 rx=[]
+write8 addr=0x00000010 value=0x07
+readback addr=0x00000010 value=0x07
+
+===== CSI live status f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 at 2026-07-19T20:26:50.7167438+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=87 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=524285
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== CSI status f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 at 2026-07-19T20:26:52.0841206+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=87 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=524285
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX disable f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 at 2026-07-19T20:26:52.3614383+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2002 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 burst low at 2026-07-19T20:26:52.6081292+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2004 rx=[24]
+read8 addr=0x0000001a value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 burst high at 2026-07-19T20:26:52.8622874+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2005 rx=[02]
+read8 addr=0x0000001b value=0x02
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 cycles low at 2026-07-19T20:26:53.1104279+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2006 rx=[ce]
+read8 addr=0x0000001c value=0xce
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 cycles high at 2026-07-19T20:26:53.3673653+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2007 rx=[6e]
+read8 addr=0x0000001d value=0x6e
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 B8 low at 2026-07-19T20:26:53.6147136+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2008 rx=[24]
+read8 addr=0x0000001e value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=4 B8 high at 2026-07-19T20:26:53.8711057+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2009 rx=[02]
+read8 addr=0x0000001f value=0x02
+
+===== TX idle f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 at 2026-07-19T20:26:54.1257394+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2010 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 request at 2026-07-19T20:26:54.3803604+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2012 rx=[]
+write8 addr=0x00000019 value=0x01
+readback addr=0x00000019 value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 status 0 at 2026-07-19T20:26:54.6624887+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2014 rx=[00]
+read8 addr=0x00000019 value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 verify 0 burst low at 2026-07-19T20:26:54.9185051+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2015 rx=[00]
+read8 addr=0x0000001a value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 verify 0 burst high at 2026-07-19T20:26:55.1860764+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2016 rx=[00]
+read8 addr=0x0000001b value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 verify 0 cycles low at 2026-07-19T20:26:55.4344643+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2017 rx=[00]
+read8 addr=0x0000001c value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 verify 0 cycles high at 2026-07-19T20:26:55.6962327+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2018 rx=[00]
+read8 addr=0x0000001d value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 verify 0 B8 low at 2026-07-19T20:26:55.9639407+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2019 rx=[00]
+read8 addr=0x0000001e value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 verify 0 B8 high at 2026-07-19T20:26:56.2280657+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2020 rx=[00]
+read8 addr=0x0000001f value=0x00
+
+===== CSI start f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 at 2026-07-19T20:26:56.4800115+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=88 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=0 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435372 internal_largest=360448 psram_free=32414400 psram_largest=31981568
+phy: version=0x00000000 n_lanes_reg=0x00000000 rx=0x00000000 stop=0x00000000 stop_clk=0 stop_d1=0 stop_d0=0
+phy_dbg: csi2_resetn=0x00000000 shutdownz=0x00000000 dphy_rstz=0x00000000 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=n/a override=1 override_value=0x2a applied=none test_ctrl0=0x00000000 test_ctrl1=0x00000000
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x00000000 (hadr=0 vadr=0 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x00000000 dma_req=0x00000000 dmablk=0x00000000 host_ctrl=0x00000000 data_type_cfg=0x00000000 endian_mode=0x00000000
+
+===== CSI ready poll 1 f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 at 2026-07-19T20:26:56.7727708+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=88 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=1 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=1 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435192 internal_largest=360448 psram_free=32413984 psram_largest=31981568
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000001 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX trigger f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 at 2026-07-19T20:26:57.0374739+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=2021 rx=[]
+write8 addr=0x00000010 value=0x07
+readback addr=0x00000010 value=0x07
+
+===== CSI live status f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 at 2026-07-19T20:26:57.3576935+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=88 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=562444
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== CSI status f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 at 2026-07-19T20:26:58.7220665+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=88 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=562444
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX disable f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 at 2026-07-19T20:26:58.9727027+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=2023 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 burst low at 2026-07-19T20:26:59.2328931+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2025 rx=[24]
+read8 addr=0x0000001a value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 burst high at 2026-07-19T20:26:59.4873155+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2026 rx=[02]
+read8 addr=0x0000001b value=0x02
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 cycles low at 2026-07-19T20:26:59.7442531+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2027 rx=[ce]
+read8 addr=0x0000001c value=0xce
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 cycles high at 2026-07-19T20:27:00.0003775+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2028 rx=[6e]
+read8 addr=0x0000001d value=0x6e
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 B8 low at 2026-07-19T20:27:00.2594171+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2029 rx=[24]
+read8 addr=0x0000001e value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=5 B8 high at 2026-07-19T20:27:00.5132156+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2030 rx=[02]
+read8 addr=0x0000001f value=0x02
+
+===== TX idle f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 at 2026-07-19T20:27:00.7802233+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=2031 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 request at 2026-07-19T20:27:01.0362428+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=2033 rx=[]
+write8 addr=0x00000019 value=0x01
+readback addr=0x00000019 value=0x01
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 status 0 at 2026-07-19T20:27:01.3124326+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2035 rx=[01]
+read8 addr=0x00000019 value=0x01
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 verify 0 burst low at 2026-07-19T20:27:01.5841448+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2036 rx=[00]
+read8 addr=0x0000001a value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 verify 0 burst high at 2026-07-19T20:27:01.8492734+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2037 rx=[00]
+read8 addr=0x0000001b value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 verify 0 cycles low at 2026-07-19T20:27:02.1010506+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2038 rx=[00]
+read8 addr=0x0000001c value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 verify 0 cycles high at 2026-07-19T20:27:02.3525934+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2039 rx=[00]
+read8 addr=0x0000001d value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 verify 0 B8 low at 2026-07-19T20:27:02.6169113+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2040 rx=[00]
+read8 addr=0x0000001e value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 verify 0 B8 high at 2026-07-19T20:27:02.8645520+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2041 rx=[00]
+read8 addr=0x0000001f value=0x00
+
+===== CSI start f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 at 2026-07-19T20:27:03.1189927+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=89 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=0 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435372 internal_largest=360448 psram_free=32414400 psram_largest=31981568
+phy: version=0x00000000 n_lanes_reg=0x00000000 rx=0x00000000 stop=0x00000000 stop_clk=0 stop_d1=0 stop_d0=0
+phy_dbg: csi2_resetn=0x00000000 shutdownz=0x00000000 dphy_rstz=0x00000000 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=n/a override=1 override_value=0x2a applied=none test_ctrl0=0x00000000 test_ctrl1=0x00000000
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x00000000 (hadr=0 vadr=0 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x00000000 dma_req=0x00000000 dmablk=0x00000000 host_ctrl=0x00000000 data_type_cfg=0x00000000 endian_mode=0x00000000
+
+===== CSI ready poll 1 f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 at 2026-07-19T20:27:03.3897584+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=89 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=1 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=1 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435192 internal_largest=360448 psram_free=32413984 psram_largest=31981568
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000001 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX trigger f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 at 2026-07-19T20:27:03.6422317+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2042 rx=[]
+write8 addr=0x00000010 value=0x07
+readback addr=0x00000010 value=0x07
+
+===== CSI live status f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 at 2026-07-19T20:27:03.9663120+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=89 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=529275
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== CSI status f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 at 2026-07-19T20:27:05.3302328+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=89 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=529275
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX disable f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 at 2026-07-19T20:27:05.5857231+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2044 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 burst low at 2026-07-19T20:27:05.8534499+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2046 rx=[24]
+read8 addr=0x0000001a value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 burst high at 2026-07-19T20:27:06.1208071+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2047 rx=[02]
+read8 addr=0x0000001b value=0x02
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 cycles low at 2026-07-19T20:27:06.3817909+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2048 rx=[ce]
+read8 addr=0x0000001c value=0xce
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 cycles high at 2026-07-19T20:27:06.6342557+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2049 rx=[6e]
+read8 addr=0x0000001d value=0x6e
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 B8 low at 2026-07-19T20:27:06.8812931+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2050 rx=[24]
+read8 addr=0x0000001e value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=6 B8 high at 2026-07-19T20:27:07.1324406+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2051 rx=[02]
+read8 addr=0x0000001f value=0x02
+
+===== TX idle f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 at 2026-07-19T20:27:07.3907733+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2052 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 request at 2026-07-19T20:27:07.6438158+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2054 rx=[]
+write8 addr=0x00000019 value=0x01
+readback addr=0x00000019 value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 status 0 at 2026-07-19T20:27:07.9195204+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2056 rx=[00]
+read8 addr=0x00000019 value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 verify 0 burst low at 2026-07-19T20:27:08.1766482+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2057 rx=[00]
+read8 addr=0x0000001a value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 verify 0 burst high at 2026-07-19T20:27:08.4345054+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2058 rx=[00]
+read8 addr=0x0000001b value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 verify 0 cycles low at 2026-07-19T20:27:08.6811593+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2059 rx=[00]
+read8 addr=0x0000001c value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 verify 0 cycles high at 2026-07-19T20:27:08.9392801+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2060 rx=[00]
+read8 addr=0x0000001d value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 verify 0 B8 low at 2026-07-19T20:27:09.1930839+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2061 rx=[00]
+read8 addr=0x0000001e value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 verify 0 B8 high at 2026-07-19T20:27:09.4559433+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2062 rx=[00]
+read8 addr=0x0000001f value=0x00
+
+===== CSI start f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 at 2026-07-19T20:27:09.7034443+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=90 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=0 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435372 internal_largest=360448 psram_free=32414400 psram_largest=31981568
+phy: version=0x00000000 n_lanes_reg=0x00000000 rx=0x00000000 stop=0x00000000 stop_clk=0 stop_d1=0 stop_d0=0
+phy_dbg: csi2_resetn=0x00000000 shutdownz=0x00000000 dphy_rstz=0x00000000 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=n/a override=1 override_value=0x2a applied=none test_ctrl0=0x00000000 test_ctrl1=0x00000000
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x00000000 (hadr=0 vadr=0 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x00000000 dma_req=0x00000000 dmablk=0x00000000 host_ctrl=0x00000000 data_type_cfg=0x00000000 endian_mode=0x00000000
+
+===== CSI ready poll 1 f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 at 2026-07-19T20:27:09.9991882+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=90 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=1 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=1 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435192 internal_largest=360448 psram_free=32413984 psram_largest=31981568
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000001 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX trigger f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 at 2026-07-19T20:27:10.2490651+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=2063 rx=[]
+write8 addr=0x00000010 value=0x07
+readback addr=0x00000010 value=0x07
+
+===== CSI live status f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 at 2026-07-19T20:27:10.5713820+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=90 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=550001
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== CSI status f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 at 2026-07-19T20:27:11.9840357+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=90 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=550001
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX disable f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 at 2026-07-19T20:27:12.2370318+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=2065 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 burst low at 2026-07-19T20:27:12.4960057+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2067 rx=[24]
+read8 addr=0x0000001a value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 burst high at 2026-07-19T20:27:12.7469606+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2068 rx=[02]
+read8 addr=0x0000001b value=0x02
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 cycles low at 2026-07-19T20:27:13.0023327+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2069 rx=[ce]
+read8 addr=0x0000001c value=0xce
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 cycles high at 2026-07-19T20:27:13.2662077+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2070 rx=[6e]
+read8 addr=0x0000001d value=0x6e
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 B8 low at 2026-07-19T20:27:13.5461469+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2071 rx=[24]
+read8 addr=0x0000001e value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=7 B8 high at 2026-07-19T20:27:13.8070397+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2072 rx=[02]
+read8 addr=0x0000001f value=0x02
+
+===== TX idle f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 at 2026-07-19T20:27:14.0818118+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=2073 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 request at 2026-07-19T20:27:14.3355080+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=2075 rx=[]
+write8 addr=0x00000019 value=0x01
+readback addr=0x00000019 value=0x01
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 status 0 at 2026-07-19T20:27:14.6058913+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2077 rx=[01]
+read8 addr=0x00000019 value=0x01
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 verify 0 burst low at 2026-07-19T20:27:14.8976555+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2078 rx=[00]
+read8 addr=0x0000001a value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 verify 0 burst high at 2026-07-19T20:27:15.1580140+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2079 rx=[00]
+read8 addr=0x0000001b value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 verify 0 cycles low at 2026-07-19T20:27:15.4290080+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2080 rx=[00]
+read8 addr=0x0000001c value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 verify 0 cycles high at 2026-07-19T20:27:15.7022903+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2081 rx=[00]
+read8 addr=0x0000001d value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 verify 0 B8 low at 2026-07-19T20:27:15.9559868+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2082 rx=[00]
+read8 addr=0x0000001e value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 verify 0 B8 high at 2026-07-19T20:27:16.2192412+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2083 rx=[00]
+read8 addr=0x0000001f value=0x00
+
+===== CSI start f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 at 2026-07-19T20:27:16.4934249+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=91 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=0 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435372 internal_largest=360448 psram_free=32414400 psram_largest=31981568
+phy: version=0x00000000 n_lanes_reg=0x00000000 rx=0x00000000 stop=0x00000000 stop_clk=0 stop_d1=0 stop_d0=0
+phy_dbg: csi2_resetn=0x00000000 shutdownz=0x00000000 dphy_rstz=0x00000000 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=n/a override=1 override_value=0x2a applied=none test_ctrl0=0x00000000 test_ctrl1=0x00000000
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x00000000 (hadr=0 vadr=0 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x00000000 dma_req=0x00000000 dmablk=0x00000000 host_ctrl=0x00000000 data_type_cfg=0x00000000 endian_mode=0x00000000
+
+===== CSI ready poll 1 f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 at 2026-07-19T20:27:16.7636859+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=91 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=1 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=1 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435192 internal_largest=360448 psram_free=32413984 psram_largest=31981568
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000001 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX trigger f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 at 2026-07-19T20:27:17.0318952+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2084 rx=[]
+write8 addr=0x00000010 value=0x07
+readback addr=0x00000010 value=0x07
+
+===== CSI live status f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 at 2026-07-19T20:27:17.3538551+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=91 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=554083
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== CSI status f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 at 2026-07-19T20:27:18.7206555+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=91 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=554083
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX disable f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 at 2026-07-19T20:27:18.9684087+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2086 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 burst low at 2026-07-19T20:27:19.2164600+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2088 rx=[24]
+read8 addr=0x0000001a value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 burst high at 2026-07-19T20:27:19.4669588+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2089 rx=[02]
+read8 addr=0x0000001b value=0x02
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 cycles low at 2026-07-19T20:27:19.7222658+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2090 rx=[ce]
+read8 addr=0x0000001c value=0xce
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 cycles high at 2026-07-19T20:27:19.9814588+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2091 rx=[6e]
+read8 addr=0x0000001d value=0x6e
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 B8 low at 2026-07-19T20:27:20.2387433+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2092 rx=[24]
+read8 addr=0x0000001e value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=8 B8 high at 2026-07-19T20:27:20.5129514+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2093 rx=[02]
+read8 addr=0x0000001f value=0x02
+
+===== TX idle f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 at 2026-07-19T20:27:20.7724023+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2094 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 request at 2026-07-19T20:27:21.0315493+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2096 rx=[]
+write8 addr=0x00000019 value=0x01
+readback addr=0x00000019 value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 status 0 at 2026-07-19T20:27:21.2937743+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2098 rx=[00]
+read8 addr=0x00000019 value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 verify 0 burst low at 2026-07-19T20:27:21.5419706+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2099 rx=[00]
+read8 addr=0x0000001a value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 verify 0 burst high at 2026-07-19T20:27:21.8041335+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2100 rx=[00]
+read8 addr=0x0000001b value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 verify 0 cycles low at 2026-07-19T20:27:22.0781285+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2101 rx=[00]
+read8 addr=0x0000001c value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 verify 0 cycles high at 2026-07-19T20:27:22.3328318+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2102 rx=[00]
+read8 addr=0x0000001d value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 verify 0 B8 low at 2026-07-19T20:27:22.5956967+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2103 rx=[00]
+read8 addr=0x0000001e value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 verify 0 B8 high at 2026-07-19T20:27:22.8458576+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2104 rx=[00]
+read8 addr=0x0000001f value=0x00
+
+===== CSI start f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 at 2026-07-19T20:27:23.0909928+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=92 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=0 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435372 internal_largest=360448 psram_free=32414400 psram_largest=31981568
+phy: version=0x00000000 n_lanes_reg=0x00000000 rx=0x00000000 stop=0x00000000 stop_clk=0 stop_d1=0 stop_d0=0
+phy_dbg: csi2_resetn=0x00000000 shutdownz=0x00000000 dphy_rstz=0x00000000 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=n/a override=1 override_value=0x2a applied=none test_ctrl0=0x00000000 test_ctrl1=0x00000000
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x00000000 (hadr=0 vadr=0 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x00000000 dma_req=0x00000000 dmablk=0x00000000 host_ctrl=0x00000000 data_type_cfg=0x00000000 endian_mode=0x00000000
+
+===== CSI ready poll 1 f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 at 2026-07-19T20:27:23.3782902+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=92 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=1 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=1 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435192 internal_largest=360448 psram_free=32413984 psram_largest=31981568
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000001 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX trigger f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 at 2026-07-19T20:27:23.6337840+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=2105 rx=[]
+write8 addr=0x00000010 value=0x07
+readback addr=0x00000010 value=0x07
+
+===== CSI live status f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 at 2026-07-19T20:27:23.9345042+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=92 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=551359
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== CSI status f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 at 2026-07-19T20:27:25.3024464+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=92 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=551359
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX disable f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 at 2026-07-19T20:27:25.5710864+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=2107 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 burst low at 2026-07-19T20:27:25.8328053+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2109 rx=[24]
+read8 addr=0x0000001a value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 burst high at 2026-07-19T20:27:26.0832460+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2110 rx=[02]
+read8 addr=0x0000001b value=0x02
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 cycles low at 2026-07-19T20:27:26.3613721+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2111 rx=[ce]
+read8 addr=0x0000001c value=0xce
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 cycles high at 2026-07-19T20:27:26.6183870+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2112 rx=[6e]
+read8 addr=0x0000001d value=0x6e
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 B8 low at 2026-07-19T20:27:26.8668015+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2113 rx=[24]
+read8 addr=0x0000001e value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=9 B8 high at 2026-07-19T20:27:27.1217978+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2114 rx=[02]
+read8 addr=0x0000001f value=0x02
+
+===== TX idle f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 at 2026-07-19T20:27:27.3831679+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=2115 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 request at 2026-07-19T20:27:27.6433104+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=1 count=2117 rx=[]
+write8 addr=0x00000019 value=0x01
+readback addr=0x00000019 value=0x01
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 status 0 at 2026-07-19T20:27:27.9140295+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2119 rx=[01]
+read8 addr=0x00000019 value=0x01
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 verify 0 burst low at 2026-07-19T20:27:28.1742003+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2120 rx=[00]
+read8 addr=0x0000001a value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 verify 0 burst high at 2026-07-19T20:27:28.4406506+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2121 rx=[00]
+read8 addr=0x0000001b value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 verify 0 cycles low at 2026-07-19T20:27:28.7129902+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2122 rx=[00]
+read8 addr=0x0000001c value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 verify 0 cycles high at 2026-07-19T20:27:28.9660558+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2123 rx=[00]
+read8 addr=0x0000001d value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 verify 0 B8 low at 2026-07-19T20:27:29.2178078+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2124 rx=[00]
+read8 addr=0x0000001e value=0x00
+
+===== telemetry clear f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 verify 0 B8 high at 2026-07-19T20:27:29.4679737+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2125 rx=[00]
+read8 addr=0x0000001f value=0x00
+
+===== CSI start f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 at 2026-07-19T20:27:29.7106414+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=93 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=0 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435372 internal_largest=360448 psram_free=32414400 psram_largest=31981568
+phy: version=0x00000000 n_lanes_reg=0x00000000 rx=0x00000000 stop=0x00000000 stop_clk=0 stop_d1=0 stop_d0=0
+phy_dbg: csi2_resetn=0x00000000 shutdownz=0x00000000 dphy_rstz=0x00000000 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=n/a override=1 override_value=0x2a applied=none test_ctrl0=0x00000000 test_ctrl1=0x00000000
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x00000000 (hadr=0 vadr=0 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x00000000 dma_req=0x00000000 dmablk=0x00000000 host_ctrl=0x00000000 data_type_cfg=0x00000000 endian_mode=0x00000000
+
+===== CSI ready poll 1 f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 at 2026-07-19T20:27:29.9990359+08:00 =====
+csi_rx: state=running active=1 enabled=1 last_error=0 starts=93 done=0 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=1 trans_done=0 received=0 checksum=0x00000000 first_word=0x00000000 elapsed_us=0
+ldo: acquired=1 ch=3 mv=2500 alloc=1048320
+heap: internal_free=435192 internal_largest=360448 psram_free=32413984 psram_largest=31981568
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000001 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000000 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX trigger f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 at 2026-07-19T20:27:30.2507246+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2126 rx=[]
+write8 addr=0x00000010 value=0x07
+readback addr=0x00000010 value=0x07
+
+===== CSI live status f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 at 2026-07-19T20:27:30.5790202+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=93 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=544478
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== CSI status f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 at 2026-07-19T20:27:31.9494729+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=93 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=544478
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== TX disable f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 at 2026-07-19T20:27:32.2069995+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2128 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 burst low at 2026-07-19T20:27:32.4692115+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2130 rx=[24]
+read8 addr=0x0000001a value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 burst high at 2026-07-19T20:27:32.7404610+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2131 rx=[02]
+read8 addr=0x0000001b value=0x02
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 cycles low at 2026-07-19T20:27:33.0012250+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2132 rx=[ce]
+read8 addr=0x0000001c value=0xce
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 cycles high at 2026-07-19T20:27:33.2515666+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2133 rx=[6e]
+read8 addr=0x0000001d value=0x6e
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 B8 low at 2026-07-19T20:27:33.4996487+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=0 count=2134 rx=[24]
+read8 addr=0x0000001e value=0x24
+
+===== telemetry result f4c_custom_2lane_1000m_gap0 slip=0 repeat=10 B8 high at 2026-07-19T20:27:33.7464821+08:00 =====
+xfer tx_len=5 rx_len=1 error=0 irq=1 count=2135 rx=[02]
+read8 addr=0x0000001f value=0x02
+
+===== CSI stop f4c_custom_2lane_1000m_gap0 at 2026-07-19T20:27:34.0015952+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=93 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=544478
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000
+
+===== final TX disable at 2026-07-19T20:27:34.2492196+08:00 =====
+xfer tx_len=6 rx_len=0 error=0 irq=0 count=2136 rx=[]
+write8 addr=0x00000010 value=0x04
+readback addr=0x00000010 value=0x04
+
+===== final CSI stop at 2026-07-19T20:27:34.5087404+08:00 =====
+csi_rx: state=done active=0 enabled=1 last_error=0 starts=93 done=1 timeouts=0 errors=0
+config: ctlr=0 lanes=2 rate=1000Mbps res=1920x546 frame_bytes=1048320 timeout_ms=1000
+rx: new_trans=2 trans_done=1 received=1048320 checksum=0xd11f88c5 first_word=0x03020100 elapsed_us=544478
+ldo: acquired=0 ch=3 mv=2500 alloc=1048320
+heap: internal_free=439576 internal_largest=360448 psram_free=33462724 psram_largest=33030144
+phy: version=0x3135302a n_lanes_reg=0x00000001 rx=0x00010000 stop=0x00010003 stop_clk=1 stop_d1=1 stop_d0=1
+phy_dbg: csi2_resetn=0x00000001 shutdownz=0x00000001 dphy_rstz=0x00000001 test44_dout=0x00 test44_hsfreq=0x00 trm_hsfreq=0x2a override=1 override_value=0x2a applied=0x2a test_ctrl0=0x00000000 test_ctrl1=0x00005454
+host_int: main=0x00000000 phy_fatal=0x00000000 pkt_fatal=0x00000000 phy=0x00000000 bndry=0x00000000 seq=0x00000000 phy_fatal_dec=none phy_dec=none
+host_crc: frame=0x00000000 payload=0x00000000 data_id=0x00000000 ecc_corrected=0x00000000
+bridge: csi_en=0x00000000 frame_cfg=0x000f0222 (hadr=240 vadr=546 has_hsync=0 vadr_check=0) int_raw=0x00000020 int_st=0x00000000 flow=0x000003c0 dma_req=0x00000200 dmablk=0x00001fff host_ctrl=0x00000003 data_type_cfg=0x00002f12 endian_mode=0x00000000

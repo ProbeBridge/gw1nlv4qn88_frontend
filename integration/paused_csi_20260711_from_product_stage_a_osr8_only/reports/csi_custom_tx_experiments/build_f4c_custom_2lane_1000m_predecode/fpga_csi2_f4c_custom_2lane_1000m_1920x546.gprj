@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1N-4B" pn="GW1N-LV4LQ144C6/I5">gw1n4b-011</Device>
+    <FileList>
+        <File path="common/mipi_tx_advance_tlvds.v" type="file.verilog" enable="1"/>
+        <File path="common/pb_spi_reg_bridge_20260711.v" type="file.verilog" enable="1"/>
+        <File path="common/gowin_rpll_50m_to_1000m_90_20260719.v" type="file.verilog" enable="1"/>
+        <File path="pb_csi2_custom_packet_dphy_2lane_f4c.v" type="file.verilog" enable="1"/>
+        <File path="pb_csi2_custom_tx_shell_f4c.v" type="file.verilog" enable="1"/>
+        <File path="pb_csi2_f4c_custom_2lane_1000m_1920x546_top.v" type="file.verilog" enable="1"/>
+        <File path="fpga_csi2_f4c_custom_2lane_1000m_1920x546.cst" type="file.cst" enable="1"/>
+        <File path="fpga_csi2_f4c_custom_2lane_1000m_1920x546.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>
