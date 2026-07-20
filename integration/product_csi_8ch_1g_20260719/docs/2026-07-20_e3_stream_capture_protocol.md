@@ -1,8 +1,12 @@
 # E3 Streaming Capture Contract
 
-This document defines the host-side contract for the 8-channel E3 stream. It
-is intentionally separate from the RTL design notes so parser and FPGA changes
-can be reviewed independently.
+This document defines the host-side contract for an E3 stream with up to eight
+channels. It is intentionally separate from the RTL design notes so parser and
+FPGA changes can be reviewed independently. The current GW1N-LV4 product
+profile implements channels 0..3 only: its legal channel mask is `0x01` through
+`0x0f`, it emits only group 0, and the product configuration rejects
+`channel_enable` bits above `0x0f`. The manifest has no separate mask for
+implemented channels. Group 1 remains reserved for a later GW1N-9 implementation.
 
 ## Frame layout
 
@@ -17,10 +21,11 @@ W1 = {8'he3, rle_mask[3:0], slot[1:0], frame_words[7:0],
 W2 = {size_ch3, size_ch2, size_ch1, size_ch0}
 ```
 
-An 8-channel sample block is represented by group 0 (channels 0..3) followed
-by group 1 (channels 4..7). `slot` must equal `block_id[1:0]`. Each enabled
-channel expands to exactly 128 channel-major bytes, or 1024 chronological
-samples. Bit 0 of each byte is earliest in time.
+An 8-channel sample block contains the enabled group frames in ascending group
+order. With all channels enabled, group 0 (channels 0..3) is followed by group
+1 (channels 4..7); a group with no enabled channels is absent. `slot` must equal
+`block_id[1:0]`. Each enabled channel expands to exactly 128 channel-major
+bytes, or 1024 chronological samples. Bit 0 of each byte is earliest in time.
 
 `W0[23]` is `trigger_block`. Both group frames for a block must carry the same
 value. A disagreement is a capture error, not a parser hint.
@@ -58,13 +63,14 @@ enabled group, and the last block must contain its complete enabled-group set.
 
 Cut-tolerant mode is explicit and is intended for a P4 ring whose physical
 start and end can fall inside E3. It may discard only the suffix of one leading
-incomplete enabled-group set while seeking the first group 0. That prefix must
-have valid masks/slots/source and be block-contiguous with the first retained
-group 0. After group 0 locks, every middle group and block ID remains strict;
-a gap is never converted into a boundary diagnostic. At the physical tail, a
-recognizable partial E3 frame or a final incomplete group set is discarded and
-reported in session diagnostics. Earlier complete blocks, including a complete
-marked trigger block, remain available for trigger localization.
+incomplete enabled-group set while seeking the first enabled group from the
+frozen channel mask. That prefix must have valid masks/slots/source and be
+block-contiguous with the first retained complete group set. After this lock,
+every middle group and block ID remains strict; a gap is never converted into a
+boundary diagnostic. At the physical tail, a recognizable partial E3 frame or
+a final incomplete group set is discarded and reported in session diagnostics.
+Earlier complete blocks, including a complete marked trigger block, remain
+available for trigger localization.
 
 ## Session contract
 
@@ -87,6 +93,12 @@ aggregate match. At sample offset 0, edge modes use sample 1023 of the previous
 retained block. Therefore an edge-marked first block without its predecessor
 cannot be located exactly and is reported as not found. Block-id wrap from
 `0xffff` to `0x0000` is contiguous.
+
+An FPGA ARM command is pending until the next complete 1024-sample source-block
+boundary. The armed status becomes visible only when that boundary is accepted.
+Consequently, a marked block contains no samples captured before ARM became
+active, and the host's first matching event in that block is the event that
+caused the FPGA trigger.
 
 The golden tests cover level/rise/fall at offsets 0, 7, 8, and 1023, mixed
 RAW/RLE channels, one-byte and irregular chunks, resynchronization, block-id
@@ -148,6 +160,12 @@ bit 11 DATA_INVALID
 
 Unknown flag bits are ignored by an envelope-only forwarder and rejected or
 reported by a strict mode-3 host decoder.
+
+The first block carries SESSION_START and HAS_MANIFEST together; no later block
+may carry either flag. The final block carries FINAL, STOP, and SESSION_END
+together; non-final blocks carry none of those three flags. DATA_INVALID makes
+the complete session unusable. WRAP is set only on a non-first block whose
+`block index` is zero after the physical PSRAM slot sequence wraps.
 
 ### Payload packing
 
@@ -240,10 +258,10 @@ trigger result, and error counters are authoritative manifest data. A host must
 not reconstruct them from UI state, PRLB block index, or first-block position.
 
 `payload_bytes = 128 + frame_count * 15360` when HAS_MANIFEST is set. The PRLB
-payload CRC includes the manifest. An out-of-band session-control response may
-carry the identical manifest when the host must know configuration before data
-starts; in that case the first data block clears HAS_MANIFEST. A session must
-not use both forms with different bytes. The manifest, rather than per-frame
+payload CRC includes the manifest. The first data block always carries
+SESSION_START and HAS_MANIFEST. An out-of-band session-control response may
+return an identical copy for diagnostics, but it does not remove the in-band
+manifest or change the first PRLB payload. The manifest, rather than per-frame
 E3 parsing on P4, freezes trigger mode/mask/value, channel enable, and sample
 rate for host-side trigger localization. The executable pack/unpack helper
 validates all fixed constants and the CRC before exposing any field.

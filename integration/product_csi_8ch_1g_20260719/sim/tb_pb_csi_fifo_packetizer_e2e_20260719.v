@@ -114,7 +114,7 @@ module tb_pb_csi_fifo_packetizer_e2e_20260719 #(
         .core_start(core_start)
     );
 
-    pb_csi2_custom_packet_dphy_2lane #(
+    pb_csi2_custom_packet_dphy_2lane_f5b_timing2_20260720 #(
         .PAYLOAD_BYTES(1920),
         .LINES_PER_FRAME(LINES_PER_FRAME),
         .LPX_CYCLES(7),

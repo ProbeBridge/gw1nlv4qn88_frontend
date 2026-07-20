@@ -49,6 +49,7 @@ module pb_frame_fifo_to_csi16_20260719 #(
     reg [8:0] words_sent;
     reg pop_word_q;
     reg stream_started;
+    reg line_level_ready_q;
 
     wire transfer = payload_valid && payload_ready;
     wire pop_word = transfer && half_select;
@@ -94,6 +95,7 @@ module pb_frame_fifo_to_csi16_20260719 #(
             words_sent <= 9'd0;
             pop_word_q <= 1'b0;
             stream_started <= 1'b0;
+            line_level_ready_q <= 1'b0;
             line_waiting <= 1'b0;
             line_active <= 1'b0;
             line_done <= 1'b0;
@@ -105,6 +107,7 @@ module pb_frame_fifo_to_csi16_20260719 #(
             fifo_rd_en_q <= schedule_request;
             fifo_response_valid_q <= fifo_rd_en_q;
             pop_word_q <= pop_word;
+            line_level_ready_q <= fifo_rd_level >= LINE_WORDS32_U13;
 
             if (pop_word_q)
                 words_sent <= words_sent + 9'd1;
@@ -124,7 +127,7 @@ module pb_frame_fifo_to_csi16_20260719 #(
                 end
             end
 
-            if (line_waiting && fifo_rd_level >= LINE_WORDS32_U13) begin
+            if (line_waiting && line_level_ready_q) begin
                 line_waiting <= 1'b0;
                 line_active <= 1'b1;
             end

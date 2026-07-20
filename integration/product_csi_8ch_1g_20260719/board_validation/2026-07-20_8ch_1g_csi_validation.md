@@ -1,5 +1,8 @@
 # 8-channel 1 Gbps/lane CSI validation
 
+> Historical `0xc2` eight-channel transport validation. This is not the
+> current four-channel `0xc4` product timing signoff.
+
 Date: 2026-07-20
 
 ## Configuration

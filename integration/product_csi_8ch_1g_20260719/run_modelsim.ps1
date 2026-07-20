@@ -4,7 +4,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 $projectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$outDir = Join-Path $projectDir "reports/modelsim_e2e"
+$repoDir = Split-Path -Parent (Split-Path -Parent $projectDir)
+$runStamp = Get-Date -Format "yyyyMMdd_HHmmss_fff"
+$outDir = Join-Path $repoDir ".tmp/product_csi_e2e_$runStamp"
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 $vlib = Join-Path $ModelSimBin "vlib.exe"
@@ -20,7 +22,7 @@ foreach ($tool in @($vlib, $vmap, $vlog, $vsim)) {
 $sources = @(
     "../product_stage_a_osr8_only_20260711/rtl/pb_frame_async_fifo_4096x32_20260719.v",
     "../product_stage_a_osr8_only_20260711/rtl/pb_frame_fifo_to_csi16_20260719.v",
-    "rtl/pb_csi2_custom_packet_dphy_2lane_f5b_20260719.v",
+    "rtl/pb_csi2_custom_packet_dphy_2lane_f5b_timing2_20260720.v",
     "rtl/pb_csi_stream_start_ctrl_20260719.v",
     "sim/tb_pb_csi_fifo_packetizer_e2e_20260719.v"
 ) | ForEach-Object { (Join-Path $projectDir $_).Replace("\", "/") }

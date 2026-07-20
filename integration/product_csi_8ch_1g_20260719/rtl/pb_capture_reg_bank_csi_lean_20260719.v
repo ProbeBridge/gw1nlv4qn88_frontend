@@ -1,10 +1,11 @@
 `timescale 1ns / 1ps
 
-// Minimal product-compatible control page for the LV4 CSI validation build.
-// Dynamic sample-rate and trigger writes are intentionally unavailable.
+// Minimal product-compatible control page for the LV4 CSI build. Trigger
+// configuration is written before capture; ARM and ACK remain available while
+// the continuous CSI stream is active.
 module pb_capture_reg_bank_csi_lean_20260719 #(
     parameter [7:0] VERSION_VALUE = 8'hc8,
-    parameter [7:0] BUILD_ID_VALUE = 8'hc2
+    parameter [7:0] BUILD_ID_VALUE = 8'hc4
 ) (
     input  wire        clk,
     input  wire        reset,
@@ -37,6 +38,8 @@ module pb_capture_reg_bank_csi_lean_20260719 #(
     output wire [15:0] trigger_value,
     output wire [1:0]  trigger_pre_blocks,
     output wire [1:0]  trigger_post_blocks,
+    output reg         trigger_arm_req_toggle,
+    output reg         trigger_ack_req_toggle,
     output reg         pll_reconfig_req_toggle,
     output wire        invalid_start_cfg,
     output wire [7:0]  invalid_cfg
@@ -44,23 +47,33 @@ module pb_capture_reg_bank_csi_lean_20260719 #(
     reg [7:0] scratch;
     reg [7:0] channel_mask;
     reg source_synthetic;
+    reg [7:0] trigger_ctrl_q;
+    reg [15:0] trigger_mask_q;
+    reg [7:0] trigger_value_q;
+    reg trigger_arm_pending_q;
 
     assign mode_shadow = 2'b00;
-    assign channel_enable = {8'h00, channel_mask};
+    assign channel_enable = {12'h000, channel_mask[3:0]};
     assign input_source_synthetic = source_synthetic;
     assign pll_idsel_shadow = 8'h3b;
     assign pll_fbdsel_shadow = 8'h38;
     assign pll_odsel_shadow = 8'h3c;
     assign pll_profile_tag = 8'h80;
     assign fclk_div_path = 1'b0;
-    assign trigger_enable = 1'b0;
-    assign trigger_mode = 2'b00;
-    assign trigger_mask = 16'd0;
-    assign trigger_value = 16'd0;
+    assign trigger_enable = trigger_ctrl_q[0];
+    assign trigger_mode = trigger_ctrl_q[2:1];
+    assign trigger_mask = trigger_mask_q;
+    assign trigger_value = {8'd0, trigger_value_q};
     assign trigger_pre_blocks = 2'd0;
     assign trigger_post_blocks = 2'd0;
     assign invalid_start_cfg = 1'b0;
     assign invalid_cfg = 8'd0;
+    wire trigger_config_legal = trigger_ctrl_q[0] &&
+        (trigger_ctrl_q[2:1] != 2'b11) &&
+        (trigger_mask_q[3:0] != 4'd0) &&
+        (trigger_mask_q[15:4] == 12'd0);
+    wire trigger_channels_legal =
+        (trigger_mask_q[3:0] & ~channel_mask[3:0]) == 4'd0;
 
     always @* begin
         case (reg_addr)
@@ -79,9 +92,18 @@ module pb_capture_reg_bank_csi_lean_20260719 #(
             8'h13: reg_rdata = 8'h00;
             8'h14: reg_rdata = 8'h80;
             8'h15: reg_rdata = 8'h04;
-            8'h18, 8'h19, 8'h1a, 8'h1b, 8'h1c,
-            8'h1d, 8'h1e, 8'h1f, 8'h20, 8'h21,
-            8'h23: reg_rdata = 8'h00;
+            8'h18: reg_rdata = trigger_ctrl_q;
+            8'h19: reg_rdata = trigger_mask_q[7:0];
+            8'h1a: reg_rdata = trigger_mask_q[15:8];
+            8'h1b: reg_rdata = trigger_value_q;
+            8'h1c: reg_rdata = 8'h00;
+            8'h1d: reg_rdata = {5'd0, trigger_complete,
+                                 trigger_fired, trigger_armed};
+            8'h1e: reg_rdata = trigger_block_id[7:0];
+            8'h1f: reg_rdata = trigger_block_id[15:8];
+            8'h20: reg_rdata = trigger_sample_offset[7:0];
+            8'h21: reg_rdata = {6'd0, trigger_sample_offset[9:8]};
+            8'h22, 8'h23: reg_rdata = 8'h00;
             default: reg_rdata = 8'he5;
         endcase
     end
@@ -89,9 +111,15 @@ module pb_capture_reg_bank_csi_lean_20260719 #(
     always @(posedge clk or posedge reset) begin
         if (reset) begin
             scratch <= 8'h00;
-            channel_mask <= 8'hff;
+            channel_mask <= 8'h0f;
             source_synthetic <= 1'b1;
+            trigger_ctrl_q <= 8'h00;
+            trigger_mask_q <= 16'h0001;
+            trigger_value_q <= 8'h00;
+            trigger_arm_pending_q <= 1'b0;
             capture_active <= 1'b0;
+            trigger_arm_req_toggle <= 1'b0;
+            trigger_ack_req_toggle <= 1'b0;
             pll_reconfig_req_toggle <= 1'b0;
         end else begin
             if (force_stop)
@@ -104,21 +132,48 @@ module pb_capture_reg_bank_csi_lean_20260719 #(
                             capture_active <= 1'b0;
                         end else if (!capture_active && !force_stop &&
                                      pll_lock && !pll_busy &&
-                                     channel_mask != 8'h00 &&
+                                      channel_mask[3:0] != 4'h0 &&
                                      reg_wdata[7:1] == 7'd0) begin
                             capture_active <= 1'b1;
                         end
                     end
                     8'h05: if (!capture_active)
-                        channel_mask <= reg_wdata;
+                        channel_mask <= reg_wdata & 8'h0f;
                     8'h07: if (!capture_active)
                         source_synthetic <= reg_wdata[0];
+                    8'h18: if (!trigger_arm_pending_q &&
+                                  !trigger_armed && !trigger_fired)
+                        trigger_ctrl_q <= {5'd0, reg_wdata[2:0]};
+                    8'h19: if (!trigger_arm_pending_q &&
+                                  !trigger_armed && !trigger_fired)
+                        trigger_mask_q[7:0] <= reg_wdata;
+                    8'h1a: if (!trigger_arm_pending_q &&
+                                  !trigger_armed && !trigger_fired)
+                        trigger_mask_q[15:8] <= reg_wdata;
+                    8'h1b: if (!trigger_arm_pending_q &&
+                                  !trigger_armed && !trigger_fired)
+                        trigger_value_q <= reg_wdata;
+                    8'h22: begin
+                        if (reg_wdata[1]) begin
+                            trigger_ack_req_toggle <=
+                                ~trigger_ack_req_toggle;
+                            trigger_arm_pending_q <= 1'b0;
+                        end
+                        else if (reg_wdata[0] && capture_active &&
+                                 trigger_config_legal &&
+                                 trigger_channels_legal &&
+                                 !trigger_arm_pending_q &&
+                                 !trigger_armed && !trigger_fired) begin
+                            trigger_arm_req_toggle <=
+                                ~trigger_arm_req_toggle;
+                            trigger_arm_pending_q <= 1'b1;
+                        end
+                    end
                     default: begin end
                 endcase
             end
         end
     end
 
-    wire unused_inputs = reg_rd_en | trigger_armed | trigger_fired |
-        trigger_complete | trigger_block_id[0] | trigger_sample_offset[0];
+    wire unused_inputs = reg_rd_en;
 endmodule

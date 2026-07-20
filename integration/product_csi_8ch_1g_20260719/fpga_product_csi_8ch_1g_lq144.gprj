@@ -8,18 +8,18 @@
         <File path="rtl/mipi_tx_advance_tlvds.v" type="file.verilog" enable="1"/>
         <File path="../product_stage_a_osr8_only_20260711/rtl/pb_spi_reg_bridge_20260711.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_capture_reg_bank_csi_lean_20260719.v" type="file.verilog" enable="1"/>
-        <File path="../product_stage_a_osr8_only_20260711/rtl/pb_rpll_sdiv4_dyn_20260711.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_stream_trigger_8ch_20260720.v" type="file.verilog" enable="1"/>
         <File path="../product_stage_a_osr8_only_20260711/rtl/pb_clkdiv4_20260711.v" type="file.verilog" enable="1"/>
-        <File path="rtl/pb_sample_clock_fixed_80_20260719.v" type="file.verilog" enable="1"/>
-        <File path="../product_stage_a_osr8_only_20260711/rtl/pb_csi_encoder_clock_1000m_20260719.v" type="file.verilog" enable="1"/>
-        <File path="../product_stage_a_osr8_only_20260711/rtl/pb_tlvds_ides8_8ch_20260712.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_sample_clock_fixed_80_ext_qualified_20260720.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_csi_encoder_clock_1000m_4ch_20260720.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_tlvds_ides8_4ch_dcs_reset_candidate_20260720.v" type="file.verilog" enable="1"/>
         <File path="../product_stage_a_osr8_only_20260711/rtl/pb_synthetic_counter16_cm_20260712.v" type="file.verilog" enable="1"/>
-        <File path="../product_stage_a_osr8_only_20260711/rtl/pb_cm_ring_stats_16ch_shared_20260712.v" type="file.verilog" enable="1"/>
-        <File path="../product_stage_a_osr8_only_20260711/rtl/pb_stats_replay_encoder_word_pipeline_20260712.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_cm_ring_stats_4ch_8slot_20260720.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_stats_replay_encoder_c4_minibundle_pipe_20260720.v" type="file.verilog" enable="1"/>
         <File path="../product_stage_a_osr8_only_20260711/rtl/pb_frame_async_fifo_4096x32_20260719.v" type="file.verilog" enable="1"/>
         <File path="../product_stage_a_osr8_only_20260711/rtl/pb_frame_fifo_to_csi16_20260719.v" type="file.verilog" enable="1"/>
         <File path="../product_stage_a_osr8_only_20260711/rtl/pb_frame_reg_overlay_product_20260712.v" type="file.verilog" enable="1"/>
-        <File path="rtl/pb_csi2_custom_packet_dphy_2lane_f5b_20260719.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_csi2_custom_packet_dphy_2lane_f5b_timing2_20260720.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_csi_stream_start_ctrl_20260719.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_stage_a_ides_stats_frame_csi_8ch_top_20260719.v" type="file.verilog" enable="1"/>
         <File path="constraints/product_csi_8ch_1g_lq144.cst" type="file.cst" enable="1"/>

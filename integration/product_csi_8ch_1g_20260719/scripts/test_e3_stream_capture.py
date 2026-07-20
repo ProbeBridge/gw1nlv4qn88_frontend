@@ -134,6 +134,34 @@ def _irregular_chunks(data):
 
 
 class E3StreamCaptureTest(unittest.TestCase):
+    def test_c4_single_group_capture_uses_low_four_channels(self):
+        previous = [0] * 1024
+        current = [0] * 8 + [1] * (1024 - 8)
+        previous_channels = _channel_set(_pack_samples(previous))
+        current_channels = _channel_set(_pack_samples(current))
+        stream = b"".join(
+            (
+                _frame(0, 10, previous_channels),
+                _frame(0, 11, current_channels, trigger_block=True),
+            )
+        )
+        config = e3.SessionConfig("rise", 1, 1, 0x0F, 800_000_000)
+
+        session = e3.decode_capture(_irregular_chunks(stream), config)
+
+        self.assertEqual([block.block_id for block in session.blocks], [10, 11])
+        self.assertEqual({frame.header.group for frame in session.frames}, {0})
+        self.assertEqual(
+            {
+                channel
+                for channel, data in enumerate(session.blocks[0].channel_bytes)
+                if data is not None
+            },
+            {0, 1, 2, 3},
+        )
+        self.assertEqual(session.locate_trigger().block_id, 11)
+        self.assertEqual(session.locate_trigger().sample_offset, 8)
+
     def test_level_rise_fall_exact_offsets(self):
         for mode in ("level", "rise", "fall"):
             for sample_offset in (0, 7, 8, 1023):

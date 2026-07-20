@@ -203,23 +203,28 @@ module pb_csi2_custom_packet_dphy_2lane #(
     function [15:0] csi2_crc16_word_parallel;
         input [15:0] crc_in;
         input [15:0] word;
+        reg [15:0] mixed;
         begin
-            csi2_crc16_word_parallel[0] = crc_in[4] ^ crc_in[5] ^ crc_in[8] ^ crc_in[12] ^ word[4] ^ word[5] ^ word[8] ^ word[12];
-            csi2_crc16_word_parallel[1] = crc_in[5] ^ crc_in[6] ^ crc_in[9] ^ crc_in[13] ^ word[5] ^ word[6] ^ word[9] ^ word[13];
-            csi2_crc16_word_parallel[2] = crc_in[6] ^ crc_in[7] ^ crc_in[10] ^ crc_in[14] ^ word[6] ^ word[7] ^ word[10] ^ word[14];
-            csi2_crc16_word_parallel[3] = crc_in[0] ^ crc_in[7] ^ crc_in[8] ^ crc_in[11] ^ crc_in[15] ^ word[0] ^ word[7] ^ word[8] ^ word[11] ^ word[15];
-            csi2_crc16_word_parallel[4] = crc_in[0] ^ crc_in[1] ^ crc_in[4] ^ crc_in[5] ^ crc_in[9] ^ word[0] ^ word[1] ^ word[4] ^ word[5] ^ word[9];
-            csi2_crc16_word_parallel[5] = crc_in[1] ^ crc_in[2] ^ crc_in[5] ^ crc_in[6] ^ crc_in[10] ^ word[1] ^ word[2] ^ word[5] ^ word[6] ^ word[10];
-            csi2_crc16_word_parallel[6] = crc_in[0] ^ crc_in[2] ^ crc_in[3] ^ crc_in[6] ^ crc_in[7] ^ crc_in[11] ^ word[0] ^ word[2] ^ word[3] ^ word[6] ^ word[7] ^ word[11];
-            csi2_crc16_word_parallel[7] = crc_in[0] ^ crc_in[1] ^ crc_in[3] ^ crc_in[4] ^ crc_in[7] ^ crc_in[8] ^ crc_in[12] ^ word[0] ^ word[1] ^ word[3] ^ word[4] ^ word[7] ^ word[8] ^ word[12];
-            csi2_crc16_word_parallel[8] = crc_in[0] ^ crc_in[1] ^ crc_in[2] ^ crc_in[4] ^ crc_in[5] ^ crc_in[8] ^ crc_in[9] ^ crc_in[13] ^ word[0] ^ word[1] ^ word[2] ^ word[4] ^ word[5] ^ word[8] ^ word[9] ^ word[13];
-            csi2_crc16_word_parallel[9] = crc_in[1] ^ crc_in[2] ^ crc_in[3] ^ crc_in[5] ^ crc_in[6] ^ crc_in[9] ^ crc_in[10] ^ crc_in[14] ^ word[1] ^ word[2] ^ word[3] ^ word[5] ^ word[6] ^ word[9] ^ word[10] ^ word[14];
-            csi2_crc16_word_parallel[10] = crc_in[2] ^ crc_in[3] ^ crc_in[4] ^ crc_in[6] ^ crc_in[7] ^ crc_in[10] ^ crc_in[11] ^ crc_in[15] ^ word[2] ^ word[3] ^ word[4] ^ word[6] ^ word[7] ^ word[10] ^ word[11] ^ word[15];
-            csi2_crc16_word_parallel[11] = crc_in[0] ^ crc_in[3] ^ crc_in[7] ^ crc_in[11] ^ word[0] ^ word[3] ^ word[7] ^ word[11];
-            csi2_crc16_word_parallel[12] = crc_in[0] ^ crc_in[1] ^ crc_in[4] ^ crc_in[8] ^ crc_in[12] ^ word[0] ^ word[1] ^ word[4] ^ word[8] ^ word[12];
-            csi2_crc16_word_parallel[13] = crc_in[1] ^ crc_in[2] ^ crc_in[5] ^ crc_in[9] ^ crc_in[13] ^ word[1] ^ word[2] ^ word[5] ^ word[9] ^ word[13];
-            csi2_crc16_word_parallel[14] = crc_in[2] ^ crc_in[3] ^ crc_in[6] ^ crc_in[10] ^ crc_in[14] ^ word[2] ^ word[3] ^ word[6] ^ word[10] ^ word[14];
-            csi2_crc16_word_parallel[15] = crc_in[3] ^ crc_in[4] ^ crc_in[7] ^ crc_in[11] ^ crc_in[15] ^ word[3] ^ word[4] ^ word[7] ^ word[11] ^ word[15];
+            // Every equation contains matching crc/data bit pairs. Exposing
+            // that common XOR first lets synthesis build a balanced tree
+            // instead of a 10-to-16-input serial XOR chain at 125 MHz.
+            mixed = crc_in ^ word;
+            csi2_crc16_word_parallel[0] = mixed[4] ^ mixed[5] ^ mixed[8] ^ mixed[12];
+            csi2_crc16_word_parallel[1] = mixed[5] ^ mixed[6] ^ mixed[9] ^ mixed[13];
+            csi2_crc16_word_parallel[2] = mixed[6] ^ mixed[7] ^ mixed[10] ^ mixed[14];
+            csi2_crc16_word_parallel[3] = mixed[0] ^ mixed[7] ^ mixed[8] ^ mixed[11] ^ mixed[15];
+            csi2_crc16_word_parallel[4] = mixed[0] ^ mixed[1] ^ mixed[4] ^ mixed[5] ^ mixed[9];
+            csi2_crc16_word_parallel[5] = mixed[1] ^ mixed[2] ^ mixed[5] ^ mixed[6] ^ mixed[10];
+            csi2_crc16_word_parallel[6] = mixed[0] ^ mixed[2] ^ mixed[3] ^ mixed[6] ^ mixed[7] ^ mixed[11];
+            csi2_crc16_word_parallel[7] = mixed[0] ^ mixed[1] ^ mixed[3] ^ mixed[4] ^ mixed[7] ^ mixed[8] ^ mixed[12];
+            csi2_crc16_word_parallel[8] = mixed[0] ^ mixed[1] ^ mixed[2] ^ mixed[4] ^ mixed[5] ^ mixed[8] ^ mixed[9] ^ mixed[13];
+            csi2_crc16_word_parallel[9] = mixed[1] ^ mixed[2] ^ mixed[3] ^ mixed[5] ^ mixed[6] ^ mixed[9] ^ mixed[10] ^ mixed[14];
+            csi2_crc16_word_parallel[10] = mixed[2] ^ mixed[3] ^ mixed[4] ^ mixed[6] ^ mixed[7] ^ mixed[10] ^ mixed[11] ^ mixed[15];
+            csi2_crc16_word_parallel[11] = mixed[0] ^ mixed[3] ^ mixed[7] ^ mixed[11];
+            csi2_crc16_word_parallel[12] = mixed[0] ^ mixed[1] ^ mixed[4] ^ mixed[8] ^ mixed[12];
+            csi2_crc16_word_parallel[13] = mixed[1] ^ mixed[2] ^ mixed[5] ^ mixed[9] ^ mixed[13];
+            csi2_crc16_word_parallel[14] = mixed[2] ^ mixed[3] ^ mixed[6] ^ mixed[10] ^ mixed[14];
+            csi2_crc16_word_parallel[15] = mixed[3] ^ mixed[4] ^ mixed[7] ^ mixed[11] ^ mixed[15];
         end
     endfunction
 
