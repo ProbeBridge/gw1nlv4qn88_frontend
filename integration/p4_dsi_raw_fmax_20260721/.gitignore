@@ -1,0 +1,9 @@
+**/impl/
+**/reports/modelsim_*/
+**/work/
+**/modelsim.ini
+**/transcript
+*.qdb
+*.qpg
+*.qtl
+*.vstf

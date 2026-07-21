@@ -1,0 +1,41 @@
+// External 50 MHz reference and P4 SPI control interface.
+IO_LOC "osc_50m" 98;
+IO_LOC "spi_cs_n" 3;
+IO_LOC "spi_sck" 6;
+IO_LOC "spi_mosi" 8;
+IO_LOC "spi_miso" 10;
+IO_LOC "irq" 12;
+
+// Ribbon permutation: old FPGA CSI D1 -> P4 DSI CLK.
+IO_LOC "dsi_hs_clk_n" 81;
+IO_LOC "dsi_hs_clk_p" 82;
+IO_LOC "dsi_lp_clk_n" 113;
+IO_LOC "dsi_lp_clk_p" 114;
+
+// Ribbon permutation: old FPGA CSI CLK -> P4 DSI D0.
+IO_LOC "dsi_hs_d0_n" 79;
+IO_LOC "dsi_hs_d0_p" 80;
+IO_LOC "dsi_lp_d0_n" 115;
+IO_LOC "dsi_lp_d0_p" 116;
+
+// Ribbon permutation: old FPGA CSI D0 -> P4 DSI D1.
+IO_LOC "dsi_hs_d1_n" 83;
+IO_LOC "dsi_hs_d1_p" 84;
+IO_LOC "dsi_lp_d1_n" 111;
+IO_LOC "dsi_lp_d1_p" 112;
+
+IO_PORT "osc_50m" IO_TYPE=LVCMOS33OD25 PULL_MODE=NONE;
+IO_PORT "spi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "spi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_miso" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "irq" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+
+IO_PORT "dsi_lp_clk_n" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "dsi_lp_clk_p" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "dsi_lp_d0_n" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "dsi_lp_d0_p" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "dsi_lp_d1_n" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "dsi_lp_d1_p" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+
+// HS IO type and input-only direction come from the generated TLVDS RX IP.
