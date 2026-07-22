@@ -268,10 +268,13 @@ module pb_dsi_raw_fmax_checker_20260721 (
     end
 
     (* syn_keep = "true" *) reg [15:0] rx_word_q;
-    always @(posedge byte_clk) rx_word_q <= {data1, data0};
+    (* syn_keep = "true" *) reg sot_pair_q;
+    always @(posedge byte_clk) begin
+        rx_word_q <= {data1, data0};
+        sot_pair_q <= (data0 == 8'hb8) && (data1 == 8'hb8);
+    end
     wire [7:0] rx0_q = rx_word_q[7:0];
     wire [7:0] rx1_q = rx_word_q[15:8];
-    wire sot_pair_q = rx_word_q == 16'hb8b8;
 
     reg state_search_q;
     reg state_scan_q;
@@ -619,8 +622,7 @@ module pb_dsi_raw_fmax_checker_20260721 (
             snapshot_fire_q <= 1'b0;
             snapshot_capture_q <= {8{snapshot_fire_q}};
             if (snapshot_req_event) snapshot_wait_q <= 1'b1;
-            if ((snapshot_wait_q || snapshot_req_event) &&
-                all_counters_settled) begin
+            if (snapshot_wait_q && all_counters_settled) begin
                 snapshot_fire_q <= 1'b1;
                 snapshot_wait_q <= 1'b0;
             end

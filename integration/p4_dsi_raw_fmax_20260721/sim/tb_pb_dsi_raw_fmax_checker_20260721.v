@@ -33,6 +33,7 @@ module tb_pb_dsi_raw_fmax_checker_20260721;
     reg [23:0] last_gray;
     reg gray_check_valid = 1'b0;
     reg [23:0] gray_delta;
+    reg snapshot_event_at_edge;
 
     always #4 byte_clk = ~byte_clk; // 125 MHz byte-clock target
 
@@ -60,6 +61,26 @@ module tb_pb_dsi_raw_fmax_checker_20260721;
         .snap_bits_checked(snap_bits_checked),
         .snap_protocol_errors(snap_protocol_errors)
     );
+
+    always @(negedge byte_clk) begin
+        if (reset_n &&
+            dut.sot_pair_q !== (dut.rx_word_q == 16'hb8b8)) begin
+            $display("ERROR: SoT predecode is not aligned with rx_word_q");
+            errors = errors + 1;
+        end
+    end
+
+    always @(posedge byte_clk) begin
+        snapshot_event_at_edge = dut.snapshot_req_event;
+        #1;
+        if (reset_n && snapshot_event_at_edge) begin
+            if (dut.snapshot_wait_q !== 1'b1 ||
+                dut.snapshot_capture !== 9'd0) begin
+                $display("ERROR: snapshot request bypassed wait stage");
+                errors = errors + 1;
+            end
+        end
+    end
 
     task check;
         input condition;

@@ -1,0 +1,59 @@
+﻿openocd=D:\hbpn\openocd-hb\install\bin\openocd.exe
+scripts=D:\hbpn\openocd-hb\install\share\openocd\scripts
+ram_file=D:\hbpn\gw1nlv4qn88_frontend\integration\p4_dsi_raw_fmax_20260721\variants\custom_rx_crc16_phase_calib_125\impl\pnr\fpga_p4_dsi_raw_fmax_crc16_phase_calib_125_lq144.fs
+adapter_khz=10000
+Open On-Chip Debugger 0.12.0+dev-snapshot (2026-07-08-11:28)
+Licensed under GNU GPL v2
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+adapter speed: 10000 kHz
+Info : Using CMSIS-DAPv2 interface with VID:PID=0x0d28:0x0205, serial=0001A0000000
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: SWO-UART supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: FW Version = 2.1.0
+Info : CMSIS-DAP: Serial# = 0001A0000000
+Info : CMSIS-DAP: Interface Initialised (JTAG)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 1 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 10000 kHz
+Info : cmsis-dap JTAG TLR_RESET
+Info : cmsis-dap JTAG TLR_RESET
+Info : JTAG tap: gw1n.tap tap/device found: 0x1100381b (mfg: 0x40d (Gowin Semiconductor Corp), part: 0x1003, ver: 0x1)
+Warn : gdb services need one or more targets defined
+   TapName             Enabled  IdCode     Expected   IrLen IrCap IrMask
+-- ------------------- -------- ---------- ---------- ----- ----- ------
+ 0 gw1n.tap               Y     0x1100381b 0x*900281b     8 0x01  0x03
+                                           0x*900381b
+                                           0x*100681b
+                                           0x*300081b
+                                           0x*300181b
+                                           0x*120681b
+                                           0x*100381b
+                                           0x*100381b
+                                           0x*100981b
+                                           0x*100581b
+                                           0x*100481b
+                                           0x*100181b
+                                           0x*100181b
+                                           0x*100481b
+0x0001f020
+Info : gowin: SRAM preamble
+Info : gowin: initial SRAM status 0x0001f020 [crc=0 badcmd=0 idfail=0 timeout=0 erase=1 preamble=0 edit=0 nonjtag=0 valid=1 done=1 security=1 ready=1 por=1]
+Info : gowin: SRAM after preamble status 0x0001f020 [crc=0 badcmd=0 idfail=0 timeout=0 erase=1 preamble=0 edit=0 nonjtag=0 valid=1 done=1 security=1 ready=1 por=1]
+Info : gowin: erase SRAM pass 1
+Info : gowin: erase SRAM pass 2
+Info : gowin: SRAM after erase status 0x00019020 [crc=0 badcmd=0 idfail=0 timeout=0 erase=1 preamble=0 edit=0 nonjtag=0 valid=1 done=0 security=0 ready=1 por=1]
+Info : gowin: enable SRAM configuration
+Info : gowin: transfer configuration data, 145848 bytes, 1166784 bits
+Info : gowin: disable configuration
+Info : gowin: set NOOP
+Info : gowin: final user code 0x0000d34f
+Info : gowin: SRAM after user-code read status 0x0001f020 [crc=0 badcmd=0 idfail=0 timeout=0 erase=1 preamble=0 edit=0 nonjtag=0 valid=1 done=1 security=1 ready=1 por=1]
+Info : gowin: final SRAM status 0x0001f020 [crc=0 badcmd=0 idfail=0 timeout=0 erase=1 preamble=0 edit=0 nonjtag=0 valid=1 done=1 security=1 ready=1 por=1]
+loaded file D:/hbpn/gw1nlv4qn88_frontend/integration/p4_dsi_raw_fmax_20260721/variants/custom_rx_crc16_phase_calib_125/impl/pnr/fpga_p4_dsi_raw_fmax_crc16_phase_calib_125_lq144.fs to pld device gw1n.pld in 0s 666160us
+0x0001f020
+0x0000d34f
+shutdown command invoked
+Gowin RAM configuration complete.

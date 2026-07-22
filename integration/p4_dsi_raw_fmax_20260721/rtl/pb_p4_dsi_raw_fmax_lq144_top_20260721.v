@@ -106,12 +106,59 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
     wire delay_reject_toggle;
     wire [6:0] delay_applied0;
     wire [6:0] delay_applied1;
+`ifdef PB_DSI_PHASE_CALIB
+    wire [1:0] phase_target;
+    wire [1:0] phase_applied;
+    wire phase_ready;
+    wire phase_busy;
+    wire phase_calib_active;
+    wire phase_aligner_hold;
+`endif
+`ifdef PB_DSI_DYNAMIC_CLOCK_DELAY
+    wire [6:0] delay_target_clock;
+    wire [6:0] delay_applied_clock;
+    wire [2:0] delay_sdtap;
+    wire [2:0] delay_setn;
+    wire [2:0] delay_value;
+    wire [2:0] delay_flag;
+`ifdef PB_DSI_PHASE_CALIB
+    wire rx_reset_n = dphy_reset_n && !delay_busy && !release_hold;
+`elsif PB_DSI_SESSION_RESET
+    wire rx_reset_n = dphy_reset_n && !delay_busy && !release_hold;
+`else
+    wire rx_reset_n = dphy_reset_n && !delay_busy;
+`endif
+`else
     wire [1:0] delay_sdtap;
     wire [1:0] delay_setn;
     wire [1:0] delay_value;
     wire [1:0] delay_flag;
+`endif
 
-`ifdef PB_DSI_DYNAMIC_DELAY
+`ifdef PB_DSI_DYNAMIC_CLOCK_DELAY
+    assign delay_supported = 1'b1;
+    assign delay_apply_allowed = release_hold && !data_hs_en &&
+                                 !data_term_en && !clk_term_en;
+
+    pb_iodelay_dynamic_ctrl_3ch_20260722 u_delay_ctrl (
+        .clk(osc_50m),
+        .reset(sys_reset),
+        .apply_allowed(delay_apply_allowed),
+        .request_toggle(delay_apply_toggle),
+        .target0(delay_target0),
+        .target1(delay_target1),
+        .target_clock(delay_target_clock),
+        .busy(delay_busy),
+        .ack_toggle(delay_ack_toggle),
+        .reject_toggle(delay_reject_toggle),
+        .applied0(delay_applied0),
+        .applied1(delay_applied1),
+        .applied_clock(delay_applied_clock),
+        .sdtap(delay_sdtap),
+        .setn(delay_setn),
+        .value(delay_value)
+    );
+`elsif PB_DSI_DYNAMIC_DELAY
     assign delay_supported = 1'b1;
     assign delay_apply_allowed = release_hold && !data_hs_en &&
                                  !data_term_en && !clk_term_en;
@@ -146,7 +193,24 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
     assign delay_flag = 2'b00;
 `endif
 
-`ifdef PB_DSI_CUSTOM_RX
+`ifdef PB_DSI_DYNAMIC_CLOCK_DELAY
+`ifdef PB_DSI_PHASE_CALIB
+    pb_mipi_rx_tlvds_2lane_phase_calib_20260722 #(
+        .DATA0_DLY(`PB_DSI_DATA0_DLY),
+        .DATA1_DLY(`PB_DSI_DATA1_DLY)
+    ) u_mipi_rx (
+`elsif PB_DSI_SESSION_RESET
+    pb_mipi_rx_tlvds_2lane_session_reset_20260722 #(
+        .DATA0_DLY(`PB_DSI_DATA0_DLY),
+        .DATA1_DLY(`PB_DSI_DATA1_DLY)
+    ) u_mipi_rx (
+`else
+    pb_mipi_rx_tlvds_2lane_clock_dynamic_20260722 #(
+        .DATA0_DLY(`PB_DSI_DATA0_DLY),
+        .DATA1_DLY(`PB_DSI_DATA1_DLY)
+    ) u_mipi_rx (
+`endif
+`elsif PB_DSI_CUSTOM_RX
     pb_mipi_rx_tlvds_2lane_min_20260721 #(
         .DATA0_DLY(`PB_DSI_DATA0_DLY),
         .CLOCK_DLY(`PB_DSI_CLOCK_DLY),
@@ -160,13 +224,31 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
 `else
     MIPI_RX_Advance_TLVDS_2Lane_Top u_mipi_rx (
 `endif
-`ifdef PB_DSI_DYNAMIC_DELAY
+`ifdef PB_DSI_DYNAMIC_CLOCK_DELAY
+        .delay_sdtap(delay_sdtap),
+        .delay_setn(delay_setn),
+        .delay_value(delay_value),
+        .delay_flag(delay_flag),
+`ifdef PB_DSI_PHASE_CALIB
+        .calib_clk(osc_50m),
+        .phase_target(phase_target),
+        .phase_applied(phase_applied),
+        .phase_ready(phase_ready),
+        .phase_busy(phase_busy),
+        .phase_calib_active(phase_calib_active),
+        .phase_aligner_hold(phase_aligner_hold),
+`endif
+`elsif PB_DSI_DYNAMIC_DELAY
         .delay_sdtap(delay_sdtap),
         .delay_setn(delay_setn),
         .delay_value(delay_value),
         .delay_flag(delay_flag),
 `endif
+`ifdef PB_DSI_DYNAMIC_CLOCK_DELAY
+        .reset_n(rx_reset_n),
+`else
         .reset_n(dphy_reset_n),
+`endif
         .HS_CLK_P(dsi_hs_clk_p),
         .HS_CLK_N(dsi_hs_clk_n),
         .clk_byte_out(dsi_byte_clk),
@@ -476,7 +558,13 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
         .expected_wc(expected_wc),
         .delay_target0(delay_target0),
         .delay_target1(delay_target1),
+`ifdef PB_DSI_DYNAMIC_CLOCK_DELAY
+        .delay_target_clock(delay_target_clock),
+`endif
         .delay_apply_toggle(delay_apply_toggle),
+`ifdef PB_DSI_PHASE_CALIB
+        .phase_target(phase_target),
+`endif
         .delay_supported(delay_supported),
         .delay_apply_allowed(delay_apply_allowed),
         .delay_busy(delay_busy),
@@ -484,7 +572,25 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
         .delay_reject_toggle(delay_reject_toggle),
         .delay_applied0(delay_applied0),
         .delay_applied1(delay_applied1),
+`ifdef PB_DSI_DYNAMIC_CLOCK_DELAY
+        .delay_applied_clock(delay_applied_clock),
+`ifdef PB_DSI_PHASE_CALIB
+        .delay_reset_hold(!rx_reset_n),
+`elsif PB_DSI_SESSION_RESET
+        .delay_reset_hold(!rx_reset_n),
+`else
+        .delay_reset_hold(delay_busy),
+`endif
+`endif
         .delay_flag(delay_flag),
+`ifdef PB_DSI_PHASE_CALIB
+        .phase_write_allowed(delay_apply_allowed),
+        .phase_applied(phase_applied),
+        .phase_ready(phase_ready),
+        .phase_busy(phase_busy),
+        .phase_calib_active(phase_calib_active),
+        .phase_aligner_hold(phase_aligner_hold),
+`endif
         .byteclk_seen(byteclk_seen),
         .byte_count(byte_count_sys),
         .byte_rate_delta(byte_rate_delta),
