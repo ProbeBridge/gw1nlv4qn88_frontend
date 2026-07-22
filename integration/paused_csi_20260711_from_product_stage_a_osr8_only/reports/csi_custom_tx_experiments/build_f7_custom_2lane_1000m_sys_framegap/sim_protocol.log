@@ -1,0 +1,10 @@
+# vsim -c -lib D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\build_f7_custom_2lane_1000m_sys_framegap\sim_protocol_work tb_pb_csi2_custom_packet_dphy_2lane_f7_fixed_gap0 -l D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\build_f7_custom_2lane_1000m_sys_framegap\sim_protocol.log -do "run -all; quit -f" 
+# Start time: 22:59:29 on Jul 22,2026
+# Loading D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\build_f7_custom_2lane_1000m_sys_framegap\sim_protocol_work.tb_pb_csi2_custom_packet_dphy_2lane_f7_fixed_gap0
+# Loading D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\build_f7_custom_2lane_1000m_sys_framegap\sim_protocol_work.pb_csi2_custom_packet_dphy_2lane
+# run -all
+# PASS: F7 one-hot fixed-zero-packet-gap custom 2-lane CSI-2 full geometry, 2x548 bursts, ECC/CRC, runtime packet gap 8->2 ignored
+# ** Note: $finish    : D:/hbpn/gw1nlv4qn88_frontend/integration/paused_csi_20260711_from_product_stage_a_osr8_only/reports/csi_custom_tx_experiments/build_f7_custom_2lane_1000m_sys_framegap/tb_pb_csi2_custom_packet_dphy_2lane_f7_fixed_gap0.v(344)
+#    Time: 18283672 ns  Iteration: 2  Instance: /tb_pb_csi2_custom_packet_dphy_2lane_f7_fixed_gap0
+# End time: 22:59:37 on Jul 22,2026, Elapsed time: 0:00:08
+# Errors: 0, Warnings: 0

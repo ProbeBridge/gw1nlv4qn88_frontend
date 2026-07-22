@@ -1,0 +1,13 @@
+# vsim -c -lib D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\build_f7_custom_2lane_1000m_sys_framegap\sim_sys_frame_gap_work tb_pb_csi2_custom_tx_shell_sys_frame_gap_f7 -l D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\build_f7_custom_2lane_1000m_sys_framegap\sim_sys_frame_gap.log -do "run -all; quit -f" 
+# Start time: 22:59:18 on Jul 22,2026
+# Loading D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\build_f7_custom_2lane_1000m_sys_framegap\sim_sys_frame_gap_work.tb_pb_csi2_custom_tx_shell_sys_frame_gap_f7
+# Loading D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\build_f7_custom_2lane_1000m_sys_framegap\sim_sys_frame_gap_work.pb_csi2_custom_tx_shell
+# Loading D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\build_f7_custom_2lane_1000m_sys_framegap\sim_sys_frame_gap_work.pb_spi_reg_bridge_20260711
+# Loading D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\build_f7_custom_2lane_1000m_sys_framegap\sim_sys_frame_gap_work.pb_csi2_custom_packet_dphy_2lane
+# Loading D:\hbpn\gw1nlv4qn88_frontend\integration\paused_csi_20260711_from_product_stage_a_osr8_only\reports\csi_custom_tx_experiments\build_f7_custom_2lane_1000m_sys_framegap\sim_sys_frame_gap_work.MIPI_TX_Advance_TLVDS_Top
+# run -all
+# PASS: F7 external-50MHz inter-frame gap and single-shot scheduler
+# ** Note: $finish    : D:/hbpn/gw1nlv4qn88_frontend/integration/paused_csi_20260711_from_product_stage_a_osr8_only/reports/csi_custom_tx_experiments/build_f7_custom_2lane_1000m_sys_framegap/tb_pb_csi2_custom_tx_shell_sys_frame_gap_f7.v(147)
+#    Time: 1871 ns  Iteration: 0  Instance: /tb_pb_csi2_custom_tx_shell_sys_frame_gap_f7
+# End time: 22:59:18 on Jul 22,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
