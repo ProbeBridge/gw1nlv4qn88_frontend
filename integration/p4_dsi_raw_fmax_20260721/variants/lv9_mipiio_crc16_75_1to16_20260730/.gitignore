@@ -1,0 +1,5 @@
+.tmp/
+impl/
+reports/
+rtl/*/temp/
+*.log

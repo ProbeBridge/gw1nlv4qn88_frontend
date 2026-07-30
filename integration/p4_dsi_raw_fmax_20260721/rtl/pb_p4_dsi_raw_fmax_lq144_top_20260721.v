@@ -34,8 +34,13 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
     wire sys_reset = por_shift[7];
     wire dphy_reset_n = !sys_reset;
 
+`ifdef PB_DSI_RX_1TO16
+    wire [15:0] rx_data0;
+    wire [15:0] rx_data1;
+`else
     wire [7:0] rx_data0;
     wire [7:0] rx_data1;
+`endif
     wire [1:0] rx_lp_clk;
     wire [1:0] rx_lp_data0;
     wire [1:0] rx_lp_data1;
@@ -193,7 +198,9 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
     assign delay_flag = 2'b00;
 `endif
 
-`ifdef PB_DSI_DYNAMIC_CLOCK_DELAY
+`ifdef PB_DSI_RX_1TO16
+    MIPI_RX_Advance_TLVDS_2Lane_1to16_Top u_mipi_rx (
+`elsif PB_DSI_DYNAMIC_CLOCK_DELAY
 `ifdef PB_DSI_PHASE_CALIB
     pb_mipi_rx_tlvds_2lane_phase_calib_20260722 #(
         .DATA0_DLY(`PB_DSI_DATA0_DLY),
@@ -295,7 +302,11 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
     wire [63:0] snap_bits_checked_byte;
     wire [63:0] snap_protocol_errors_byte;
 
+`ifdef PB_DSI_RX_1TO16
+    pb_dsi_raw_fmax_checker_1to16_20260730 u_checker (
+`else
     pb_dsi_raw_fmax_checker_20260721 u_checker (
+`endif
         .byte_clk(dsi_byte_clk),
         .reset_n(dphy_reset_n),
         .data0(rx_data0),
@@ -420,9 +431,9 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
             byte_gray_sync <= byte_gray_meta;
             sot_gray_meta <= sot_count_gray_byte;
             sot_gray_sync <= sot_gray_meta;
-            last_data0_meta <= rx_data0;
+            last_data0_meta <= rx_data0[7:0];
             last_data0_sync <= last_data0_meta;
-            last_data1_meta <= rx_data1;
+            last_data1_meta <= rx_data1[7:0];
             last_data1_sync <= last_data1_meta;
             lp_data1_meta <= rx_lp_data1;
             lp_data1_sync <= lp_data1_meta;
