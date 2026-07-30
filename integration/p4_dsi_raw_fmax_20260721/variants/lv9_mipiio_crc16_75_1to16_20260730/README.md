@@ -70,6 +70,30 @@ The selected build products and complete sweep summary are stored under
 
 ## Validation status
 
-This commit preserves a simulation-passing, word-domain timing-clean candidate
-for direct SRAM programming. It has not yet been hardware-qualified at
-1.2 Gbps/lane. Do not treat the PnR result as a link-validation result.
+The selected candidate was programmed through HBProbe and verified against the
+ESP32-P4 DSI transmitter:
+
+- 800 Mbps/lane: 1/1 pass, 49,580 packets and zero integrity errors;
+- 945 Mbps/lane: 3/3 pass with zero integrity errors;
+- 1.0 Gbps/lane: 2/3 pass; one run reported six CRC16 errors;
+- 1.1 Gbps/lane: 2/3 pass; one run received no matching packets; and
+- 1.2 Gbps/lane: 0/3 pass; almost every received packet failed CRC16.
+
+The 1.2 Gbps/lane result shows a physical sampling-margin problem rather than a
+packet-checker throughput limit. Static, equal-lane IODELAY values can be
+generated and built in parallel with:
+
+```powershell
+.\scripts\run_iodelay_coarse_parallel_1to16_9c.ps1
+```
+
+The initial 0, 4, 8, 12, 16, 20, 24, and 28 tap sweep produced eight
+word-domain timing-clean bitstreams. All eight bitstreams programmed with a
+matching JTAG USER_CODE. Taps 0, 4, and 28 started at 1.2 Gbps/lane but failed
+CRC16 on essentially every packet. Taps 8 through 24 entered FPGA status
+`0x07` during arm, so ProbeBridge rejected the start with `0x103` before DSI
+traffic began. This arm/status interaction must be resolved before the middle
+of the delay range can be evaluated.
+
+The design is therefore hardware-proven through 945 Mbps/lane, but is not yet
+qualified at the 1.2 Gbps/lane target.
