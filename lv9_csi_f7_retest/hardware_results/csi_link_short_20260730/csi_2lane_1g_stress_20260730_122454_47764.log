@@ -1,0 +1,16 @@
+2026-07-30T04:24:54.371+00:00 Text log: G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\hardware_results\csi_link_short_20260730\csi_2lane_1g_stress_20260730_122454_47764.log
+2026-07-30T04:24:54.371+00:00 CSV log:  G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\hardware_results\csi_link_short_20260730\csi_2lane_1g_stress_20260730_122454_47764.csv
+2026-07-30T04:24:54.371+00:00 System sleep prevention: disabled
+2026-07-30T04:24:54.427+00:00 FPGA preflight PASS version/build=0xc7/0xf7 lane_rate=1000Mbps byteclk=125000kHz frame_gap=10000ticks@50MHz
+2026-07-30T04:24:56.491+00:00 P4 RX armed: hsfreq=0x2a ring=4 frame_bytes=1048320
+2026-07-30T04:24:56.506+00:00 TX enabled: 2x1000Mbps continuous RAW8 counter; control latency=1.949ms
+2026-07-30T04:24:56.919+00:00 Warm-up PASS: frames=33 startup_bridge=0x00; diagnostics cleared, measurement started
+2026-07-30T04:24:57.921+00:00 [PASS] t=       1.0s frames=         213 (+ 213) payload=1783.555Mbps util= 89.18% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/4 hwm=2
+2026-07-30T04:24:58.921+00:00 [PASS] t=       2.0s frames=         422 (+ 209) payload=1752.810Mbps util= 87.64% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/4 hwm=2
+2026-07-30T04:24:59.921+00:00 [FAIL] t=       3.0s frames=         632 (+ 210) payload=1761.374Mbps util= 88.07% rx_errors=0 sticky=1 drop=0 starve=0 ring=1/4 hwm=2
+2026-07-30T04:24:59.921+00:00 FIRST_ERROR: csi_brg_int_raw_masked=0x00000004
+2026-07-30T04:24:59.957+00:00 FPGA completed the current frame and stopped scheduling
+2026-07-30T04:25:00.209+00:00 [FAIL] t=       3.0s frames=         634 (+   2) payload= 706.597Mbps util= 35.33% rx_errors=0 sticky=1 drop=0 starve=0 ring=1/4 hwm=2
+2026-07-30T04:25:00.212+00:00 FPGA TX placed in idle/reset
+2026-07-30T04:25:00.263+00:00 P4 RX stopped: frames=720 bytes=754790400 drops=0 starvation=0
+2026-07-30T04:25:00.264+00:00 SUMMARY result=FAIL termination=stop_on_error frames=634 bytes=664634880 avg_payload=1757.609993Mbps rx_errors=0 sticky=1 text=G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\hardware_results\csi_link_short_20260730\csi_2lane_1g_stress_20260730_122454_47764.log csv=G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\hardware_results\csi_link_short_20260730\csi_2lane_1g_stress_20260730_122454_47764.csv

@@ -1,0 +1,20 @@
+2026-07-30T04:25:40.141+00:00 Text log: G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\hardware_results\csi_gap50000_20260730\csi_2lane_1g_stress_20260730_122540_23056.log
+2026-07-30T04:25:40.142+00:00 CSV log:  G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\hardware_results\csi_gap50000_20260730\csi_2lane_1g_stress_20260730_122540_23056.csv
+2026-07-30T04:25:40.142+00:00 System sleep prevention: disabled
+2026-07-30T04:25:40.195+00:00 FPGA preflight PASS version/build=0xc7/0xf7 lane_rate=1000Mbps byteclk=125000kHz frame_gap=50000ticks@50MHz
+2026-07-30T04:25:42.257+00:00 P4 RX armed: hsfreq=0x2a ring=8 frame_bytes=1048320
+2026-07-30T04:25:42.272+00:00 TX enabled: 2x1000Mbps continuous RAW8 counter; control latency=1.886ms
+2026-07-30T04:25:42.706+00:00 Warm-up PASS: frames=32 startup_bridge=0x00; diagnostics cleared, measurement started
+2026-07-30T04:25:43.708+00:00 [PASS] t=       1.0s frames=         182 (+ 182) payload=1523.631Mbps util= 76.18% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:25:44.708+00:00 [PASS] t=       2.0s frames=         361 (+ 179) payload=1501.415Mbps util= 75.07% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:25:45.708+00:00 [PASS] t=       3.0s frames=         541 (+ 180) payload=1509.731Mbps util= 75.49% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:25:46.708+00:00 [PASS] t=       4.0s frames=         720 (+ 179) payload=1500.915Mbps util= 75.05% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:25:47.708+00:00 [WARN] t=       5.0s frames=         900 (+ 180) payload=1509.832Mbps util= 75.49% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:25:48.708+00:00 [WARN] t=       6.0s frames=        1079 (+ 179) payload=1501.056Mbps util= 75.05% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:25:49.708+00:00 [FAIL] t=       7.0s frames=        1259 (+ 180) payload=1509.054Mbps util= 75.45% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:25:49.708+00:00 FIRST_ERROR: payload 1509.054 Mbps below 1700.000 Mbps for 3 windows
+2026-07-30T04:25:49.740+00:00 FPGA completed the current frame and stopped scheduling
+2026-07-30T04:25:49.991+00:00 [FAIL] t=       7.0s frames=        1260 (+   1) payload= 455.672Mbps util= 22.78% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:25:49.994+00:00 FPGA TX placed in idle/reset
+2026-07-30T04:25:50.045+00:00 P4 RX stopped: frames=1338 bytes=1402652160 drops=0 starvation=0
+2026-07-30T04:25:50.046+00:00 SUMMARY result=FAIL termination=stop_on_error frames=1260 bytes=1320883200 avg_payload=1505.192797Mbps rx_errors=0 sticky=0 text=G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\hardware_results\csi_gap50000_20260730\csi_2lane_1g_stress_20260730_122540_23056.log csv=G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\hardware_results\csi_gap50000_20260730\csi_2lane_1g_stress_20260730_122540_23056.csv

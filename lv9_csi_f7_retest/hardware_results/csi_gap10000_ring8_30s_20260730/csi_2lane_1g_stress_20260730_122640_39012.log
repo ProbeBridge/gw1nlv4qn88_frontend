@@ -1,0 +1,42 @@
+2026-07-30T04:26:40.298+00:00 Text log: G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\hardware_results\csi_gap10000_ring8_30s_20260730\csi_2lane_1g_stress_20260730_122640_39012.log
+2026-07-30T04:26:40.299+00:00 CSV log:  G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\hardware_results\csi_gap10000_ring8_30s_20260730\csi_2lane_1g_stress_20260730_122640_39012.csv
+2026-07-30T04:26:40.299+00:00 System sleep prevention: disabled
+2026-07-30T04:26:40.359+00:00 FPGA preflight PASS version/build=0xc7/0xf7 lane_rate=1000Mbps byteclk=125000kHz frame_gap=10000ticks@50MHz
+2026-07-30T04:26:42.420+00:00 P4 RX armed: hsfreq=0x2a ring=8 frame_bytes=1048320
+2026-07-30T04:26:42.435+00:00 TX enabled: 2x1000Mbps continuous RAW8 counter; control latency=1.840ms
+2026-07-30T04:26:42.849+00:00 Warm-up PASS: frames=33 startup_bridge=0x00; diagnostics cleared, measurement started
+2026-07-30T04:26:43.850+00:00 [PASS] t=       1.0s frames=         213 (+ 213) payload=1783.736Mbps util= 89.19% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:44.851+00:00 [PASS] t=       2.0s frames=         422 (+ 209) payload=1752.320Mbps util= 87.62% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:45.850+00:00 [PASS] t=       3.0s frames=         632 (+ 210) payload=1761.756Mbps util= 88.09% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:46.850+00:00 [PASS] t=       4.0s frames=         842 (+ 210) payload=1761.512Mbps util= 88.08% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:47.851+00:00 [PASS] t=       5.0s frames=        1051 (+ 209) payload=1751.811Mbps util= 87.59% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:48.851+00:00 [PASS] t=       6.0s frames=        1261 (+ 210) payload=1761.446Mbps util= 88.07% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:49.851+00:00 [PASS] t=       7.0s frames=        1470 (+ 209) payload=1752.886Mbps util= 87.64% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:50.850+00:00 [PASS] t=       8.0s frames=        1680 (+ 210) payload=1761.546Mbps util= 88.08% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:51.851+00:00 [PASS] t=       9.0s frames=        1890 (+ 210) payload=1760.494Mbps util= 88.02% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:52.863+00:00 [PASS] t=      10.0s frames=        2099 (+ 209) payload=1753.044Mbps util= 87.65% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:53.850+00:00 [PASS] t=      11.0s frames=        2309 (+ 210) payload=1761.499Mbps util= 88.07% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:54.851+00:00 [PASS] t=      12.0s frames=        2518 (+ 209) payload=1752.472Mbps util= 87.62% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:55.850+00:00 [PASS] t=      13.0s frames=        2728 (+ 210) payload=1761.370Mbps util= 88.07% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:56.851+00:00 [PASS] t=      14.0s frames=        2938 (+ 210) payload=1760.960Mbps util= 88.05% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:57.851+00:00 [PASS] t=      15.0s frames=        3147 (+ 209) payload=1752.893Mbps util= 87.64% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:58.851+00:00 [PASS] t=      16.0s frames=        3357 (+ 210) payload=1761.195Mbps util= 88.06% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:26:59.850+00:00 [PASS] t=      17.0s frames=        3566 (+ 209) payload=1752.885Mbps util= 87.64% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:00.851+00:00 [PASS] t=      18.0s frames=        3776 (+ 210) payload=1760.890Mbps util= 88.04% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:01.851+00:00 [PASS] t=      19.0s frames=        3986 (+ 210) payload=1761.057Mbps util= 88.05% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:02.850+00:00 [PASS] t=      20.0s frames=        4195 (+ 209) payload=1753.285Mbps util= 87.66% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:03.863+00:00 [PASS] t=      21.0s frames=        4405 (+ 210) payload=1761.102Mbps util= 88.06% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:04.851+00:00 [PASS] t=      22.0s frames=        4614 (+ 209) payload=1752.706Mbps util= 87.64% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:05.850+00:00 [PASS] t=      23.0s frames=        4824 (+ 210) payload=1761.861Mbps util= 88.09% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:06.850+00:00 [PASS] t=      24.0s frames=        5034 (+ 210) payload=1760.812Mbps util= 88.04% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:07.850+00:00 [PASS] t=      25.0s frames=        5243 (+ 209) payload=1752.975Mbps util= 87.65% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:08.851+00:00 [PASS] t=      26.0s frames=        5453 (+ 210) payload=1760.411Mbps util= 88.02% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:09.851+00:00 [PASS] t=      27.0s frames=        5662 (+ 209) payload=1752.758Mbps util= 87.64% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:10.850+00:00 [PASS] t=      28.0s frames=        5872 (+ 210) payload=1761.910Mbps util= 88.10% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:11.850+00:00 [PASS] t=      29.0s frames=        6082 (+ 210) payload=1760.918Mbps util= 88.05% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:12.850+00:00 [PASS] t=      30.0s frames=        6291 (+ 209) payload=1753.203Mbps util= 87.66% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:12.884+00:00 FPGA completed the current frame and stopped scheduling
+2026-07-30T04:27:13.135+00:00 [PASS] t=      30.0s frames=        6293 (+   2) payload= 761.549Mbps util= 38.08% rx_errors=0 sticky=0 drop=0 starve=0 ring=1/8 hwm=2
+2026-07-30T04:27:13.138+00:00 FPGA TX placed in idle/reset
+2026-07-30T04:27:13.189+00:00 P4 RX stopped: frames=6379 bytes=6687233280 drops=0 starvation=0
+2026-07-30T04:27:13.190+00:00 SUMMARY result=PASS termination=duration_complete frames=6293 bytes=6597077760 avg_payload=1757.860059Mbps rx_errors=0 sticky=0 text=G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\hardware_results\csi_gap10000_ring8_30s_20260730\csi_2lane_1g_stress_20260730_122640_39012.log csv=G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\hardware_results\csi_gap10000_ring8_30s_20260730\csi_2lane_1g_stress_20260730_122640_39012.csv

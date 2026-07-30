@@ -1,0 +1,13 @@
+# vsim -c -lib G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_shell_work tb_pb_csi2_custom_tx_shell_phy_bundle_f7_fixed_gap0 -l G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_shell.log -do "run -all; quit -f" 
+# Start time: 11:31:01 on Jul 30,2026
+# Loading G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_shell_work.tb_pb_csi2_custom_tx_shell_phy_bundle_f7_fixed_gap0
+# Loading G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_shell_work.pb_csi2_custom_tx_shell
+# Loading G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_shell_work.pb_spi_reg_bridge_20260711
+# Loading G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_shell_work.pb_csi2_custom_packet_dphy_2lane
+# Loading G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_shell_work.MIPI_TX_Advance_TLVDS_Top
+# run -all
+# PASS: F7 one-hot fixed-zero-packet-gap shell PHY bundle, 548 packet bytes, HS/LP alignment, telemetry, gap ABI
+# ** Note: $finish    : G:/agent_test_project/gw1nlv4qn88_frontend_lv9_csi_retest/lv9_csi_f7_retest/tb_pb_csi2_custom_tx_shell_phy_bundle_f7_fixed_gap0.v(289)
+#    Time: 4571660 ns  Iteration: 1  Instance: /tb_pb_csi2_custom_tx_shell_phy_bundle_f7_fixed_gap0
+# End time: 11:31:11 on Jul 30,2026, Elapsed time: 0:00:10
+# Errors: 0, Warnings: 0

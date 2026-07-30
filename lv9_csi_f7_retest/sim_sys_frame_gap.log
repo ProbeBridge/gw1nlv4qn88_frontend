@@ -1,0 +1,13 @@
+# vsim -c -lib G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_sys_frame_gap_work tb_pb_csi2_custom_tx_shell_sys_frame_gap_f7 -l G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_sys_frame_gap.log -do "run -all; quit -f" 
+# Start time: 11:31:15 on Jul 30,2026
+# Loading G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_sys_frame_gap_work.tb_pb_csi2_custom_tx_shell_sys_frame_gap_f7
+# Loading G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_sys_frame_gap_work.pb_csi2_custom_tx_shell
+# Loading G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_sys_frame_gap_work.pb_spi_reg_bridge_20260711
+# Loading G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_sys_frame_gap_work.pb_csi2_custom_packet_dphy_2lane
+# Loading G:\agent_test_project\gw1nlv4qn88_frontend_lv9_csi_retest\lv9_csi_f7_retest\sim_sys_frame_gap_work.MIPI_TX_Advance_TLVDS_Top
+# run -all
+# PASS: F7 external-50MHz inter-frame gap and single-shot scheduler
+# ** Note: $finish    : G:/agent_test_project/gw1nlv4qn88_frontend_lv9_csi_retest/lv9_csi_f7_retest/tb_pb_csi2_custom_tx_shell_sys_frame_gap_f7.v(147)
+#    Time: 1871 ns  Iteration: 0  Instance: /tb_pb_csi2_custom_tx_shell_sys_frame_gap_f7
+# End time: 11:31:16 on Jul 30,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0

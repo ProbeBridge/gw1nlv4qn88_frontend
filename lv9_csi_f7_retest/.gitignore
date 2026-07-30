@@ -1,0 +1,8 @@
+impl/
+impl_*/
+pnr_sweeps/
+*.gprj.user
+build_*stdout.log
+build_*stderr.log
+gowin_build_run*.log
+hardware_results/**/controller.*.log

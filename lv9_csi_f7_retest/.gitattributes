@@ -1,0 +1,6 @@
+# Preserve byte-exact generated evidence and files covered by MANIFEST.sha256.
+validated_20260730/** -text whitespace=-trailing-space,cr-at-eol
+hardware_results/** -text whitespace=-trailing-space,cr-at-eol
+pnr_sweeps/**/summary.csv -text whitespace=-trailing-space,cr-at-eol
+gowin_build.log -text whitespace=-trailing-space,cr-at-eol
+sim_*.log -text whitespace=-trailing-space,cr-at-eol

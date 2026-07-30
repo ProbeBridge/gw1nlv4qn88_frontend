@@ -1,0 +1,65 @@
+// GW1N-LV9LQ144 CSI-2 2-lane TX.
+// Bank0 is powered from 1.2 V for the LP GPIOs.
+// Bank1 is powered from 2.5 V for the TLVDS HS pairs.
+// Board-control pins are intentionally carried over from the validated LV4 F7
+// baseline until first-board JTAG/SPI verification.
+// The 50 MHz oscillator is provisionally kept on pin 98 with a 3.3 V signal
+// entering the 2.5 V Bank1 through the Gowin over-drive input type.
+
+IO_LOC "osc_50m" 98;
+IO_LOC "spi_cs_n" 3;
+IO_LOC "spi_sck" 6;
+IO_LOC "spi_mosi" 8;
+IO_LOC "spi_miso" 10;
+IO_LOC "irq" 12;
+
+IO_LOC "csi_lp_clk_n" 130;
+IO_LOC "csi_lp_clk_p" 129;
+IO_LOC "csi_lp_d1_n" 124;
+IO_LOC "csi_lp_d1_p" 128;
+IO_LOC "csi_lp_d0_n" 118;
+IO_LOC "csi_lp_d0_p" 119;
+
+IO_LOC "csi_hs_clk_n" 101;
+IO_LOC "csi_hs_clk_p" 102;
+IO_LOC "csi_hs_d1_n" 99;
+IO_LOC "csi_hs_d1_p" 100;
+IO_LOC "csi_hs_d0_n" 90;
+IO_LOC "csi_hs_d0_p" 92;
+
+IO_LOC "dbg_pin23" 23;
+IO_LOC "dbg_pin24" 24;
+IO_LOC "dbg_pin25" 25;
+IO_LOC "dbg_pin26" 26;
+IO_LOC "dbg_pin27" 27;
+IO_LOC "dbg_pin28" 28;
+IO_LOC "dbg_pin29" 29;
+IO_LOC "dbg_pin30" 30;
+
+IO_PORT "osc_50m" IO_TYPE=LVCMOS33OD25 PULL_MODE=NONE;
+IO_PORT "spi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "spi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_miso" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "irq" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+
+IO_PORT "csi_lp_clk_n" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "csi_lp_clk_p" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "csi_lp_d1_n" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "csi_lp_d1_p" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "csi_lp_d0_n" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "csi_lp_d0_p" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+
+// HS IO type is inferred by MIPI_TX_Advance_TLVDS_Top.
+IO_PORT "csi_hs_clk_p" DRIVE=3.5;
+IO_PORT "csi_hs_d1_p" DRIVE=3.5;
+IO_PORT "csi_hs_d0_p" DRIVE=3.5;
+
+IO_PORT "dbg_pin23" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin24" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin25" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin26" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin27" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin28" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin29" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "dbg_pin30" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
