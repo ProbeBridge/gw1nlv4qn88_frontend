@@ -1,0 +1,6 @@
+.tmp/
+impl/
+reports/
+pnr_sweeps/
+rtl/*/temp/
+*.log

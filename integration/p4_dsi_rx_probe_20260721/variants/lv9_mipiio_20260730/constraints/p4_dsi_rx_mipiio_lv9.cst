@@ -1,0 +1,26 @@
+// Existing board-control pins, already validated on GW1N-9C.
+IO_LOC "osc_50m" 98;
+IO_LOC "spi_cs_n" 3;
+IO_LOC "spi_sck" 6;
+IO_LOC "spi_mosi" 8;
+IO_LOC "spi_miso" 10;
+IO_LOC "irq" 12;
+
+// GW1N-9C Bank 0 MIPI IO: HS and LP share each differential pair.
+IO_LOC "dsi_mipi_clk_p" 123;
+IO_LOC "dsi_mipi_clk_n" 122;
+IO_LOC "dsi_mipi_d0_p" 136;
+IO_LOC "dsi_mipi_d0_n" 135;
+IO_LOC "dsi_mipi_d1_p" 134;
+IO_LOC "dsi_mipi_d1_n" 133;
+
+IO_PORT "osc_50m" IO_TYPE=LVCMOS33OD25 PULL_MODE=NONE;
+IO_PORT "spi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "spi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_miso" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "irq" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+
+// MIPI IO type, LP sensing, and dynamic ODT are instantiated by the generated
+// MIPI_RX_Advance_MIPIIO_2Lane_Top.
+

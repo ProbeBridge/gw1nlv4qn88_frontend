@@ -1,0 +1,8 @@
+# vsim -c -quiet tb_pb_p4_dsi_rx_probe_core_20260721 -do "G:\agent_test_project\gw1nlv4qn88_frontend_lv9_dsi_rx_mipiio\integration\p4_dsi_rx_probe_20260721\reports\modelsim_core\run.do" 
+# Start time: 14:31:31 on Jul 30,2026
+# do {G:\agent_test_project\gw1nlv4qn88_frontend_lv9_dsi_rx_mipiio\integration\p4_dsi_rx_probe_20260721\reports\modelsim_core\run.do}
+# PASS tb_pb_p4_dsi_rx_probe_core_20260721
+# ** Note: $finish    : G:/agent_test_project/gw1nlv4qn88_frontend_lv9_dsi_rx_mipiio/integration/p4_dsi_rx_probe_20260721/sim/tb_pb_p4_dsi_rx_probe_core_20260721.v(499)
+#    Time: 53170 ns  Iteration: 1  Instance: /tb_pb_p4_dsi_rx_probe_core_20260721
+# End time: 14:31:32 on Jul 30,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
