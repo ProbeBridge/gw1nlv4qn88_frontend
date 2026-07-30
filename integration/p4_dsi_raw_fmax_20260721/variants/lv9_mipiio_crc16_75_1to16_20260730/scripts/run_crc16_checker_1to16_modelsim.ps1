@@ -1,5 +1,6 @@
 param(
-    [string] $ModelSimBin = "D:\intelFPGA\20.1\modelsim_ase\win32aloem"
+    [string] $ModelSimBin = "D:\intelFPGA\20.1\modelsim_ase\win32aloem",
+    [switch] $EvenWidthFastPath
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,7 +26,11 @@ try {
     }
     & $vlib work | Out-Null
     & $vmap work work | Out-Null
-    & $vlog -quiet -sv $legacyChecker $checker $testbench `
+    $defines = @()
+    if ($EvenWidthFastPath) {
+        $defines += "+define+PB_DSI_EVEN_WIDTH_FASTPATH"
+    }
+    & $vlog -quiet -sv @defines $legacyChecker $checker $testbench `
         2>&1 | Tee-Object -FilePath "vlog.log"
     if ($LASTEXITCODE -ne 0) { throw "vlog failed" }
     $output = & $vsim -c -quiet tb_pb_dsi_crc16_checker_1to16_20260730 `

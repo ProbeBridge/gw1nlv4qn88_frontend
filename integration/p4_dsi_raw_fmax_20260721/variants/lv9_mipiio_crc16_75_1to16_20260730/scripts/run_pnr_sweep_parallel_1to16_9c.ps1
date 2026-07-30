@@ -1,4 +1,9 @@
 param(
+    [string] $PreparedVariantRoot = "",
+    [switch] $ExternalTermination,
+    [switch] $DynamicDelay,
+    [switch] $EvenWidthFastPath,
+    [switch] $RawIdesB8Align,
     [string] $SweepRoot = ""
 )
 
@@ -65,6 +70,55 @@ $sourceMap = [ordered]@{
     "pb_p4_dsi_crc25_mipiio_1to16_lv9_top_20260730.v" =
         (Join-Path $variantRoot "rtl\pb_p4_dsi_crc25_mipiio_1to16_lv9_top_20260730.v")
 }
+if (-not [string]::IsNullOrWhiteSpace($PreparedVariantRoot)) {
+    $preparedPath = [System.IO.Path]::GetFullPath($PreparedVariantRoot)
+    $preparedMipiSource = Join-Path $preparedPath `
+        "rtl\mipi_rx_advance_mipiio_2lane_1to16.v"
+    if (-not (Test-Path -LiteralPath $preparedMipiSource -PathType Leaf)) {
+        $preparedMipiSource = Join-Path $preparedPath `
+            "rtl\mipi_rx_advance_mipiio_2lane_1to16\mipi_rx_advance_mipiio_2lane_1to16.v"
+    }
+    $sourceMap["mipi_rx_advance_mipiio_2lane_1to16.v"] =
+        $preparedMipiSource
+    foreach ($name in @(
+        "pb_mipi_rx_advance_mipiio_1to16_compat_20260730.v",
+        "pb_spi_reg_bridge_20260711.v",
+        "pb_dsi_rx_lp_hs_ctrl_20260721.v",
+        "pb_dsi_raw_fmax_crc16_only_checker_20260722.v",
+        "pb_dsi_raw_fmax_crc16_checker_1to16_20260730.v",
+        "pb_dsi_crc16_profile_reg_bank_20260722.v",
+        "pb_p4_dsi_raw_fmax_lq144_top_20260721.v",
+        "pb_p4_dsi_crc25_mipiio_1to16_lv9_top_20260730.v"
+    )) {
+        $sourceMap[$name] = Join-Path $preparedPath "rtl\$name"
+    }
+}
+if ($DynamicDelay) {
+    $dynamicController = Join-Path $repo `
+        "integration\p4_dsi_rx_probe_20260721\rtl\pb_iodelay_dynamic_ctrl_2lane_20260721.v"
+    if (-not [string]::IsNullOrWhiteSpace($PreparedVariantRoot)) {
+        $preparedController = Join-Path $preparedPath `
+            "rtl\pb_iodelay_dynamic_ctrl_2lane_20260721.v"
+        if (Test-Path -LiteralPath $preparedController -PathType Leaf) {
+            $dynamicController = $preparedController
+        }
+    }
+    $sourceMap["pb_iodelay_dynamic_ctrl_2lane_20260721.v"] =
+        $dynamicController
+}
+if ($RawIdesB8Align) {
+    $rawAligner = Join-Path $variantRoot `
+        "rtl\pb_dsi_b8_aligner_2lane_1to16_20260730.v"
+    if (-not [string]::IsNullOrWhiteSpace($PreparedVariantRoot)) {
+        $preparedAligner = Join-Path $preparedPath `
+            "rtl\pb_dsi_b8_aligner_2lane_1to16_20260730.v"
+        if (Test-Path -LiteralPath $preparedAligner -PathType Leaf) {
+            $rawAligner = $preparedAligner
+        }
+    }
+    $sourceMap["pb_dsi_b8_aligner_2lane_1to16_20260730.v"] =
+        $rawAligner
+}
 foreach ($source in $sourceMap.Values) {
     if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
         throw "Missing sweep source: $source"
@@ -75,6 +129,12 @@ $cstSource = Join-Path $variantRoot `
     "constraints\p4_dsi_crc25_mipiio_1to16_lv9.cst"
 $sdcSource = Join-Path $variantRoot `
     "constraints\p4_dsi_crc25_mipiio_1to16_lv9.sdc"
+if (-not [string]::IsNullOrWhiteSpace($PreparedVariantRoot)) {
+    $cstSource = Join-Path $preparedPath `
+        "constraints\p4_dsi_crc25_mipiio_1to16_lv9.cst"
+    $sdcSource = Join-Path $preparedPath `
+        "constraints\p4_dsi_crc25_mipiio_1to16_lv9.sdc"
+}
 $launched = @()
 
 foreach ($variant in $variants) {
@@ -87,15 +147,41 @@ foreach ($variant in $variants) {
         Copy-Item -LiteralPath $entry.Value `
             -Destination (Join-Path $rtlDir $entry.Key)
     }
-    @'
-`define PB_DSI_RX_1TO16
-`include "pb_p4_dsi_raw_fmax_lq144_top_20260721.v"
-'@ | Set-Content -LiteralPath `
+    $selectorLines = @(
+        '`define PB_DSI_RX_1TO16'
+    )
+    if ($ExternalTermination) {
+        $selectorLines += '`define PB_DSI_EXTERNAL_TERM'
+    }
+    if ($DynamicDelay) {
+        $selectorLines += '`define PB_DSI_DYNAMIC_DELAY'
+    }
+    if ($EvenWidthFastPath) {
+        $selectorLines += '`define PB_DSI_EVEN_WIDTH_FASTPATH'
+    }
+    if ($RawIdesB8Align) {
+        $selectorLines += '`define PB_DSI_RAW_IDES_B8_ALIGN'
+    }
+    $selectorLines += `
+        '`include "pb_p4_dsi_raw_fmax_lq144_top_20260721.v"'
+    $selector = ($selectorLines -join [Environment]::NewLine) +
+        [Environment]::NewLine
+    $selector | Set-Content -LiteralPath `
         (Join-Path $rtlDir "pb_p4_dsi_raw_fmax_1to16_select_20260730.v") `
         -Encoding ascii
     Copy-Item -LiteralPath $cstSource -Destination $constraintDir
     Copy-Item -LiteralPath $sdcSource -Destination $constraintDir
 
+    $dynamicControllerFile = if ($DynamicDelay) {
+        '        <File path="rtl/pb_iodelay_dynamic_ctrl_2lane_20260721.v" type="file.verilog" enable="1"/>'
+    } else {
+        ""
+    }
+    $rawAlignerFile = if ($RawIdesB8Align) {
+        '        <File path="rtl/pb_dsi_b8_aligner_2lane_1to16_20260730.v" type="file.verilog" enable="1"/>'
+    } else {
+        ""
+    }
     $gprj = @"
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE gowin-fpga-project>
@@ -105,13 +191,15 @@ foreach ($variant in $variants) {
     <Device name="GW1N-9C" pn="GW1N-LV9LQ144C6/I5">gw1n9c-017</Device>
     <FileList>
         <File path="rtl/mipi_rx_advance_mipiio_2lane_1to16.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_p4_dsi_raw_fmax_1to16_select_20260730.v" type="file.verilog" enable="1"/>
+$rawAlignerFile
         <File path="rtl/pb_mipi_rx_advance_mipiio_1to16_compat_20260730.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_spi_reg_bridge_20260711.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_dsi_rx_lp_hs_ctrl_20260721.v" type="file.verilog" enable="1"/>
+$dynamicControllerFile
         <File path="rtl/pb_dsi_raw_fmax_crc16_only_checker_20260722.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_dsi_raw_fmax_crc16_checker_1to16_20260730.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_dsi_crc16_profile_reg_bank_20260722.v" type="file.verilog" enable="1"/>
-        <File path="rtl/pb_p4_dsi_raw_fmax_1to16_select_20260730.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_p4_dsi_crc25_mipiio_1to16_lv9_top_20260730.v" type="file.verilog" enable="1"/>
         <File path="constraints/p4_dsi_crc25_mipiio_1to16_lv9.cst" type="file.cst" enable="1"/>
         <File path="constraints/p4_dsi_crc25_mipiio_1to16_lv9.sdc" type="file.sdc" enable="1"/>

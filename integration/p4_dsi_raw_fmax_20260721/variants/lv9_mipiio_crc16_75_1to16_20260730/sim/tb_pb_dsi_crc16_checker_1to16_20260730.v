@@ -13,6 +13,8 @@ module tb_pb_dsi_crc16_checker_1to16_20260730;
     wire error_sticky;
     wire [23:0] byte_count_gray;
     wire [15:0] sot_count_gray;
+    wire [15:0] b8_lane0_count_gray;
+    wire [15:0] b8_lane1_count_gray;
     wire snapshot_ack_toggle;
     wire [63:0] snap_byteclk_edges;
     wire [63:0] snap_sot_count;
@@ -43,6 +45,8 @@ module tb_pb_dsi_crc16_checker_1to16_20260730;
         .snapshot_req_toggle_async(snapshot_req_toggle),
         .parser_active(parser_active), .error_sticky(error_sticky),
         .byte_count_gray(byte_count_gray), .sot_count_gray(sot_count_gray),
+        .b8_lane0_count_gray(b8_lane0_count_gray),
+        .b8_lane1_count_gray(b8_lane1_count_gray),
         .snapshot_ack_toggle(snapshot_ack_toggle),
         .snap_byteclk_edges(snap_byteclk_edges),
         .snap_sot_count(snap_sot_count),
@@ -65,6 +69,18 @@ module tb_pb_dsi_crc16_checker_1to16_20260730;
             end
         end
     endtask
+
+    function [15:0] gray16_to_bin;
+        input [15:0] gray;
+        integer index;
+        begin
+            gray16_to_bin[15] = gray[15];
+            for (index = 14; index >= 0; index = index - 1) begin
+                gray16_to_bin[index] =
+                    gray16_to_bin[index + 1] ^ gray[index];
+            end
+        end
+    endfunction
 
     function [5:0] header_ecc;
         input [23:0] d;
@@ -322,6 +338,13 @@ module tb_pb_dsi_crc16_checker_1to16_20260730;
               "continuous clean packet errors");
         check(snap_bits_checked == 64'd524288,
               "continuous checked-bit count mismatch");
+        $display("B8 lane0=%0d lane1=%0d",
+                 gray16_to_bin(b8_lane0_count_gray),
+                 gray16_to_bin(b8_lane1_count_gray));
+        check(gray16_to_bin(b8_lane0_count_gray) != 16'd0,
+              "lane0 B8 diagnostic count mismatch");
+        check(gray16_to_bin(b8_lane1_count_gray) != 16'd0,
+              "lane1 B8 diagnostic count mismatch");
 
         if (errors == 0) begin
             $display("PASS tb_pb_dsi_crc16_checker_1to16_20260730");

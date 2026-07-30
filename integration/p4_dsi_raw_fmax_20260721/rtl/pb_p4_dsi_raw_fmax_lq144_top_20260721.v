@@ -50,6 +50,8 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
     wire clk_term_en;
     wire data_hs_en;
     wire data_term_en;
+    wire mipi_clk_term_en;
+    wire mipi_data_term_en;
 
     wire arm_toggle;
     wire clear_toggle;
@@ -100,6 +102,18 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
         .lp_data0_sample(lp_data0_sample),
         .hs_entry_count(hs_entry_count)
     );
+
+`ifdef PB_DSI_EXTERNAL_TERM
+    // MIPI_IBUF HSREN controls the on-chip 100-ohm differential resistor.
+    // Leave it off when the board already provides external 100-ohm
+    // termination; keep the logical LP/HS controller state unchanged for the
+    // validated d5/25 safety/status ABI.
+    assign mipi_clk_term_en = 1'b0;
+    assign mipi_data_term_en = 1'b0;
+`else
+    assign mipi_clk_term_en = clk_term_en;
+    assign mipi_data_term_en = data_term_en;
+`endif
 
     wire [6:0] delay_target0;
     wire [6:0] delay_target1;
@@ -279,8 +293,8 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
         .lp_data0_dir(1'b0),
         .clk_hs_en(clk_hs_en),
         .data_hs_en(data_hs_en),
-        .clk_term_en(clk_term_en),
-        .data_term_en(data_term_en),
+        .clk_term_en(mipi_clk_term_en),
+        .data_term_en(mipi_data_term_en),
         .ready(rx_ready)
     );
 
@@ -291,6 +305,10 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
     wire error_sticky_byte;
     wire [23:0] byte_count_gray_byte;
     wire [15:0] sot_count_gray_byte;
+`ifdef PB_DSI_LANE_B8_DIAGNOSTICS
+    wire [15:0] b8_lane0_count_gray_byte;
+    wire [15:0] b8_lane1_count_gray_byte;
+`endif
     wire snapshot_ack_byte;
     wire [63:0] snap_byteclk_edges_byte;
     wire [63:0] snap_sot_count_byte;
@@ -319,6 +337,10 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
         .error_sticky(error_sticky_byte),
         .byte_count_gray(byte_count_gray_byte),
         .sot_count_gray(sot_count_gray_byte),
+`ifdef PB_DSI_LANE_B8_DIAGNOSTICS
+        .b8_lane0_count_gray(b8_lane0_count_gray_byte),
+        .b8_lane1_count_gray(b8_lane1_count_gray_byte),
+`endif
         .snapshot_ack_toggle(snapshot_ack_byte),
         .snap_byteclk_edges(snap_byteclk_edges_byte),
         .snap_sot_count(snap_sot_count_byte),
@@ -357,6 +379,12 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
     (* syn_keep = "true" *) reg [23:0] byte_gray_sync;
     (* syn_keep = "true" *) reg [15:0] sot_gray_meta;
     (* syn_keep = "true" *) reg [15:0] sot_gray_sync;
+`ifdef PB_DSI_LANE_B8_DIAGNOSTICS
+    (* syn_keep = "true" *) reg [15:0] b8_lane0_gray_meta;
+    (* syn_keep = "true" *) reg [15:0] b8_lane0_gray_sync;
+    (* syn_keep = "true" *) reg [15:0] b8_lane1_gray_meta;
+    (* syn_keep = "true" *) reg [15:0] b8_lane1_gray_sync;
+`endif
     reg [7:0] last_data0_meta;
     reg [7:0] last_data0_sync;
     reg [7:0] last_data1_meta;
@@ -373,6 +401,12 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
 
     wire [23:0] byte_count_sys = gray24_to_bin(byte_gray_sync);
     wire [15:0] sot_count_sys = gray16_to_bin(sot_gray_sync);
+`ifdef PB_DSI_LANE_B8_DIAGNOSTICS
+    wire [15:0] b8_lane0_count_sys =
+        gray16_to_bin(b8_lane0_gray_sync);
+    wire [15:0] b8_lane1_count_sys =
+        gray16_to_bin(b8_lane1_gray_sync);
+`endif
 
     reg [63:0] sys50_cycles_live;
     reg [63:0] pending_sys50_cycles;
@@ -399,6 +433,12 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
             byte_gray_sync <= 24'd0;
             sot_gray_meta <= 16'd0;
             sot_gray_sync <= 16'd0;
+`ifdef PB_DSI_LANE_B8_DIAGNOSTICS
+            b8_lane0_gray_meta <= 16'd0;
+            b8_lane0_gray_sync <= 16'd0;
+            b8_lane1_gray_meta <= 16'd0;
+            b8_lane1_gray_sync <= 16'd0;
+`endif
             last_data0_meta <= 8'd0;
             last_data0_sync <= 8'd0;
             last_data1_meta <= 8'd0;
@@ -431,6 +471,12 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
             byte_gray_sync <= byte_gray_meta;
             sot_gray_meta <= sot_count_gray_byte;
             sot_gray_sync <= sot_gray_meta;
+`ifdef PB_DSI_LANE_B8_DIAGNOSTICS
+            b8_lane0_gray_meta <= b8_lane0_count_gray_byte;
+            b8_lane0_gray_sync <= b8_lane0_gray_meta;
+            b8_lane1_gray_meta <= b8_lane1_count_gray_byte;
+            b8_lane1_gray_sync <= b8_lane1_gray_meta;
+`endif
             last_data0_meta <= rx_data0[7:0];
             last_data0_sync <= last_data0_meta;
             last_data1_meta <= rx_data1[7:0];
@@ -510,6 +556,17 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
     wire [7:0] sys_addr;
     wire [7:0] sys_wdata;
     wire [7:0] sys_rdata;
+    wire [7:0] reg_bank_rdata;
+`ifdef PB_DSI_LANE_B8_DIAGNOSTICS
+    assign sys_rdata =
+        (sys_addr == 8'h12) ? b8_lane0_count_sys[7:0] :
+        (sys_addr == 8'h13) ? b8_lane0_count_sys[15:8] :
+        (sys_addr == 8'h14) ? b8_lane1_count_sys[7:0] :
+        (sys_addr == 8'h15) ? b8_lane1_count_sys[15:8] :
+        reg_bank_rdata;
+`else
+    assign sys_rdata = reg_bank_rdata;
+`endif
     wire burst_start;
     wire burst_take;
     wire burst_abort;
@@ -553,7 +610,7 @@ module pb_p4_dsi_raw_fmax_lq144_top_20260721 (
         .sys_rd_en(sys_rd_en),
         .sys_addr(sys_addr),
         .sys_wdata(sys_wdata),
-        .sys_rdata(sys_rdata),
+        .sys_rdata(reg_bank_rdata),
         .burst_start(burst_start),
         .burst_take(burst_take),
         .burst_abort(burst_abort),

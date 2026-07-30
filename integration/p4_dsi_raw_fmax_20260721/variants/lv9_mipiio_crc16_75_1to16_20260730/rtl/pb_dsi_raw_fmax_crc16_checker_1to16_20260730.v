@@ -19,6 +19,8 @@ module pb_dsi_raw_fmax_checker_1to16_20260730 (
     output reg         error_sticky,
     output reg  [23:0] byte_count_gray,
     output reg  [15:0] sot_count_gray,
+    output reg  [15:0] b8_lane0_count_gray,
+    output reg  [15:0] b8_lane1_count_gray,
     output reg         snapshot_ack_toggle,
     output reg  [63:0] snap_byteclk_edges,
     output reg  [63:0] snap_sot_count,
@@ -35,6 +37,10 @@ module pb_dsi_raw_fmax_checker_1to16_20260730 (
     localparam [2:0] ST_HEADER1 = 3'd2;
     localparam [2:0] ST_PAYLOAD = 3'd3;
     localparam [2:0] ST_CRC     = 3'd4;
+`ifdef PB_DSI_EVEN_WIDTH_FASTPATH
+    localparam [2:0] ST_PAYLOAD_ODD  = 3'd5;
+    localparam [2:0] ST_PAYLOAD_LAST = 3'd6;
+`endif
 
     function [5:0] dsi_header_ecc;
         input [23:0] d;
@@ -369,7 +375,15 @@ module pb_dsi_raw_fmax_checker_1to16_20260730 (
                 if (pair0_header1_q &&
                     expected_wc_valid_q) begin
                     // Header word1 is in pair0, so pair1 is payload pair 0.
+`ifdef PB_DSI_EVEN_WIDTH_FASTPATH
+                    if (expected_pairs_q == 15'd2) begin
+                        parser_state_work = ST_PAYLOAD_LAST;
+                    end else begin
+                        parser_state_work = ST_PAYLOAD_ODD;
+                    end
+`else
                     parser_state_work = ST_PAYLOAD;
+`endif
                     payload_pairs_remaining_work =
                         expected_pairs_q - 15'd1;
                     crc16_state_work =
@@ -398,6 +412,21 @@ module pb_dsi_raw_fmax_checker_1to16_20260730 (
             end
 
             ST_PAYLOAD: begin
+`ifdef PB_DSI_EVEN_WIDTH_FASTPATH
+                // RGB565 produces an even byte count. For even pixel widths,
+                // the two-lane payload also contains an even number of
+                // chronological 16-bit pairs, so the single-pair terminal
+                // branch below is unreachable. Removing that branch from this
+                // build keeps the final CRC mux off the 75 MHz critical path.
+                crc16_state_work = csi2_crc16_dword_parallel(
+                    crc16_state_q, {rx_pair1, rx_pair0}
+                );
+                payload_pairs_remaining_work =
+                    payload_pairs_remaining_q - 15'd2;
+                if (payload_pairs_remaining_q == 15'd2) begin
+                    parser_state_work = ST_CRC;
+                end
+`else
                 if (payload_pairs_remaining_q == 15'd1) begin
                     // Last payload pair is pair0 and the received CRC is pair1.
                     crc16_state_work = csi2_crc16_word_parallel(
@@ -422,7 +451,41 @@ module pb_dsi_raw_fmax_checker_1to16_20260730 (
                         parser_state_work = ST_CRC;
                     end
                 end
+`endif
             end
+
+`ifdef PB_DSI_EVEN_WIDTH_FASTPATH
+            ST_PAYLOAD_ODD: begin
+                // One payload pair was consumed beside header word1. Consume
+                // complete two-pair cycles until only the final pair remains.
+                crc16_state_work = csi2_crc16_dword_parallel(
+                    crc16_state_q, {rx_pair1, rx_pair0}
+                );
+                payload_pairs_remaining_work =
+                    payload_pairs_remaining_q - 15'd2;
+                if (payload_pairs_remaining_q == 15'd3) begin
+                    parser_state_work = ST_PAYLOAD_LAST;
+                end
+            end
+
+            ST_PAYLOAD_LAST: begin
+                // The final payload pair is pair0 and its CRC is pair1. The
+                // dedicated state removes the remaining-count comparison from
+                // the final single-pair CRC data path.
+                crc16_state_work = csi2_crc16_word_parallel(
+                    crc16_state_q, rx_pair0
+                );
+                if (packet_countable_q && !stats_clear_event) begin
+                    complete_event_comb = 1'b1;
+                    complete_wc_comb = packet_wc_q;
+                    complete_expected_crc_comb = crc16_state_work;
+                    complete_received_crc_comb = rx_pair1;
+                end
+                payload_pairs_remaining_work = 15'd0;
+                packet_countable_work = 1'b0;
+                parser_state_work = ST_SCAN;
+            end
+`endif
 
             ST_CRC: begin
                 // The payload ended at pair1 of the previous cycle.
@@ -534,22 +597,56 @@ module pb_dsi_raw_fmax_checker_1to16_20260730 (
 
     reg [23:0] byte_count_bin;
     reg [7:0] sot_count_bin;
+    reg [15:0] b8_lane0_count_bin;
+    reg [15:0] b8_lane1_count_bin;
+    wire [1:0] b8_lane0_increment =
+        {1'b0, data0[7:0] == 8'hb8} +
+        {1'b0, data0[15:8] == 8'hb8};
+    wire [1:0] b8_lane1_increment =
+        {1'b0, data1[7:0] == 8'hb8} +
+        {1'b0, data1[15:8] == 8'hb8};
+    reg [1:0] b8_lane0_increment_q;
+    reg [1:0] b8_lane1_increment_q;
     always @(posedge byte_clk or negedge reset_n) begin
         if (!reset_n) begin
             byte_count_bin <= 24'd0;
             byte_count_gray <= 24'd0;
             sot_count_bin <= 8'd0;
             sot_count_gray <= 16'd0;
+            b8_lane0_count_bin <= 16'd0;
+            b8_lane1_count_bin <= 16'd0;
+            b8_lane0_count_gray <= 16'd0;
+            b8_lane1_count_gray <= 16'd0;
+            b8_lane0_increment_q <= 2'd0;
+            b8_lane1_increment_q <= 2'd0;
         end else begin
             byte_count_bin <= byte_count_bin + 24'd1;
             byte_count_gray <= (byte_count_bin >> 1) ^ byte_count_bin;
             sot_count_gray <=
                 {8'd0, ((sot_count_bin >> 1) ^ sot_count_bin)};
+            b8_lane0_count_gray <=
+                (b8_lane0_count_bin >> 1) ^ b8_lane0_count_bin;
+            b8_lane1_count_gray <=
+                (b8_lane1_count_bin >> 1) ^ b8_lane1_count_bin;
+            b8_lane0_increment_q <= b8_lane0_increment;
+            b8_lane1_increment_q <= b8_lane1_increment;
             if (link_clear_event) begin
                 sot_count_bin <= 8'd0;
                 sot_count_gray <= 16'd0;
+                b8_lane0_count_bin <= 16'd0;
+                b8_lane1_count_bin <= 16'd0;
+                b8_lane0_count_gray <= 16'd0;
+                b8_lane1_count_gray <= 16'd0;
+                b8_lane0_increment_q <= 2'd0;
+                b8_lane1_increment_q <= 2'd0;
             end else if (sot_event) begin
                 sot_count_bin <= sot_count_bin + 8'd1;
+            end
+            if (!link_clear_event) begin
+                b8_lane0_count_bin <=
+                    b8_lane0_count_bin + b8_lane0_increment_q;
+                b8_lane1_count_bin <=
+                    b8_lane1_count_bin + b8_lane1_increment_q;
             end
         end
     end

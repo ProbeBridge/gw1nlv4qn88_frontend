@@ -1,5 +1,8 @@
 param(
     [int[]] $Taps = @(0, 4, 8, 12, 16, 20, 24, 28),
+    [int[]] $Data0Taps = @(),
+    [int[]] $Data1Taps = @(),
+    [switch] $ExternalTermination,
     [string] $SweepRoot = ""
 )
 
@@ -18,9 +21,35 @@ foreach ($required in @($generator, $worker, $gowin)) {
         throw "Missing required file: $required"
     }
 }
-foreach ($tap in $Taps) {
-    if ($tap -lt 0 -or $tap -gt 127) {
-        throw "IODELAY tap outside 0..127: $tap"
+if (($Data0Taps.Count -eq 0) -xor ($Data1Taps.Count -eq 0)) {
+    throw "Data0Taps and Data1Taps must be provided together"
+}
+$pairMode = $Data0Taps.Count -ne 0
+if ($pairMode) {
+    $delayPairs = foreach ($data0Tap in $Data0Taps) {
+        foreach ($data1Tap in $Data1Taps) {
+            [pscustomobject]@{
+                Data0Tap = $data0Tap
+                Data1Tap = $data1Tap
+            }
+        }
+    }
+} else {
+    $delayPairs = foreach ($tap in $Taps) {
+        [pscustomobject]@{
+            Data0Tap = $tap
+            Data1Tap = $tap
+        }
+    }
+}
+if ($delayPairs.Count -gt 16) {
+    throw "At most 16 IODELAY variants may run in parallel"
+}
+foreach ($pair in $delayPairs) {
+    foreach ($tap in @($pair.Data0Tap, $pair.Data1Tap)) {
+        if ($tap -lt 0 -or $tap -gt 127) {
+            throw "IODELAY tap outside 0..127: $tap"
+        }
     }
 }
 
@@ -64,8 +93,12 @@ $sdcSource = Join-Path $variantRoot `
     "constraints\p4_dsi_crc25_mipiio_1to16_lv9.sdc"
 $prepared = @()
 
-foreach ($tap in $Taps) {
-    $name = "d{0:d3}" -f $tap
+foreach ($pair in $delayPairs) {
+    $name = if ($pairMode) {
+        "d0{0:d3}_d1{1:d3}" -f $pair.Data0Tap, $pair.Data1Tap
+    } else {
+        "d{0:d3}" -f $pair.Data0Tap
+    }
     $dir = Join-Path $sweepPath $name
     $rtlDir = Join-Path $dir "rtl"
     $constraintDir = Join-Path $dir "constraints"
@@ -73,20 +106,30 @@ foreach ($tap in $Taps) {
     New-Item -ItemType Directory -Path $dir, $rtlDir, $constraintDir |
         Out-Null
 
-    & $generator -Data0Delay $tap -Data1Delay $tap `
+    & $generator -Data0Delay $pair.Data0Tap `
+        -Data1Delay $pair.Data1Tap `
         -OutputRoot $rtlDir -WorkDir $ipWorkDir
     if ($LASTEXITCODE -ne 0) {
-        throw "MIPI RX IP generation failed for tap $tap"
+        throw "MIPI RX IP generation failed for taps $($pair.Data0Tap)/$($pair.Data1Tap)"
     }
 
     foreach ($entry in $sourceMap.GetEnumerator()) {
         Copy-Item -LiteralPath $entry.Value `
             -Destination (Join-Path $rtlDir $entry.Key)
     }
-    @'
+    $selector = if ($ExternalTermination) {
+@'
+`define PB_DSI_RX_1TO16
+`define PB_DSI_EXTERNAL_TERM
+`include "pb_p4_dsi_raw_fmax_lq144_top_20260721.v"
+'@
+    } else {
+@'
 `define PB_DSI_RX_1TO16
 `include "pb_p4_dsi_raw_fmax_lq144_top_20260721.v"
-'@ | Set-Content -LiteralPath `
+'@
+    }
+    $selector | Set-Content -LiteralPath `
         (Join-Path $rtlDir "pb_p4_dsi_raw_fmax_1to16_select_20260730.v") `
         -Encoding ascii
     Copy-Item -LiteralPath $cstSource -Destination $constraintDir
@@ -141,7 +184,8 @@ exit
     [System.IO.File]::WriteAllText((Join-Path $dir "run.tcl"), $tcl)
     $prepared += [pscustomobject]@{
         Name = $name
-        Tap = $tap
+        Data0Tap = $pair.Data0Tap
+        Data1Tap = $pair.Data1Tap
         Dir = $dir
     }
 }
@@ -161,7 +205,8 @@ $launched = foreach ($item in $prepared) {
         -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     [pscustomobject]@{
         Name = $item.Name
-        Tap = $item.Tap
+        Data0Tap = $item.Data0Tap
+        Data1Tap = $item.Data1Tap
         Dir = $item.Dir
         Process = $process
     }
@@ -234,8 +279,8 @@ $results = foreach ($item in $launched) {
 
     [pscustomobject]@{
         Variant = $item.Name
-        Data0Tap = $item.Tap
-        Data1Tap = $item.Tap
+        Data0Tap = $item.Data0Tap
+        Data1Tap = $item.Data1Tap
         Status = $status
         SetupViolations = $setup
         HoldViolations = $hold
@@ -246,7 +291,7 @@ $results = foreach ($item in $launched) {
     }
 }
 
-$sorted = $results | Sort-Object Data0Tap
+$sorted = $results | Sort-Object Data0Tap, Data1Tap
 $summary = Join-Path $sweepPath "summary.csv"
 $sorted | Export-Csv -LiteralPath $summary -NoTypeInformation -Encoding UTF8
 $sorted | Format-Table -AutoSize `
