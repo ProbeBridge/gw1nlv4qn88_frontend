@@ -10,7 +10,8 @@ module pb_lv9_capture_encoder_fifo_param_20260731 #(
     parameter integer RLE_MAX_RUNS = 63,
     parameter integer KEEP_RUNTIME_CHECKS = 1,
     parameter integer PREQUALIFIED_INGRESS = 0,
-    parameter integer STATIC_TRIGGER_CONFIG = 0
+    parameter integer STATIC_TRIGGER_CONFIG = 0,
+    parameter integer USE_PHASE_BSRAM_RING = (NUM_CHANNELS == 8)
 ) (
     input  wire                         cap_clk,
     input  wire                         enc_clk,
@@ -102,6 +103,12 @@ module pb_lv9_capture_encoder_fifo_param_20260731 #(
     wire [(NUM_CHANNELS/4)*10-1:0] backend_ring_rd_addr;
     wire [(NUM_CHANNELS/4)*36-1:0] backend_ring_rd_data;
     wire [(NUM_CHANNELS/4)-1:0] backend_ring_rd_valid;
+    wire [(NUM_CHANNELS/4)-1:0] backend_ring_rd_ready;
+    wire [(NUM_CHANNELS/4)-1:0] backend_ring_stat_rd_en;
+    wire [(NUM_CHANNELS/4)*3-1:0] backend_ring_stat_rd_slot;
+    wire [(NUM_CHANNELS/4)*24-1:0] backend_ring_stat_rd_data;
+    wire [(NUM_CHANNELS/4)-1:0] backend_ring_stat_rd_valid;
+    wire [(NUM_CHANNELS/4)-1:0] backend_ring_stat_rd_ready;
     wire [12:0] encoder_frame_free_words =
         (frame_fifo_free_words > 13'd3) ?
         (frame_fifo_free_words - 13'd3) : 13'd0;
@@ -125,7 +132,8 @@ module pb_lv9_capture_encoder_fifo_param_20260731 #(
         .KEEP_INTEGRITY_CHECKS(0),
         .EXTERNAL_ENCODER_BACKEND(1),
         .PREQUALIFIED_INGRESS(PREQUALIFIED_INGRESS),
-        .STATIC_TRIGGER_CONFIG(STATIC_TRIGGER_CONFIG)
+        .STATIC_TRIGGER_CONFIG(STATIC_TRIGGER_CONFIG),
+        .USE_PHASE_BSRAM_RING(USE_PHASE_BSRAM_RING)
     ) u_capture_ring (
         .cap_clk(cap_clk),
         .enc_clk(enc_clk),
@@ -181,14 +189,21 @@ module pb_lv9_capture_encoder_fifo_param_20260731 #(
         .backend_ring_rd_en(backend_ring_rd_en),
         .backend_ring_rd_addr(backend_ring_rd_addr),
         .backend_ring_rd_data(backend_ring_rd_data),
-        .backend_ring_rd_valid(backend_ring_rd_valid)
+        .backend_ring_rd_valid(backend_ring_rd_valid),
+        .backend_ring_rd_ready(backend_ring_rd_ready),
+        .backend_ring_stat_rd_en(backend_ring_stat_rd_en),
+        .backend_ring_stat_rd_slot(backend_ring_stat_rd_slot),
+        .backend_ring_stat_rd_data(backend_ring_stat_rd_data),
+        .backend_ring_stat_rd_valid(backend_ring_stat_rd_valid),
+        .backend_ring_stat_rd_ready(backend_ring_stat_rd_ready)
     );
 
     pb_lv9_single_encoder_backend_param_20260731 #(
         .NUM_CHANNELS(NUM_CHANNELS),
         .TRIGGER_TAG_ENABLE(TRIGGER_TAG_ENABLE),
         .RLE_MAX_RUNS(RLE_MAX_RUNS),
-        .KEEP_RUNTIME_CHECKS(KEEP_RUNTIME_CHECKS)
+        .KEEP_RUNTIME_CHECKS(KEEP_RUNTIME_CHECKS),
+        .DIRECT_RUN_STATS(USE_PHASE_BSRAM_RING)
     ) u_encoder_backend (
         .clk(enc_clk),
         .reset(enc_reset),
@@ -207,6 +222,12 @@ module pb_lv9_capture_encoder_fifo_param_20260731 #(
         .ring_rd_addr(backend_ring_rd_addr),
         .ring_rd_data(backend_ring_rd_data),
         .ring_rd_valid(backend_ring_rd_valid),
+        .ring_rd_ready(backend_ring_rd_ready),
+        .ring_stat_rd_en(backend_ring_stat_rd_en),
+        .ring_stat_rd_slot(backend_ring_stat_rd_slot),
+        .ring_stat_rd_data(backend_ring_stat_rd_data),
+        .ring_stat_rd_valid(backend_ring_stat_rd_valid),
+        .ring_stat_rd_ready(backend_ring_stat_rd_ready),
         // The asynchronous FIFO's write-domain free count deliberately
         // trails accepted writes. Reserve three words so whole-frame
         // admission cannot consume that synchronization/observation margin.

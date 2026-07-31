@@ -17,6 +17,8 @@
         <File path="rtl/pb_lv9_sample_trigger_param_20260730.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_lv9_cm_ring_stats_4ch_8slot_20260730.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_lv9_cm_ring_bank_param_20260730.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_lv9_sdpb_512x32_2048x8_20260731.v" type="file.verilog" enable="1"/>
+        <File path="rtl/pb_lv9_phase_bsram_ring_4ch_8slot_20260731.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_lv9_block_desc_cdc_20260730.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_lv9_capture_ring_probe_param_20260730.v" type="file.verilog" enable="1"/>
         <File path="rtl/pb_lv9_payload_entry_fifo_20260731.v" type="file.verilog" enable="1"/>

@@ -36,9 +36,13 @@ module pb_lv9_sample_trigger_param_20260730 #(
         end
     end
 
+    reg [NUM_CHANNELS-1:0] static_mask_q;
+    reg [NUM_CHANNELS-1:0] static_value_q;
     wire [NUM_CHANNELS-1:0] local_mask =
+        (STATIC_CONFIG_WHILE_ACTIVE != 0) ? static_mask_q :
         trigger_mask[NUM_CHANNELS-1:0];
     wire [NUM_CHANNELS-1:0] local_value =
+        (STATIC_CONFIG_WHILE_ACTIVE != 0) ? static_value_q :
         trigger_value[NUM_CHANNELS-1:0];
     wire [GROUPS-1:0] mask_group_any;
 
@@ -93,6 +97,20 @@ module pb_lv9_sample_trigger_param_20260730 #(
     reg previous_match_q;
     reg history_valid_q;
     reg boundary_compatible_q;
+
+    // Product control commits trigger configuration before arming capture.
+    // Copy it beside the comparison tree while no beat is accepted so the
+    // top-level configuration bus is not a long per-sample timing path.
+    always @(posedge clk or posedge reset) begin
+        if (reset) begin
+            static_mask_q <= {NUM_CHANNELS{1'b0}};
+            static_value_q <= {NUM_CHANNELS{1'b0}};
+        end else if ((STATIC_CONFIG_WHILE_ACTIVE != 0) && !beat_valid) begin
+            static_mask_q <= trigger_mask[NUM_CHANNELS-1:0];
+            static_value_q <= trigger_value[NUM_CHANNELS-1:0];
+        end
+    end
+
     // A missing or incompatible prior beat suppresses only the sample-zero
     // boundary event. Transitions inside the current IDES8 beat remain valid.
     wire boundary_previous_match =

@@ -1,7 +1,9 @@
 `timescale 1ns / 1ps
 
 // Exhaustive software-oracle check for the ownership-free C4 encoder.
-module tb_pb_lv9_c4_block_encoder_20260730;
+module tb_pb_lv9_c4_block_encoder_20260730 #(
+    parameter integer DIRECT_RUN_STATS = 0
+);
     localparam integer MODE_RAW = 0;
     localparam integer MODE_RLE63 = 1;
     localparam integer MODE_RLE1 = 2;
@@ -37,6 +39,10 @@ module tb_pb_lv9_c4_block_encoder_20260730;
         ring_rd_data[15:8] != ring_rd_data[7:0]
     };
     reg [35:0] ring_mem [0:1023];
+    wire ring_stat_rd_en;
+    reg [23:0] ring_stat_rd_data = 24'd0;
+    reg ring_stat_rd_valid = 1'b0;
+    reg [23:0] stat_mem [0:7];
 
     wire frame_valid;
     wire [31:0] frame_data;
@@ -49,6 +55,7 @@ module tb_pb_lv9_c4_block_encoder_20260730;
     integer fast_cycle = 0;
     integer start_cycle = 0;
     integer ring_reads = 0;
+    integer stat_reads = 0;
     integer fifo_writes = 0;
     integer i;
     integer channel_mode [0:3];
@@ -81,6 +88,8 @@ module tb_pb_lv9_c4_block_encoder_20260730;
     integer mix_mode [0:3];
     reg [4:0] previous_state = 5'd0;
     integer expected_bundle_count;
+    integer trace_fd = 0;
+    string trace_path;
 
     always #10 fast_clk = ~fast_clk;
 
@@ -153,6 +162,30 @@ module tb_pb_lv9_c4_block_encoder_20260730;
                 MODE_DYNAMIC: pattern_runs = dynamic_runs;
                 default: pattern_runs = 1;
             endcase
+        end
+    endfunction
+
+    function [23:0] packed_run_stats;
+        begin
+            packed_run_stats = {
+                pattern_meta(channel_mode[3]),
+                pattern_meta(channel_mode[2]),
+                pattern_meta(channel_mode[1]),
+                pattern_meta(channel_mode[0])
+            };
+        end
+    endfunction
+
+    function integer enabled_payload_reads;
+        input [3:0] channel_mask;
+        integer channel_index;
+        begin
+            enabled_payload_reads = 0;
+            for (channel_index = 0; channel_index < 4;
+                 channel_index = channel_index + 1)
+                if (channel_mask[channel_index])
+                    enabled_payload_reads =
+                        enabled_payload_reads + 32;
         end
     endfunction
 
@@ -354,6 +387,9 @@ module tb_pb_lv9_c4_block_encoder_20260730;
         begin
             for (i = 0; i < 1024; i = i + 1)
                 ring_mem[i] = 36'd0;
+            for (i = 0; i < 8; i = i + 1)
+                stat_mem[i] = 24'd0;
+            stat_mem[job_slot] = packed_run_stats();
             for (ch = 0; ch < 4; ch = ch + 1) begin
                 for (word_index = 0; word_index < 32;
                      word_index = word_index + 1) begin
@@ -385,6 +421,7 @@ module tb_pb_lv9_c4_block_encoder_20260730;
             reset = 1'b0;
             repeat (5) @(posedge fast_clk);
             ring_reads = 0;
+            stat_reads = 0;
             fifo_writes = 0;
             start_cycle = 0;
             previous_state = 5'd0;
@@ -665,6 +702,16 @@ module tb_pb_lv9_c4_block_encoder_20260730;
             if (output_count != 0 || frame_valid || done_count != 0)
                 $fatal(1, "FAIL partial frame on admission reject words=%0d valid=%0b release=%0d",
                        output_count, frame_valid, done_count);
+            if (DIRECT_RUN_STATS != 0) begin
+                if (stat_reads != 1 || ring_reads != 0)
+                    $fatal(1,
+                        "FAIL direct admission reads stats=%0d raw=%0d",
+                        stat_reads, ring_reads);
+            end else if (stat_reads != 0 || ring_reads != 8) begin
+                $fatal(1,
+                    "FAIL legacy admission reads stats=%0d raw=%0d",
+                    stat_reads, ring_reads);
+            end
 
             channel_mode[0] = MODE_RLE63_FRONT;
             channel_mode[1] = MODE_RLE63_FRONT;
@@ -686,10 +733,12 @@ module tb_pb_lv9_c4_block_encoder_20260730;
             repeat (12) begin
                 @(posedge fast_clk);
                 if (!frame_valid || frame_data != held_header ||
-                    output_count != 0 || ring_reads != 8)
-                    $fatal(1, "FAIL held HDR0 valid=%0b data=%08x/%08x words=%0d reads=%0d",
+                    output_count != 0 ||
+                    ring_reads != ((DIRECT_RUN_STATS != 0) ? 0 : 8) ||
+                    stat_reads != ((DIRECT_RUN_STATS != 0) ? 1 : 0))
+                    $fatal(1, "FAIL held HDR0 valid=%0b data=%08x/%08x words=%0d raw_reads=%0d stat_reads=%0d",
                            frame_valid, frame_data, held_header,
-                           output_count, ring_reads);
+                           output_count, ring_reads, stat_reads);
             end
             @(negedge fast_clk);
             frame_ready = 1'b1;
@@ -760,18 +809,46 @@ module tb_pb_lv9_c4_block_encoder_20260730;
 
     always @(posedge fast_clk) begin
         fast_cycle = fast_cycle + 1;
-        ring_rd_valid <= ring_rd_en;
-        if (ring_rd_en)
-            ring_rd_data <= ring_mem[ring_rd_addr];
+        if (reset) begin
+            ring_rd_valid <= 1'b0;
+            ring_stat_rd_valid <= 1'b0;
+        end else begin
+            ring_rd_valid <= ring_rd_en;
+            ring_stat_rd_valid <= ring_stat_rd_en;
+            if (ring_rd_en)
+                ring_rd_data <= ring_mem[ring_rd_addr];
+            if (ring_stat_rd_en)
+                ring_stat_rd_data <= stat_mem[u_dut.active_slot_q];
+        end
 
         if (!reset) begin
-            if (ring_rd_en)
+            if (ring_rd_en) begin
+                if (DIRECT_RUN_STATS != 0 && u_dut.state == 5'd1)
+                    $fatal(1,
+                        "FAIL direct mode issued legacy metadata raw read addr=%0d",
+                        ring_rd_addr);
                 ring_reads = ring_reads + 1;
+            end
+            if (ring_stat_rd_en) begin
+                if (DIRECT_RUN_STATS == 0)
+                    $fatal(1, "FAIL legacy mode issued stats request");
+                if (u_dut.active_slot_q !== job_slot)
+                    $fatal(1,
+                        "FAIL stats slot active=%0d job=%0d",
+                        u_dut.active_slot_q, job_slot);
+                if (stat_reads != 0)
+                    $fatal(1,
+                        "FAIL direct job issued multiple stats requests count=%0d",
+                        stat_reads + 1);
+                stat_reads = stat_reads + 1;
+            end
             if (frame_valid && frame_ready) begin
                 output_words[output_count] = frame_data;
                 output_cycles[output_count] = fast_cycle;
                 output_count = output_count + 1;
                 fifo_writes = fifo_writes + 1;
+                if (trace_fd != 0)
+                    $fdisplay(trace_fd, "%08x", frame_data);
             end
             if (job_done) begin
                 if (job_done_slot != job_slot ||
@@ -781,6 +858,31 @@ module tb_pb_lv9_c4_block_encoder_20260730;
                            job_done_slot, job_slot,
                            job_done_group, job_group,
                            job_done_block_id, job_block_id);
+                if (DIRECT_RUN_STATS != 0) begin
+                    if (stat_reads !=
+                        ((job_channel_mask == 4'd0) ? 0 : 1))
+                        $fatal(1,
+                            "FAIL direct stats requests mask=%x got=%0d",
+                            job_channel_mask, stat_reads);
+                    if (ring_reads !=
+                        enabled_payload_reads(job_channel_mask))
+                        $fatal(1,
+                            "FAIL direct raw payload reads mask=%x got=%0d expected=%0d",
+                            job_channel_mask, ring_reads,
+                            enabled_payload_reads(job_channel_mask));
+                end else begin
+                    if (stat_reads != 0)
+                        $fatal(1,
+                            "FAIL legacy stats requests=%0d", stat_reads);
+                    if (ring_reads !=
+                        enabled_payload_reads(job_channel_mask) +
+                        ((job_channel_mask == 4'd0) ? 0 : 8))
+                        $fatal(1,
+                            "FAIL legacy raw reads mask=%x got=%0d expected=%0d",
+                            job_channel_mask, ring_reads,
+                            enabled_payload_reads(job_channel_mask) +
+                            ((job_channel_mask == 4'd0) ? 0 : 8));
+                end
                 done_count = done_count + 1;
             end
             if (u_dut.state == 5'd1 && previous_state == 5'd0)
@@ -789,7 +891,9 @@ module tb_pb_lv9_c4_block_encoder_20260730;
         end
     end
 
-    pb_lv9_c4_block_encoder_fast_20260731 u_dut (
+    pb_lv9_c4_block_encoder_fast_20260731 #(
+        .DIRECT_RUN_STATS(DIRECT_RUN_STATS)
+    ) u_dut (
         .clk(fast_clk),
         .reset(reset),
         .clear(1'b0),
@@ -810,6 +914,10 @@ module tb_pb_lv9_c4_block_encoder_20260730;
         .ring_rd_within_changes(ring_rd_within_changes),
         .ring_rd_en(ring_rd_en),
         .ring_rd_addr(ring_rd_addr),
+        .ring_stat_rd_data(ring_stat_rd_data),
+        .ring_stat_rd_valid(ring_stat_rd_valid),
+        .ring_stat_rd_ready(1'b1),
+        .ring_stat_rd_en(ring_stat_rd_en),
         .frame_free_words(frame_free_words),
         .frame_ready(frame_ready),
         .frame_valid(frame_valid),
@@ -824,6 +932,12 @@ module tb_pb_lv9_c4_block_encoder_20260730;
     );
 
     initial begin
+        if ($value$plusargs("TRACE_FILE=%s", trace_path)) begin
+            trace_fd = $fopen(trace_path, "w");
+            if (trace_fd == 0)
+                $fatal(1, "FAIL cannot open trace file %0s",
+                       trace_path);
+        end
         run_case(MODE_RAW, "all_raw");
         run_case(MODE_RLE30, "all_rle30");
         run_case(MODE_RLE30_BACK, "rle30_back");
@@ -917,7 +1031,12 @@ module tb_pb_lv9_c4_block_encoder_20260730;
         $display("PASS mix sweep 4^4 combinations");
         run_admission_cases();
         run_job_metadata_cases();
-        $display("PASS tb_pb_lv9_c4_block_encoder_20260730");
+        if (trace_fd != 0) begin
+            $fclose(trace_fd);
+            trace_fd = 0;
+        end
+        $display("PASS tb_pb_lv9_c4_block_encoder_20260730 direct_stats=%0d",
+                 DIRECT_RUN_STATS);
         $finish;
     end
 

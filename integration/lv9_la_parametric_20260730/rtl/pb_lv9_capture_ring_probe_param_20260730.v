@@ -10,7 +10,8 @@ module pb_lv9_capture_ring_probe_param_20260730 #(
     parameter integer KEEP_INTEGRITY_CHECKS = 1,
     parameter integer EXTERNAL_ENCODER_BACKEND = 0,
     parameter integer PREQUALIFIED_INGRESS = 0,
-    parameter integer STATIC_TRIGGER_CONFIG = 0
+    parameter integer STATIC_TRIGGER_CONFIG = 0,
+    parameter integer USE_PHASE_BSRAM_RING = 0
 ) (
     input  wire                          cap_clk,
     input  wire                          enc_clk,
@@ -71,7 +72,13 @@ module pb_lv9_capture_ring_probe_param_20260730 #(
     input  wire [(NUM_CHANNELS/4)-1:0]   backend_ring_rd_en,
     input  wire [(NUM_CHANNELS/4)*10-1:0] backend_ring_rd_addr,
     output wire [(NUM_CHANNELS/4)*36-1:0] backend_ring_rd_data,
-    output wire [(NUM_CHANNELS/4)-1:0]   backend_ring_rd_valid
+    output wire [(NUM_CHANNELS/4)-1:0]   backend_ring_rd_valid,
+    output wire [(NUM_CHANNELS/4)-1:0]   backend_ring_rd_ready,
+    input  wire [(NUM_CHANNELS/4)-1:0]   backend_ring_stat_rd_en,
+    input  wire [(NUM_CHANNELS/4)*3-1:0] backend_ring_stat_rd_slot,
+    output wire [(NUM_CHANNELS/4)*24-1:0] backend_ring_stat_rd_data,
+    output wire [(NUM_CHANNELS/4)-1:0]   backend_ring_stat_rd_valid,
+    output wire [(NUM_CHANNELS/4)-1:0]   backend_ring_stat_rd_ready
 );
     localparam integer GROUPS = NUM_CHANNELS / 4;
     localparam [3:0] GROUP_MASK = 4'hf >> (4-GROUPS);
@@ -94,6 +101,11 @@ module pb_lv9_capture_ring_probe_param_20260730 #(
             $display("ERROR capture ring probe: NUM_CHANNELS must be 8, 12, or 16");
             $finish;
         end
+        if (USE_PHASE_BSRAM_RING != 0 &&
+            (NUM_CHANNELS != 8 || EXTERNAL_ENCODER_BACKEND == 0)) begin
+            $display("ERROR capture ring probe: phase BSRAM ring requires 8 channels and the external encoder backend");
+            $finish;
+        end
     end
 `endif
 
@@ -113,6 +125,13 @@ module pb_lv9_capture_ring_probe_param_20260730 #(
     wire [GROUPS*10-1:0] scan_ring_rd_addr;
     wire [GROUPS*36-1:0] ring_fast_rd_data;
     wire [GROUPS-1:0] ring_fast_rd_valid;
+    wire [GROUPS-1:0] ring_fast_rd_ready;
+    wire [GROUPS-1:0] ring_stat_rd_en;
+    wire [GROUPS*3-1:0] ring_stat_rd_slot;
+    wire [GROUPS*24-1:0] ring_stat_rd_data;
+    wire [GROUPS-1:0] ring_stat_rd_valid;
+    wire [GROUPS-1:0] ring_stat_rd_ready;
+    wire [GROUPS*3-1:0] ring_block_commit_slot;
     wire [35:0] unused_selected_data;
     wire unused_selected_valid;
 
@@ -288,39 +307,117 @@ module pb_lv9_capture_ring_probe_param_20260730 #(
         end
     end
 
-    pb_lv9_cm_ring_bank_param_20260730 #(
-        .NUM_CHANNELS(NUM_CHANNELS),
-        .PREQUALIFIED_SOURCE(1),
-        .KEEP_SCHEDULER_CHECKS(KEEP_INTEGRITY_CHECKS),
-        .REGISTER_SOURCE(1)
-    ) u_ring_bank (
-        .cap_clk(cap_clk),
-        .fast_clk(enc_clk),
-        .cap_reset(cap_reset),
-        .fast_reset(enc_reset),
-        .cap_clear(cap_clear_ring_q),
-        .fast_clear(enc_clear),
-        .capture_enable(1'b1),
-        .slot_available({GROUPS{1'b1}}),
-        .next_block_permit({GROUPS{1'b1}}),
-        .channel_enable({NUM_CHANNELS{1'b1}}),
-        .source_valid(ring_fire),
-        .channel_major(ring_channel_major_q),
-        .byte_changed(ring_byte_changed_q),
-        .input_block_done(ring_input_block_done),
-        .block_commit(ring_block_commit),
-        .capture_slot(ring_capture_slot),
-        .sample_accept(ring_sample_accept),
-        .capacity_stop(ring_capacity_stop),
-        .error(ring_error),
-        .fast_rd_en(ring_fast_rd_en),
-        .fast_rd_addr(ring_fast_rd_addr),
-        .fast_rd_data(ring_fast_rd_data),
-        .fast_rd_valid(ring_fast_rd_valid),
-        .fast_rd_group_sel(2'd0),
-        .fast_rd_selected_data(unused_selected_data),
-        .fast_rd_selected_valid(unused_selected_valid)
-    );
+    assign ring_stat_rd_en = (EXTERNAL_ENCODER_BACKEND != 0) ?
+        backend_ring_stat_rd_en : {GROUPS{1'b0}};
+    assign ring_stat_rd_slot = (EXTERNAL_ENCODER_BACKEND != 0) ?
+        backend_ring_stat_rd_slot : {(GROUPS*3){1'b0}};
+
+    generate
+        if (USE_PHASE_BSRAM_RING != 0) begin : gen_phase_ring_bank
+            for (channel_index = 0; channel_index < GROUPS;
+                 channel_index = channel_index + 1) begin : gen_phase_group
+                wire [31:0] phase_raw_data;
+                wire [23:0] phase_stats_data;
+
+                pb_lv9_phase_bsram_ring_4ch_8slot_20260731 #(
+                    .KEEP_SCHEDULER_CHECKS(KEEP_INTEGRITY_CHECKS)
+                ) u_phase_ring (
+                    .cap_clk(cap_clk),
+                    .fast_clk(enc_clk),
+                    .cap_reset(cap_reset),
+                    .fast_reset(enc_reset),
+                    .cap_clear(cap_clear_ring_q),
+                    .fast_clear(enc_clear),
+                    .capture_enable(1'b1),
+                    .slot_available(1'b1),
+                    .next_block_permit(1'b1),
+                    .channel_enable(4'hf),
+                    .source_valid(ring_fire),
+                    .sample_major_group(
+                        ring_channel_major_q[channel_index*32 +: 32]),
+                    .byte_changed(
+                        ring_byte_changed_q[channel_index*4 +: 4]),
+                    .input_block_done(
+                        ring_input_block_done[channel_index]),
+                    .block_commit(ring_block_commit[channel_index]),
+                    .block_commit_slot(
+                        ring_block_commit_slot[channel_index*3 +: 3]),
+                    .capture_slot(
+                        ring_capture_slot[channel_index*3 +: 3]),
+                    .sample_accept(ring_sample_accept[channel_index]),
+                    .capacity_stop(ring_capacity_stop[channel_index]),
+                    .error(ring_error[channel_index]),
+                    .raw_rd_en(ring_fast_rd_en[channel_index]),
+                    .raw_rd_slot(
+                        ring_fast_rd_addr[channel_index*10 + 7 +: 3]),
+                    .raw_rd_channel(
+                        ring_fast_rd_addr[channel_index*10 + 5 +: 2]),
+                    .raw_rd_word(
+                        ring_fast_rd_addr[channel_index*10 +: 5]),
+                    .raw_rd_ready(ring_fast_rd_ready[channel_index]),
+                    .raw_rd_data(phase_raw_data),
+                    .raw_rd_valid(ring_fast_rd_valid[channel_index]),
+                    .stats_rd_en(ring_stat_rd_en[channel_index]),
+                    .stats_rd_slot(
+                        ring_stat_rd_slot[channel_index*3 +: 3]),
+                    .stats_rd_ready(ring_stat_rd_ready[channel_index]),
+                    .stats_rd_data(phase_stats_data),
+                    .stats_rd_valid(ring_stat_rd_valid[channel_index])
+                );
+
+                assign ring_fast_rd_data[channel_index*36 +: 36] =
+                    {4'd0, phase_raw_data};
+                assign ring_stat_rd_data[channel_index*24 +: 24] =
+                    phase_stats_data;
+            end
+            assign unused_selected_data = 36'd0;
+            assign unused_selected_valid = 1'b0;
+        end else begin : gen_legacy_ring_bank
+            pb_lv9_cm_ring_bank_param_20260730 #(
+                .NUM_CHANNELS(NUM_CHANNELS),
+                .PREQUALIFIED_SOURCE(1),
+                .KEEP_SCHEDULER_CHECKS(KEEP_INTEGRITY_CHECKS),
+                .REGISTER_SOURCE(1)
+            ) u_ring_bank (
+                .cap_clk(cap_clk),
+                .fast_clk(enc_clk),
+                .cap_reset(cap_reset),
+                .fast_reset(enc_reset),
+                .cap_clear(cap_clear_ring_q),
+                .fast_clear(enc_clear),
+                .capture_enable(1'b1),
+                .slot_available({GROUPS{1'b1}}),
+                .next_block_permit({GROUPS{1'b1}}),
+                .channel_enable({NUM_CHANNELS{1'b1}}),
+                .source_valid(ring_fire),
+                .channel_major(ring_channel_major_q),
+                .byte_changed(ring_byte_changed_q),
+                .input_block_done(ring_input_block_done),
+                .block_commit(ring_block_commit),
+                .capture_slot(ring_capture_slot),
+                .sample_accept(ring_sample_accept),
+                .capacity_stop(ring_capacity_stop),
+                .error(ring_error),
+                .fast_rd_en(ring_fast_rd_en),
+                .fast_rd_addr(ring_fast_rd_addr),
+                .fast_rd_data(ring_fast_rd_data),
+                .fast_rd_valid(ring_fast_rd_valid),
+                .fast_rd_group_sel(2'd0),
+                .fast_rd_selected_data(unused_selected_data),
+                .fast_rd_selected_valid(unused_selected_valid)
+            );
+            assign ring_fast_rd_ready = {GROUPS{1'b1}};
+            assign ring_stat_rd_data = {(GROUPS*24){1'b0}};
+            assign ring_stat_rd_valid = {GROUPS{1'b0}};
+            assign ring_stat_rd_ready = {GROUPS{1'b1}};
+            for (channel_index = 0; channel_index < GROUPS;
+                 channel_index = channel_index + 1) begin : gen_commit_slot
+                assign ring_block_commit_slot[
+                    channel_index*3 +: 3] =
+                    ring_capture_slot[channel_index*3 +: 3] - 3'd1;
+            end
+        end
+    endgenerate
 
     reg [GROUPS-1:0] ring_accept_obs_q;
     reg ring_fire_obs_q;
@@ -446,6 +543,10 @@ module pb_lv9_capture_ring_probe_param_20260730 #(
     assign backend_group_pending_mask = enc_group_pending_mask;
     assign backend_ring_rd_data = ring_fast_rd_data;
     assign backend_ring_rd_valid = ring_fast_rd_valid;
+    assign backend_ring_rd_ready = ring_fast_rd_ready;
+    assign backend_ring_stat_rd_data = ring_stat_rd_data;
+    assign backend_ring_stat_rd_valid = ring_stat_rd_valid;
+    assign backend_ring_stat_rd_ready = ring_stat_rd_ready;
 
     wire cap_reset_n = !(cap_reset || cap_clear_descriptor_q);
     wire enc_reset_n = !(enc_reset || enc_clear);
@@ -487,17 +588,27 @@ module pb_lv9_capture_ring_probe_param_20260730 #(
     reg accept_mismatch_q;
     reg done_mismatch_q;
     reg commit_mismatch_q;
+    reg commit_slot_mismatch_q;
     reg slot_mismatch_q;
     reg ownership_error_q;
     integer cap_group;
     reg cap_slot_mismatch;
+    reg cap_commit_slot_mismatch;
     always @* begin
         cap_slot_mismatch = 1'b0;
+        cap_commit_slot_mismatch = 1'b0;
         for (cap_group = 0; cap_group < GROUPS;
-             cap_group = cap_group + 1)
+             cap_group = cap_group + 1) begin
             if (ring_capture_slot[cap_group*3 +: 3] !=
-                ring_expected_slot_q)
+                ((USE_PHASE_BSRAM_RING != 0) ?
+                    capture_slot_q : ring_expected_slot_q))
                 cap_slot_mismatch = 1'b1;
+            if ((USE_PHASE_BSRAM_RING != 0) &&
+                ring_block_commit[cap_group] &&
+                ring_block_commit_slot[cap_group*3 +: 3] !=
+                    metadata_slot_q)
+                cap_commit_slot_mismatch = 1'b1;
+        end
     end
 
     wire block_start_event = input_block_start_q;
@@ -547,6 +658,7 @@ module pb_lv9_capture_ring_probe_param_20260730 #(
             accept_mismatch_q <= 1'b0;
             done_mismatch_q <= 1'b0;
             commit_mismatch_q <= 1'b0;
+            commit_slot_mismatch_q <= 1'b0;
             slot_mismatch_q <= 1'b0;
         end else if (cap_clear_metadata_q) begin
             block_tracking_q <= 1'b0;
@@ -572,6 +684,7 @@ module pb_lv9_capture_ring_probe_param_20260730 #(
             accept_mismatch_q <= 1'b0;
             done_mismatch_q <= 1'b0;
             commit_mismatch_q <= 1'b0;
+            commit_slot_mismatch_q <= 1'b0;
             slot_mismatch_q <= 1'b0;
         end else begin
             accept_mismatch_q <=
@@ -583,6 +696,9 @@ module pb_lv9_capture_ring_probe_param_20260730 #(
             commit_mismatch_q <=
                 (KEEP_INTEGRITY_CHECKS != 0) &&
                 any_block_commit && !all_block_commit;
+            commit_slot_mismatch_q <=
+                (KEEP_INTEGRITY_CHECKS != 0) &&
+                cap_commit_slot_mismatch;
             slot_mismatch_q <=
                 (KEEP_INTEGRITY_CHECKS != 0) && cap_slot_mismatch;
             trigger_valid_pipe_q <=
@@ -608,7 +724,8 @@ module pb_lv9_capture_ring_probe_param_20260730 #(
             cap_block_commit_pulse <= 1'b0;
 
             if (accept_mismatch_q || done_mismatch_q ||
-                commit_mismatch_q || slot_mismatch_q) begin
+                commit_mismatch_q || commit_slot_mismatch_q ||
+                slot_mismatch_q) begin
                 cap_error_q <= 1'b1;
             end
 

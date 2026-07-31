@@ -9,6 +9,7 @@ module tb_pb_lv9_capture_encoder_fifo_param_20260731 #(
     parameter integer LONG_PROFILE = 0
 );
     localparam integer GROUPS = NUM_CHANNELS / 4;
+    localparam integer USE_PHASE_RING = (NUM_CHANNELS == 8);
     localparam integer RLE_PROFILE =
         SERVICE_PROFILE || BACKLOG_PROFILE ||
         ADMISSION_PROFILE || LONG_PROFILE;
@@ -555,8 +556,17 @@ module tb_pb_lv9_capture_encoder_fifo_param_20260731 #(
                                             payload_word +
                                             token_index / 2
                                         ][15:0];
-                                if (actual_token !== expected_token)
+                                if (actual_token !== expected_token) begin
+                                    if (failures == 0)
+                                        $display(
+                                            "FIRST_RLE_MISMATCH block=%0d group=%0d channel=%0d token=%0d actual=%04x expected=%04x hdr0=%08x hdr1=%08x",
+                                            expected_block, expected_group,
+                                            local_channel, token_index,
+                                            actual_token, expected_token,
+                                            frame_buffer[0],
+                                            frame_buffer[1]);
                                     fail("RLE token mismatch");
+                                end
                                 actual_run_length =
                                     actual_token[7:0] + 1;
                                 for (repeat_index = 0;
@@ -898,14 +908,20 @@ module tb_pb_lv9_capture_encoder_fifo_param_20260731 #(
         {GROUPS{1'b0}};
     reg [GROUPS*36-1:0] ring_expected_q =
         {GROUPS*36{1'b0}};
+    reg [GROUPS-1:0] sampled_stats_en;
+    reg [GROUPS*24-1:0] sampled_stats_expected;
     integer ring_group;
     integer ring_requests = 0;
     integer ring_responses = 0;
+    integer stats_requests = 0;
+    integer stats_responses = 0;
     integer registered_ring_transitions = 0;
     always @(posedge enc_clk) begin
         if (enc_reset || clear) begin
             ring_requests = 0;
             ring_responses = 0;
+            stats_requests = 0;
+            stats_responses = 0;
             registered_ring_transitions = 0;
             ring_request_q = {GROUPS{1'b0}};
             ring_expected_q = {GROUPS*36{1'b0}};
@@ -914,8 +930,19 @@ module tb_pb_lv9_capture_encoder_fifo_param_20260731 #(
             // publishes data/valid at the following edge.
             sampled_ring_en = u_dut.backend_ring_rd_en;
             sampled_ring_expected = {GROUPS*36{1'b0}};
+            sampled_stats_en = u_dut.backend_ring_stat_rd_en;
+            sampled_stats_expected = {GROUPS*24{1'b0}};
             for (ring_group = 0; ring_group < GROUPS;
                  ring_group = ring_group + 1) begin
+                if (sampled_ring_en[ring_group] &&
+                    sampled_stats_en[ring_group])
+                    fail("raw and stats ring requests overlapped");
+                if (sampled_ring_en[ring_group] &&
+                    !u_dut.backend_ring_rd_ready[ring_group])
+                    fail("raw ring request was not accepted");
+                if (sampled_stats_en[ring_group] &&
+                    !u_dut.backend_ring_stat_rd_ready[ring_group])
+                    fail("stats ring request was not accepted");
                 if (sampled_ring_en[ring_group]) begin
                     sampled_ring_expected[
                         ring_group*36 +: 36
@@ -927,25 +954,76 @@ module tb_pb_lv9_capture_encoder_fifo_param_20260731 #(
                         ]);
                     ring_requests = ring_requests + 1;
                 end
+                if (sampled_stats_en[ring_group]) begin
+                    if (u_dut.backend_ring_stat_rd_slot[
+                            ring_group*3 +: 3
+                        ] !== backend_slot)
+                        fail("stats ring slot mismatch");
+                    sampled_stats_expected[
+                        ring_group*24 +: 24
+                    ] = {
+                        run_m1_through(
+                            backend_block_id, ring_group*4 + 3, 127),
+                        run_m1_through(
+                            backend_block_id, ring_group*4 + 2, 127),
+                        run_m1_through(
+                            backend_block_id, ring_group*4 + 1, 127),
+                        run_m1_through(
+                            backend_block_id, ring_group*4, 127)
+                    };
+                    stats_requests = stats_requests + 1;
+                end
             end
 
             #1;
-            if (u_dut.backend_ring_rd_valid !== ring_request_q)
-                fail("ring registered response-valid latency mismatch");
-            if (sampled_ring_en !== ring_request_q &&
-                u_dut.backend_ring_rd_valid === ring_request_q)
-                registered_ring_transitions =
-                    registered_ring_transitions + 1;
+            if (USE_PHASE_RING) begin
+                if (u_dut.backend_ring_rd_valid !== sampled_ring_en)
+                    fail("phase ring response-valid latency mismatch");
+                if (sampled_ring_en !== ring_request_q)
+                    registered_ring_transitions =
+                        registered_ring_transitions + 1;
+                if (u_dut.backend_ring_stat_rd_valid !==
+                    sampled_stats_en)
+                    fail("phase stats response-valid latency mismatch");
+            end else begin
+                if (u_dut.backend_ring_rd_valid !== ring_request_q)
+                    fail("ring registered response-valid latency mismatch");
+                if (sampled_ring_en !== ring_request_q &&
+                    u_dut.backend_ring_rd_valid === ring_request_q)
+                    registered_ring_transitions =
+                        registered_ring_transitions + 1;
+                if (u_dut.backend_ring_stat_rd_valid !==
+                    {GROUPS{1'b0}})
+                    fail("legacy ring produced a stats response");
+            end
             for (ring_group = 0; ring_group < GROUPS;
                  ring_group = ring_group + 1) begin
                 if (u_dut.backend_ring_rd_valid[ring_group]) begin
                     ring_responses = ring_responses + 1;
-                    if (u_dut.backend_ring_rd_data[
-                            ring_group*36 +: 36
-                        ] !== ring_expected_q[
-                            ring_group*36 +: 36
+                    if (USE_PHASE_RING) begin
+                        if (u_dut.backend_ring_rd_data[
+                                ring_group*36 +: 32
+                            ] !== sampled_ring_expected[
+                                ring_group*36 +: 32
+                            ] || u_dut.backend_ring_rd_data[
+                                ring_group*36 + 32 +: 4
+                            ] !== 4'd0)
+                            fail("phase ring response data mismatch");
+                    end else if (u_dut.backend_ring_rd_data[
+                                ring_group*36 +: 36
+                            ] !== ring_expected_q[
+                                ring_group*36 +: 36
+                            ])
+                            fail("ring registered response data mismatch");
+                end
+                if (u_dut.backend_ring_stat_rd_valid[ring_group]) begin
+                    stats_responses = stats_responses + 1;
+                    if (u_dut.backend_ring_stat_rd_data[
+                            ring_group*24 +: 24
+                        ] !== sampled_stats_expected[
+                            ring_group*24 +: 24
                         ])
-                        fail("ring registered response data mismatch");
+                        fail("phase stats response data mismatch");
                 end
             end
             ring_request_q = sampled_ring_en;
@@ -1391,6 +1469,13 @@ module tb_pb_lv9_capture_encoder_fifo_param_20260731 #(
             fail("ring request/response accounting mismatch");
         if (registered_ring_transitions == 0)
             fail("registered ring response latency was not covered");
+        if (USE_PHASE_RING) begin
+            if (stats_requests != EXPECTED_FRAMES ||
+                stats_responses != EXPECTED_FRAMES)
+                fail("phase stats request/response accounting mismatch");
+        end else if (stats_requests != 0 || stats_responses != 0) begin
+            fail("legacy ring unexpectedly used direct stats");
+        end
 
         for (block_index = 0; block_index < BLOCKS;
              block_index = block_index + 1) begin
@@ -1447,9 +1532,10 @@ module tb_pb_lv9_capture_encoder_fifo_param_20260731 #(
         end
 
         $display(
-            "PASS capture_encoder_fifo N=%0d groups=%0d blocks=%0d frames=%0d words=%0d max_fifo=%0d ring_reads=%0d long_stall=%0d",
+            "PASS capture_encoder_fifo N=%0d groups=%0d blocks=%0d frames=%0d words=%0d max_fifo=%0d raw_reads=%0d stats_reads=%0d long_stall=%0d",
             NUM_CHANNELS, ACTIVE_GROUPS, BLOCKS, EXPECTED_FRAMES,
             EXPECTED_WORDS, max_fifo_level, ring_responses,
+            stats_responses,
             long_stall_cycles);
         $finish;
     end

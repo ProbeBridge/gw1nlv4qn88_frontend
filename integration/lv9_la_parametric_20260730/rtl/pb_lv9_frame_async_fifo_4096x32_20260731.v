@@ -40,8 +40,16 @@ module pb_lv9_frame_async_fifo_4096x32_20260731 (
     reg [PTR_WIDTH-1:0] rd_gray;
     reg [PTR_WIDTH-1:0] rd_bin_ahead;
     reg [PTR_WIDTH-1:0] rd_gray_ahead;
-    reg rd_ahead_low_wrap;
-    reg rd_empty_after_read_q;
+    reg [PTR_WIDTH-1:0] rd_bin_ahead2;
+    reg [PTR_WIDTH-1:0] rd_gray_ahead2;
+    reg rd_ahead2_low_wrap;
+    reg rd_eq0_low_q;
+    reg rd_eq0_high_q;
+    reg rd_eq1_low_q;
+    reg rd_eq1_high_q;
+    reg rd_eq2_low_q;
+    reg rd_eq2_high_q;
+    reg rd_advanced_q;
 
     (* syn_preserve = 1 *) reg [PTR_WIDTH-1:0] rd_gray_wr_meta;
     (* syn_preserve = 1 *) reg [PTR_WIDTH-1:0] rd_gray_wr_sync;
@@ -119,19 +127,23 @@ module pb_lv9_frame_async_fifo_4096x32_20260731 (
         can_read ? rd_bin_ahead : rd_bin;
     wire [PTR_WIDTH-1:0] rd_gray_next =
         can_read ? rd_gray_ahead : rd_gray;
-    wire [5:0] rd_ahead_low_next = rd_bin_ahead[5:0] + 6'd1;
-    wire [6:0] rd_ahead_high_next = rd_bin_ahead[12:6] +
-                                    {6'd0, rd_ahead_low_wrap};
-    wire [PTR_WIDTH-1:0] rd_bin_ahead_next =
-        {rd_ahead_high_next, rd_ahead_low_next};
-    wire [PTR_WIDTH-1:0] rd_gray_ahead_next =
-        (rd_bin_ahead_next >> 1) ^ rd_bin_ahead_next;
+    wire [5:0] rd_ahead2_low_next = rd_bin_ahead2[5:0] + 6'd1;
+    wire [6:0] rd_ahead2_high_next = rd_bin_ahead2[12:6] +
+                                     {6'd0, rd_ahead2_low_wrap};
+    wire [PTR_WIDTH-1:0] rd_bin_ahead2_next =
+        {rd_ahead2_high_next, rd_ahead2_low_next};
+    wire [PTR_WIDTH-1:0] rd_gray_ahead2_next =
+        (rd_bin_ahead2_next >> 1) ^ rd_bin_ahead2_next;
 
     wire wr_full_next =
         wr_gray_next == {~rd_gray_wr_sync[PTR_WIDTH-1:PTR_WIDTH-2],
                          rd_gray_wr_sync[PTR_WIDTH-3:0]};
-    wire rd_empty_next = rd_gray_next == wr_gray_rd_sync;
-
+    wire rd_hold_equal = rd_advanced_q ?
+        (rd_eq1_low_q && rd_eq1_high_q) :
+        (rd_eq0_low_q && rd_eq0_high_q);
+    wire rd_after_read_equal = rd_advanced_q ?
+        (rd_eq2_low_q && rd_eq2_high_q) :
+        (rd_eq1_low_q && rd_eq1_high_q);
     assign rd_full = rd_level == DEPTH_WORDS;
     assign write_accept = can_write;
 
@@ -172,8 +184,16 @@ module pb_lv9_frame_async_fifo_4096x32_20260731 (
             rd_gray <= {PTR_WIDTH{1'b0}};
             rd_bin_ahead <= {{(PTR_WIDTH-1){1'b0}}, 1'b1};
             rd_gray_ahead <= {{(PTR_WIDTH-1){1'b0}}, 1'b1};
-            rd_ahead_low_wrap <= 1'b0;
-            rd_empty_after_read_q <= 1'b1;
+            rd_bin_ahead2 <= {{(PTR_WIDTH-2){1'b0}}, 2'b10};
+            rd_gray_ahead2 <= {{(PTR_WIDTH-2){1'b0}}, 2'b11};
+            rd_ahead2_low_wrap <= 1'b0;
+            rd_eq0_low_q <= 1'b1;
+            rd_eq0_high_q <= 1'b1;
+            rd_eq1_low_q <= 1'b0;
+            rd_eq1_high_q <= 1'b1;
+            rd_eq2_low_q <= 1'b0;
+            rd_eq2_high_q <= 1'b1;
+            rd_advanced_q <= 1'b0;
             wr_gray_rd_meta <= {PTR_WIDTH{1'b0}};
             wr_gray_rd_sync <= {PTR_WIDTH{1'b0}};
             wr_bin_rd_q <= {PTR_WIDTH{1'b0}};
@@ -209,9 +229,24 @@ module pb_lv9_frame_async_fifo_4096x32_20260731 (
             wr_overflow_rd_meta <= wr_overflow_seen;
             wr_overflow_rd_sync <= wr_overflow_rd_meta;
             read_valid <= can_read;
-            rd_empty_after_read_q <= rd_gray_ahead == wr_gray_rd_sync;
-            rd_empty <= can_read ? rd_empty_after_read_q :
-                                   (rd_gray == wr_gray_rd_sync);
+            // Compare C0/C1/C2 in parallel and remember whether the pointers
+            // advanced after that snapshot.  The following cycle selects
+            // the aligned result with only a 1-bit mux and 2-input AND.
+            rd_eq0_low_q <= rd_gray[5:0] == wr_gray_rd_sync[5:0];
+            rd_eq0_high_q <= rd_gray[12:6] == wr_gray_rd_sync[12:6];
+            rd_eq1_low_q <=
+                rd_gray_ahead[5:0] == wr_gray_rd_sync[5:0];
+            rd_eq1_high_q <=
+                rd_gray_ahead[12:6] == wr_gray_rd_sync[12:6];
+            rd_eq2_low_q <=
+                rd_gray_ahead2[5:0] == wr_gray_rd_sync[5:0];
+            rd_eq2_high_q <=
+                rd_gray_ahead2[12:6] == wr_gray_rd_sync[12:6];
+            rd_advanced_q <= can_read;
+            if (rd_empty)
+                rd_empty <= rd_hold_equal;
+            else if (can_read)
+                rd_empty <= rd_after_read_equal;
             rd_level <= wr_bin_rd_q - rd_bin;
 
             if (rd_overflow_clear_hold != 4'd0) begin
@@ -225,9 +260,12 @@ module pb_lv9_frame_async_fifo_4096x32_20260731 (
                 read_data <= mem[rd_bin[ADDR_WIDTH-1:0]];
                 rd_bin <= rd_bin_next;
                 rd_gray <= rd_gray_next;
-                rd_bin_ahead <= rd_bin_ahead_next;
-                rd_gray_ahead <= rd_gray_ahead_next;
-                rd_ahead_low_wrap <= rd_ahead_low_next == 6'h3f;
+                rd_bin_ahead <= rd_bin_ahead2;
+                rd_gray_ahead <= rd_gray_ahead2;
+                rd_bin_ahead2 <= rd_bin_ahead2_next;
+                rd_gray_ahead2 <= rd_gray_ahead2_next;
+                rd_ahead2_low_wrap <=
+                    rd_ahead2_low_next == 6'h3f;
             end else if (read_en) begin
                 rd_underflow_seen <= 1'b1;
             end

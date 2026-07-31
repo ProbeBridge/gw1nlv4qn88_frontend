@@ -8,7 +8,8 @@
 module pb_lv9_c4_block_encoder_fast_20260731 #(
     parameter integer TRIGGER_TAG_ENABLE = 1,
     parameter integer RLE_MAX_RUNS = 63,
-    parameter integer KEEP_RUNTIME_CHECKS = 1
+    parameter integer KEEP_RUNTIME_CHECKS = 1,
+    parameter integer DIRECT_RUN_STATS = 0
 ) (
     input  wire         clk,
     input  wire         reset,
@@ -32,6 +33,10 @@ module pb_lv9_c4_block_encoder_fast_20260731 #(
     input  wire [2:0]   ring_rd_within_changes,
     output reg          ring_rd_en,
     output wire [9:0]   ring_rd_addr,
+    input  wire [23:0]  ring_stat_rd_data,
+    input  wire         ring_stat_rd_valid,
+    input  wire         ring_stat_rd_ready,
+    output wire         ring_stat_rd_en,
 
     input  wire [11:0]  frame_free_words,
     input  wire         frame_ready,
@@ -244,6 +249,14 @@ module pb_lv9_c4_block_encoder_fast_20260731 #(
         active_slot_q, ring_rd_channel_q, ring_rd_word_q
     };
     wire emit_can_load = !frame_valid || frame_ready;
+    wire [3:0] meta_request_count =
+        (DIRECT_RUN_STATS != 0) ? 4'd1 : 4'd8;
+    wire meta_response_valid =
+        (DIRECT_RUN_STATS != 0) ?
+            ring_stat_rd_valid : ring_rd_valid;
+    assign ring_stat_rd_en =
+        (DIRECT_RUN_STATS != 0) && state == ST_META &&
+        meta_issue_count_q == 4'd0;
 
     wire calc_rle0 = active_ch_mask_q[0] && choose_rle(decoded0_q);
     wire calc_rle1 = active_ch_mask_q[1] && choose_rle(decoded1_q);
@@ -491,38 +504,65 @@ module pb_lv9_c4_block_encoder_fast_20260731 #(
         end
     end
 
-    // Metadata responses are ordered word30/word31 for each channel.  A
-    // two-stage pair/decode pipeline avoids retaining all eight words while
-    // keeping the decode arithmetic out of the destination-register mux.
-    always @(posedge clk or posedge reset) begin
-        if (reset) begin
-            meta_pair_valid_q <= 1'b0;
-            meta_decode_valid_q <= 1'b0;
-        end else if (clear) begin
-            meta_pair_valid_q <= 1'b0;
-            meta_decode_valid_q <= 1'b0;
-        end else begin
-            meta_pair_valid_q <= 1'b0;
-            if (state == ST_META && ring_rd_valid &&
-                meta_response_count_q < 4'd8) begin
-                if (meta_response_count_q[0]) begin
-                    meta_word31_q <= ring_rd_data;
-                    meta_pair_channel_q <=
-                        meta_response_count_q[2:1];
-                    meta_pair_valid_q <= 1'b1;
+    generate
+        if (DIRECT_RUN_STATS != 0) begin : gen_direct_run_stats
+            // The phase ring returns all four final run counts in one word.
+            // meta_decode_valid_q keeps the response-to-classification
+            // boundary explicit without four request/counter iterations.
+            always @(posedge clk or posedge reset) begin
+                if (reset) begin
+                    meta_pair_valid_q <= 1'b0;
+                    meta_decode_valid_q <= 1'b0;
+                    meta_decode_value_q <= 6'd0;
+                    meta_decode_channel_q <= 2'd0;
+                end else if (clear) begin
+                    meta_pair_valid_q <= 1'b0;
+                    meta_decode_valid_q <= 1'b0;
+                    meta_decode_value_q <= 6'd0;
+                    meta_decode_channel_q <= 2'd0;
                 end else begin
-                    meta_word30_q <= ring_rd_data;
+                    meta_pair_valid_q <= 1'b0;
+                    meta_decode_valid_q <= 1'b0;
+                    meta_decode_value_q <= 6'd0;
+                    meta_decode_channel_q <= 2'd0;
                 end
             end
+        end else begin : gen_legacy_run_stats
+            // Legacy metadata responses are ordered word30/word31 for each
+            // channel. A two-stage pair/decode pipeline avoids retaining all
+            // eight words while keeping arithmetic out of the destination
+            // register mux.
+            always @(posedge clk or posedge reset) begin
+                if (reset) begin
+                    meta_pair_valid_q <= 1'b0;
+                    meta_decode_valid_q <= 1'b0;
+                end else if (clear) begin
+                    meta_pair_valid_q <= 1'b0;
+                    meta_decode_valid_q <= 1'b0;
+                end else begin
+                    meta_pair_valid_q <= 1'b0;
+                    if (state == ST_META && ring_rd_valid &&
+                        meta_response_count_q < 4'd8) begin
+                        if (meta_response_count_q[0]) begin
+                            meta_word31_q <= ring_rd_data;
+                            meta_pair_channel_q <=
+                                meta_response_count_q[2:1];
+                            meta_pair_valid_q <= 1'b1;
+                        end else begin
+                            meta_word30_q <= ring_rd_data;
+                        end
+                    end
 
-            meta_decode_valid_q <= meta_pair_valid_q;
-            if (meta_pair_valid_q) begin
-                meta_decode_value_q <= decode_run_minus1(
-                    meta_word30_q, meta_word31_q);
-                meta_decode_channel_q <= meta_pair_channel_q;
+                    meta_decode_valid_q <= meta_pair_valid_q;
+                    if (meta_pair_valid_q) begin
+                        meta_decode_value_q <= decode_run_minus1(
+                            meta_word30_q, meta_word31_q);
+                        meta_decode_channel_q <= meta_pair_channel_q;
+                    end
+                end
             end
         end
-    end
+    endgenerate
 
     // Payload channel and ring accounting are kept together, but separate
     // from the state and RLE datapath registers.
@@ -751,7 +791,8 @@ module pb_lv9_c4_block_encoder_fast_20260731 #(
             channel_start_q <= 1'b0;
             case (state)
                 ST_META: begin
-                    if (meta_issue_count_q < 4'd8) begin
+                    if ((DIRECT_RUN_STATS == 0) &&
+                        meta_issue_count_q < 4'd8) begin
                         ring_rd_en <= 1'b1;
                         ring_rd_channel_q <=
                             meta_issue_count_q[2:1];
@@ -884,7 +925,13 @@ module pb_lv9_c4_block_encoder_fast_20260731 #(
         end else begin
             job_done <= 1'b0;
 
-            if (meta_decode_valid_q) begin
+            if ((DIRECT_RUN_STATS != 0) && state == ST_META &&
+                ring_stat_rd_valid) begin
+                decoded0_q <= ring_stat_rd_data[5:0];
+                decoded1_q <= ring_stat_rd_data[11:6];
+                decoded2_q <= ring_stat_rd_data[17:12];
+                decoded3_q <= ring_stat_rd_data[23:18];
+            end else if (meta_decode_valid_q) begin
                 case (meta_decode_channel_q)
                     2'd0: decoded0_q <= meta_decode_value_q;
                     2'd1: decoded1_q <= meta_decode_value_q;
@@ -925,13 +972,18 @@ module pb_lv9_c4_block_encoder_fast_20260731 #(
                 end
 
                 ST_META: begin
-                    if (meta_issue_count_q < 4'd8) begin
+                    if (((DIRECT_RUN_STATS != 0) &&
+                         ring_stat_rd_en && ring_stat_rd_ready) ||
+                        ((DIRECT_RUN_STATS == 0) &&
+                         meta_issue_count_q < 4'd8)) begin
                         meta_issue_count_q <=
                             meta_issue_count_q + 4'd1;
                     end
-                    if (ring_rd_valid) begin
-                        if (meta_response_count_q == 4'd7)
-                            state <= ST_META_DECODE;
+                    if (meta_response_valid) begin
+                        if (meta_response_count_q ==
+                            meta_request_count - 4'd1)
+                            state <= (DIRECT_RUN_STATS != 0) ?
+                                ST_META_CLASSIFY : ST_META_DECODE;
                         meta_response_count_q <=
                             meta_response_count_q + 4'd1;
                     end

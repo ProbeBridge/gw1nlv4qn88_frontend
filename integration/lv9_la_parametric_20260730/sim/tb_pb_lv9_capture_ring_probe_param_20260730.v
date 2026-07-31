@@ -131,7 +131,13 @@ module tb_pb_lv9_capture_ring_probe_param_20260730 #(
         .backend_ring_rd_en({GROUPS{1'b0}}),
         .backend_ring_rd_addr({GROUPS*10{1'b0}}),
         .backend_ring_rd_data(),
-        .backend_ring_rd_valid()
+        .backend_ring_rd_valid(),
+        .backend_ring_rd_ready(),
+        .backend_ring_stat_rd_en({GROUPS{1'b0}}),
+        .backend_ring_stat_rd_slot({GROUPS*3{1'b0}}),
+        .backend_ring_stat_rd_data(),
+        .backend_ring_stat_rd_valid(),
+        .backend_ring_stat_rd_ready()
     );
 
     function [7:0] sample_byte;

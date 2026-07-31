@@ -62,7 +62,10 @@ module pb_lv9_frame_fifo_to_csi16_20260731 #(
     wire [31:0] source_word = advance_bypass ? next_word :
                                                 current_word;
     wire source_load = output_load && source_valid;
-    wire source_pop = source_load && half_select;
+    // advance_pending is only set by an upper-half load, which also clears
+    // half_select. Consequently an upper-half load always consumes the
+    // registered current word, independent of the one-cycle bypass mux.
+    wire source_pop = output_load && half_select && current_valid;
     wire refill_request = refill_event_q && refill_enable;
     wire prefetch_request =
         prefetch_remaining > {1'b0, fifo_rd_en_q};
@@ -71,6 +74,8 @@ module pb_lv9_frame_fifo_to_csi16_20260731 #(
     wire response_take = fifo_response_hold_valid &&
                          (!current_valid || !next_valid ||
                           advance_pending);
+    wire line_start_busy = line_active || current_valid ||
+                           next_valid || payload_valid_q;
     wire local_reset = reset || clear;
 
     assign fifo_rd_en = fifo_rd_en_q;
@@ -147,10 +152,9 @@ module pb_lv9_frame_fifo_to_csi16_20260731 #(
                 source_words_issued <= source_words_issued + 9'd1;
 
             if (payload_line_start) begin
-                if (line_waiting || line_active || current_valid ||
-                    next_valid || payload_valid_q)
+                if (line_waiting || line_start_busy)
                     protocol_error_seen <= 1'b1;
-                else begin
+                if (!line_start_busy) begin
                     line_waiting <= 1'b1;
                     payload_valid_q <= 1'b0;
                     payload_last_q <= 1'b0;
@@ -168,7 +172,8 @@ module pb_lv9_frame_fifo_to_csi16_20260731 #(
                 end
             end
 
-            if (line_waiting && line_level_ready_q) begin
+            if (!payload_line_start && line_waiting &&
+                line_level_ready_q) begin
                 line_waiting <= 1'b0;
                 line_active <= 1'b1;
                 read_window_q <= 1'b1;

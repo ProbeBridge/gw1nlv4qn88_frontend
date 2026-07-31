@@ -728,7 +728,17 @@ module pb_lv9_la_io_param_top_20260730 #(
                     (NUM_CHANNELS/4)*10{1'b0}
                 }),
                 .backend_ring_rd_data(),
-                .backend_ring_rd_valid()
+                .backend_ring_rd_valid(),
+                .backend_ring_rd_ready(),
+                .backend_ring_stat_rd_en({
+                    (NUM_CHANNELS/4){1'b0}
+                }),
+                .backend_ring_stat_rd_slot({
+                    (NUM_CHANNELS/4)*3{1'b0}
+                }),
+                .backend_ring_stat_rd_data(),
+                .backend_ring_stat_rd_valid(),
+                .backend_ring_stat_rd_ready()
             );
 
             assign la_activity =

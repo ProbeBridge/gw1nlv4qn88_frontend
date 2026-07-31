@@ -5,7 +5,8 @@ module pb_lv9_single_encoder_backend_param_20260731 #(
     parameter integer NUM_CHANNELS = 8,
     parameter integer TRIGGER_TAG_ENABLE = 1,
     parameter integer RLE_MAX_RUNS = 63,
-    parameter integer KEEP_RUNTIME_CHECKS = 1
+    parameter integer KEEP_RUNTIME_CHECKS = 1,
+    parameter integer DIRECT_RUN_STATS = 0
 ) (
     input  wire                          clk,
     input  wire                          reset,
@@ -27,6 +28,12 @@ module pb_lv9_single_encoder_backend_param_20260731 #(
     output wire [(NUM_CHANNELS/4)*10-1:0] ring_rd_addr,
     input  wire [(NUM_CHANNELS/4)*36-1:0] ring_rd_data,
     input  wire [(NUM_CHANNELS/4)-1:0]   ring_rd_valid,
+    input  wire [(NUM_CHANNELS/4)-1:0]   ring_rd_ready,
+    output wire [(NUM_CHANNELS/4)-1:0]   ring_stat_rd_en,
+    output wire [(NUM_CHANNELS/4)*3-1:0] ring_stat_rd_slot,
+    input  wire [(NUM_CHANNELS/4)*24-1:0] ring_stat_rd_data,
+    input  wire [(NUM_CHANNELS/4)-1:0]   ring_stat_rd_valid,
+    input  wire [(NUM_CHANNELS/4)-1:0]   ring_stat_rd_ready,
 
     input  wire [12:0]                   frame_free_words,
     input  wire                          frame_ready,
@@ -129,6 +136,11 @@ module pb_lv9_single_encoder_backend_param_20260731 #(
     wire [9:0] encoder_ring_rd_addr;
     reg [35:0] encoder_ring_rd_data;
     reg encoder_ring_rd_valid;
+    reg encoder_ring_rd_ready;
+    wire encoder_ring_stat_rd_en;
+    reg [23:0] encoder_ring_stat_rd_data;
+    reg encoder_ring_stat_rd_valid;
+    reg encoder_ring_stat_rd_ready;
     reg [2:0] encoder_ring_rd_within_changes;
     wire [GROUPS*3-1:0] group_ring_within_changes;
     wire encoder_frame_valid;
@@ -145,6 +157,10 @@ module pb_lv9_single_encoder_backend_param_20260731 #(
     always @* begin
         encoder_ring_rd_data = 36'd0;
         encoder_ring_rd_valid = 1'b0;
+        encoder_ring_rd_ready = 1'b0;
+        encoder_ring_stat_rd_data = 24'd0;
+        encoder_ring_stat_rd_valid = 1'b0;
+        encoder_ring_stat_rd_ready = 1'b0;
         encoder_ring_rd_within_changes = 3'd0;
         for (response_index = 0; response_index < GROUPS;
              response_index = response_index + 1) begin
@@ -154,6 +170,16 @@ module pb_lv9_single_encoder_backend_param_20260731 #(
                     ring_rd_data[response_index*36 +: 36];
                 encoder_ring_rd_valid =
                     ring_rd_valid[response_index];
+                encoder_ring_rd_ready =
+                    ring_rd_ready[response_index];
+                if (DIRECT_RUN_STATS != 0) begin
+                    encoder_ring_stat_rd_data =
+                        ring_stat_rd_data[response_index*24 +: 24];
+                    encoder_ring_stat_rd_valid =
+                        ring_stat_rd_valid[response_index];
+                    encoder_ring_stat_rd_ready =
+                        ring_stat_rd_ready[response_index];
+                end
                 encoder_ring_rd_within_changes =
                     group_ring_within_changes[
                         response_index*3 +: 3];
@@ -185,15 +211,33 @@ module pb_lv9_single_encoder_backend_param_20260731 #(
                 encoder_ring_rd_en;
             assign ring_rd_addr[group_index*10 +: 10] =
                 encoder_ring_rd_addr;
+            assign ring_stat_rd_en[group_index] =
+                (DIRECT_RUN_STATS != 0) && desc_active_q &&
+                active_group_onehot_q[group_index] &&
+                encoder_ring_stat_rd_en;
+            assign ring_stat_rd_slot[group_index*3 +: 3] =
+                active_slot_q;
         end
     endgenerate
 
-    wire selected_request =
+    wire selected_raw_command =
         desc_active_q && encoder_ring_rd_en;
+    wire selected_stat_command =
+        (DIRECT_RUN_STATS != 0) && desc_active_q &&
+        encoder_ring_stat_rd_en;
+    wire selected_raw_request =
+        selected_raw_command && encoder_ring_rd_ready;
+    wire selected_stat_request =
+        selected_stat_command && encoder_ring_stat_rd_ready;
+    wire selected_request =
+        selected_raw_request || selected_stat_request;
+    wire selected_response =
+        encoder_ring_rd_valid ||
+        ((DIRECT_RUN_STATS != 0) && encoder_ring_stat_rd_valid);
     reg [2:0] outstanding_after_events;
     always @* begin
         outstanding_after_events = outstanding_q;
-        case ({selected_request, encoder_ring_rd_valid})
+        case ({selected_request, selected_response})
             2'b10: outstanding_after_events = outstanding_q + 3'd1;
             2'b01: outstanding_after_events = outstanding_q - 3'd1;
             default: begin end
@@ -210,7 +254,9 @@ module pb_lv9_single_encoder_backend_param_20260731 #(
         desc_active_q ? active_group_onehot_q[GROUPS-1:0] :
         {GROUPS{1'b0}};
     wire nonselected_response =
-        |(ring_rd_valid & ~selected_group_vector);
+        |(ring_rd_valid & ~selected_group_vector) ||
+        ((DIRECT_RUN_STATS != 0) &&
+         |(ring_stat_rd_valid & ~selected_group_vector));
 
     assign desc_ready =
         !desc_active_q &&
@@ -248,12 +294,21 @@ module pb_lv9_single_encoder_backend_param_20260731 #(
                 scheduler_error_q <= 1'b1;
             if (encoder_ring_rd_en && !desc_active_q)
                 scheduler_error_q <= 1'b1;
-            if (nonselected_response)
+            if (encoder_ring_stat_rd_en && !desc_active_q)
+                scheduler_error_q <= 1'b1;
+            if (selected_raw_command && !encoder_ring_rd_ready)
+                scheduler_error_q <= 1'b1;
+            if (selected_raw_command && selected_stat_command)
                 scheduler_error_q <= 1'b1;
             if (encoder_ring_rd_valid &&
+                encoder_ring_stat_rd_valid)
+                scheduler_error_q <= 1'b1;
+            if (nonselected_response)
+                scheduler_error_q <= 1'b1;
+            if (selected_response &&
                 !selected_request && (outstanding_q == 3'd0))
                 scheduler_error_q <= 1'b1;
-            if (selected_request && !encoder_ring_rd_valid &&
+            if (selected_request && !selected_response &&
                 (outstanding_q == 3'd7))
                 scheduler_error_q <= 1'b1;
             if (encoder_job_take &&
@@ -374,7 +429,8 @@ module pb_lv9_single_encoder_backend_param_20260731 #(
     pb_lv9_c4_block_encoder_fast_20260731 #(
         .TRIGGER_TAG_ENABLE(TRIGGER_TAG_ENABLE),
         .RLE_MAX_RUNS(RLE_MAX_RUNS),
-        .KEEP_RUNTIME_CHECKS(KEEP_RUNTIME_CHECKS)
+        .KEEP_RUNTIME_CHECKS(KEEP_RUNTIME_CHECKS),
+        .DIRECT_RUN_STATS(DIRECT_RUN_STATS)
     ) u_encoder (
         .clk(clk),
         .reset(reset),
@@ -397,6 +453,10 @@ module pb_lv9_single_encoder_backend_param_20260731 #(
             encoder_ring_rd_within_changes),
         .ring_rd_en(encoder_ring_rd_en),
         .ring_rd_addr(encoder_ring_rd_addr),
+        .ring_stat_rd_data(encoder_ring_stat_rd_data),
+        .ring_stat_rd_valid(encoder_ring_stat_rd_valid),
+        .ring_stat_rd_ready(encoder_ring_stat_rd_ready),
+        .ring_stat_rd_en(encoder_ring_stat_rd_en),
         .frame_free_words(encoder_frame_free_words),
         .frame_ready(frame_ready),
         .frame_valid(encoder_frame_valid),

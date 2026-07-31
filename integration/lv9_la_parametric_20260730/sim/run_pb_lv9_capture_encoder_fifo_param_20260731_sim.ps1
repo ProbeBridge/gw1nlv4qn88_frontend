@@ -33,6 +33,8 @@ $Top = "tb_pb_lv9_capture_encoder_fifo_param_20260731"
 $RtlFiles = @(
     (Join-Path $Root "rtl\pb_lv9_cm_ring_stats_4ch_8slot_20260730.v"),
     (Join-Path $Root "rtl\pb_lv9_cm_ring_bank_param_20260730.v"),
+    (Join-Path $Root "rtl\pb_lv9_sdpb_512x32_2048x8_20260731.v"),
+    (Join-Path $Root "rtl\pb_lv9_phase_bsram_ring_4ch_8slot_20260731.v"),
     (Join-Path $Root "rtl\pb_lv9_sample_trigger_param_20260730.v"),
     (Join-Path $Root "rtl\pb_lv9_block_desc_cdc_20260730.v"),
     (Join-Path $Root "rtl\pb_lv9_capture_ring_probe_param_20260730.v"),
