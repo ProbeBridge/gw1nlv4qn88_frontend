@@ -173,14 +173,13 @@ module pb_lv9_c4_block_encoder_fast_20260731 #(
     (* syn_preserve = 1 *) reg active_trigger_q;
     (* syn_preserve = 1 *) reg active_source_q;
 
-    reg [35:0] meta_word30_0_q;
-    reg [35:0] meta_word31_0_q;
-    reg [35:0] meta_word30_1_q;
-    reg [35:0] meta_word31_1_q;
-    reg [35:0] meta_word30_2_q;
-    reg [35:0] meta_word31_2_q;
-    reg [35:0] meta_word30_3_q;
-    reg [35:0] meta_word31_3_q;
+    reg [35:0] meta_word30_q;
+    reg [35:0] meta_word31_q;
+    reg        meta_pair_valid_q;
+    reg [1:0]  meta_pair_channel_q;
+    reg [5:0]  meta_decode_value_q;
+    reg        meta_decode_valid_q;
+    reg [1:0]  meta_decode_channel_q;
     reg [3:0] meta_issue_count_q;
     reg [3:0] meta_response_count_q;
 
@@ -246,14 +245,6 @@ module pb_lv9_c4_block_encoder_fast_20260731 #(
     };
     wire emit_can_load = !frame_valid || frame_ready;
 
-    wire [5:0] decoded0_calc = decode_run_minus1(
-        meta_word30_0_q, meta_word31_0_q);
-    wire [5:0] decoded1_calc = decode_run_minus1(
-        meta_word30_1_q, meta_word31_1_q);
-    wire [5:0] decoded2_calc = decode_run_minus1(
-        meta_word30_2_q, meta_word31_2_q);
-    wire [5:0] decoded3_calc = decode_run_minus1(
-        meta_word30_3_q, meta_word31_3_q);
     wire calc_rle0 = active_ch_mask_q[0] && choose_rle(decoded0_q);
     wire calc_rle1 = active_ch_mask_q[1] && choose_rle(decoded1_q);
     wire calc_rle2 = active_ch_mask_q[2] && choose_rle(decoded2_q);
@@ -500,30 +491,36 @@ module pb_lv9_c4_block_encoder_fast_20260731 #(
         end
     end
 
-    // Metadata storage uses local write enables instead of the main FSM's
-    // wide next-value mux.
+    // Metadata responses are ordered word30/word31 for each channel.  A
+    // two-stage pair/decode pipeline avoids retaining all eight words while
+    // keeping the decode arithmetic out of the destination-register mux.
     always @(posedge clk or posedge reset) begin
         if (reset) begin
-            meta_word30_0_q <= 36'd0;
-            meta_word31_0_q <= 36'd0;
-            meta_word30_1_q <= 36'd0;
-            meta_word31_1_q <= 36'd0;
-            meta_word30_2_q <= 36'd0;
-            meta_word31_2_q <= 36'd0;
-            meta_word30_3_q <= 36'd0;
-            meta_word31_3_q <= 36'd0;
-        end else if (meta_response_count_q < 4'd8 &&
-                     ring_rd_valid) begin
-            case (meta_response_count_q)
-                4'd0: meta_word30_0_q <= ring_rd_data;
-                4'd1: meta_word31_0_q <= ring_rd_data;
-                4'd2: meta_word30_1_q <= ring_rd_data;
-                4'd3: meta_word31_1_q <= ring_rd_data;
-                4'd4: meta_word30_2_q <= ring_rd_data;
-                4'd5: meta_word31_2_q <= ring_rd_data;
-                4'd6: meta_word30_3_q <= ring_rd_data;
-                default: meta_word31_3_q <= ring_rd_data;
-            endcase
+            meta_pair_valid_q <= 1'b0;
+            meta_decode_valid_q <= 1'b0;
+        end else if (clear) begin
+            meta_pair_valid_q <= 1'b0;
+            meta_decode_valid_q <= 1'b0;
+        end else begin
+            meta_pair_valid_q <= 1'b0;
+            if (state == ST_META && ring_rd_valid &&
+                meta_response_count_q < 4'd8) begin
+                if (meta_response_count_q[0]) begin
+                    meta_word31_q <= ring_rd_data;
+                    meta_pair_channel_q <=
+                        meta_response_count_q[2:1];
+                    meta_pair_valid_q <= 1'b1;
+                end else begin
+                    meta_word30_q <= ring_rd_data;
+                end
+            end
+
+            meta_decode_valid_q <= meta_pair_valid_q;
+            if (meta_pair_valid_q) begin
+                meta_decode_value_q <= decode_run_minus1(
+                    meta_word30_q, meta_word31_q);
+                meta_decode_channel_q <= meta_pair_channel_q;
+            end
         end
     end
 
@@ -887,6 +884,15 @@ module pb_lv9_c4_block_encoder_fast_20260731 #(
         end else begin
             job_done <= 1'b0;
 
+            if (meta_decode_valid_q) begin
+                case (meta_decode_channel_q)
+                    2'd0: decoded0_q <= meta_decode_value_q;
+                    2'd1: decoded1_q <= meta_decode_value_q;
+                    2'd2: decoded2_q <= meta_decode_value_q;
+                    default: decoded3_q <= meta_decode_value_q;
+                endcase
+            end
+
             if (frame_valid && frame_ready) begin
                 frame_valid <= 1'b0;
                 frame_words_issued_q <= frame_words_issued_q + 8'd1;
@@ -932,11 +938,8 @@ module pb_lv9_c4_block_encoder_fast_20260731 #(
                 end
 
                 ST_META_DECODE: begin
-                    decoded0_q <= decoded0_calc;
-                    decoded1_q <= decoded1_calc;
-                    decoded2_q <= decoded2_calc;
-                    decoded3_q <= decoded3_calc;
-                    state <= ST_META_CLASSIFY;
+                    if (meta_decode_valid_q)
+                        state <= ST_META_CLASSIFY;
                 end
 
                 ST_META_CLASSIFY: begin

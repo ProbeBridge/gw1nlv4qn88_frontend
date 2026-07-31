@@ -56,13 +56,6 @@ module pb_lv9_block_desc_cdc_20260730 #(
         end
     endfunction
 
-    /*
-     * This is the FF oracle. The descriptor word is written before the
-     * producer Gray pointer can cross the two-stage synchronizer.
-     */
-    (* syn_ramstyle = "registers", syn_preserve = 1 *)
-    reg [DESC_WIDTH-1:0] desc_mem [0:DEPTH-1];
-
     reg [PTR_WIDTH-1:0] wr_bin_cap;
     reg [PTR_WIDTH-1:0] wr_gray_cap;
     reg                 cap_full_q;
@@ -84,14 +77,17 @@ module pb_lv9_block_desc_cdc_20260730 #(
     reg [DESC_WIDTH-1:0] enc_head_q;
     reg                  enc_head_valid_q;
     reg                  enc_queue_nonempty_q;
-    reg [DESC_WIDTH-1:0] enc_fetch_base_q;
-    reg [DESC_WIDTH-1:0] enc_fetch_alt_q;
-    reg                  enc_fetch_select_pre_q;
     reg                  enc_fetch_pending_q;
     reg [DESC_WIDTH-1:0] enc_desc_q;
     reg                  enc_owner_active_q;
     reg [3:0]            enc_group_done_q;
     reg                  enc_release_pending_q;
+
+    // Declaring the physical BSRAM depth prevents the shallow 8/16-entry
+    // logical queue from being expanded into FFs and a distributed read mux.
+    (* syn_ramstyle = "block_ram" *)
+    reg [DESC_WIDTH-1:0] desc_mem [0:511];
+    reg [DESC_WIDTH-1:0] desc_ram_read_q;
 
     wire [DESC_WIDTH-1:0] cap_desc_word = {
         cap_block_id,
@@ -125,10 +121,16 @@ module pb_lv9_block_desc_cdc_20260730 #(
         gray_to_bin(rd_gray_cap_sync);
     assign cap_consumer_count = (DEPTH == 16) ?
         rd_bin_cap_sync : {1'b0, rd_bin_cap_sync};
+    wire [8:0] desc_ram_wr_addr = {
+        {(9-ADDR_WIDTH){1'b0}}, cap_write_addr_q
+    };
+    wire [8:0] desc_ram_rd_addr = {
+        {(9-ADDR_WIDTH){1'b0}}, rd_bin_enc[ADDR_WIDTH-1:0]
+    };
 
     always @(posedge cap_clk) begin
         if (cap_write)
-            desc_mem[cap_write_addr_q] <= cap_write_data_q;
+            desc_mem[desc_ram_wr_addr] <= cap_write_data_q;
         if (cap_accept) begin
             cap_write_addr_q <= wr_bin_cap[ADDR_WIDTH-1:0];
             cap_write_data_q <= cap_desc_word;
@@ -164,9 +166,9 @@ module pb_lv9_block_desc_cdc_20260730 #(
     wire enc_queue_nonempty_next =
         rd_gray_enc != wr_gray_enc_sync;
     /*
-     * Pointer synchronization starts a two-stage registered head fetch.
-     * Two half-depth candidates followed by one 2:1 mux avoid placing the
-     * complete FF-array read tree between rd_bin_enc and enc_head_q.
+     * The descriptor RAM read is synchronous.  enc_fetch_pending_q delays
+     * publication by one encoder clock so enc_head_q captures the completed
+     * BSRAM read rather than the previous output word.
      */
     wire enc_head_fetch =
         !enc_head_valid_q &&
@@ -200,34 +202,11 @@ module pb_lv9_block_desc_cdc_20260730 #(
     assign enc_group_mask = enc_visible_desc[6:3];
     assign enc_slot = enc_visible_desc[2:0];
 
-    wire [DESC_WIDTH-1:0] enc_fetch_candidate0;
-    wire [DESC_WIDTH-1:0] enc_fetch_candidate1;
-    wire enc_fetch_select;
-    generate
-        if (DEPTH == 8) begin : gen_fetch_depth8
-            assign enc_fetch_candidate0 = rd_bin_enc[2] ?
-                (rd_bin_enc[0] ? desc_mem[5] : desc_mem[4]) :
-                (rd_bin_enc[0] ? desc_mem[1] : desc_mem[0]);
-            assign enc_fetch_candidate1 = rd_bin_enc[2] ?
-                (rd_bin_enc[0] ? desc_mem[7] : desc_mem[6]) :
-                (rd_bin_enc[0] ? desc_mem[3] : desc_mem[2]);
-            assign enc_fetch_select = rd_bin_enc[1];
-        end else begin : gen_fetch_depth16
-            assign enc_fetch_candidate0 =
-                desc_mem[{rd_bin_enc[3], 1'b0, rd_bin_enc[1:0]}];
-            assign enc_fetch_candidate1 =
-                desc_mem[{rd_bin_enc[3], 1'b1, rd_bin_enc[1:0]}];
-            assign enc_fetch_select = rd_bin_enc[2];
-        end
-    endgenerate
-
     always @(posedge enc_clk) begin
-        enc_fetch_base_q <= enc_fetch_candidate0;
-        enc_fetch_alt_q <= enc_fetch_candidate1;
-        enc_fetch_select_pre_q <= enc_fetch_select;
+        if (enc_head_fetch)
+            desc_ram_read_q <= desc_mem[desc_ram_rd_addr];
         if (enc_fetch_pending_q)
-            enc_head_q <= enc_fetch_select_pre_q ?
-                enc_fetch_alt_q : enc_fetch_base_q;
+            enc_head_q <= desc_ram_read_q;
     end
 
     always @(posedge enc_clk or negedge enc_reset_n) begin

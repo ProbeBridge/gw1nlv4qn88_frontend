@@ -3,6 +3,8 @@
 // One producer entry contains one to three ordered 32-bit payload words.
 // Storing an entry with one write port lets Gowin map the 98x32 array to
 // BSRAM, while the output hold register serializes it at one word per clock.
+// The producer is an internal non-stallable pulse source; valid while ready is
+// low is reported as an invariant violation rather than retained by the FIFO.
 module pb_lv9_payload_entry_fifo_20260731 (
     input  wire         clk,
     input  wire         reset,
@@ -28,28 +30,26 @@ module pb_lv9_payload_entry_fifo_20260731 (
     reg [4:0] entry_rd_ptr_q;
     reg [97:0] entry_mem_rd_data_q;
     reg entry_mem_rd_valid_q;
-    reg [1:0] stage_entry_count_q;
     reg [95:0] stage0_words_q;
     reg [1:0] stage0_word_count_q;
-    reg [95:0] stage1_words_q;
-    reg [1:0] stage1_word_count_q;
 
-    assign out_valid = stage_entry_count_q != 2'd0;
+    assign out_valid = stage0_word_count_q != 2'd0;
     assign out_data = stage0_words_q[31:0];
     wire out_accept = out_valid && out_ready;
-    wire stage_entry_pop =
+    wire stage0_pop =
         out_accept && stage0_word_count_q == 2'd1;
-    wire read_stage_available =
-        stage_entry_count_q == 2'd0 ||
-        (stage_entry_count_q == 2'd1 &&
-         (!entry_mem_rd_valid_q || stage_entry_pop)) ||
-        (stage_entry_count_q == 2'd2 &&
-         !entry_mem_rd_valid_q && stage_entry_pop);
+    wire prefetch_take =
+        entry_mem_rd_valid_q && (!out_valid || stage0_pop);
     wire entry_mem_rd_en =
-        entry_level != 6'd0 && read_stage_available;
+        entry_level != 6'd0 &&
+        (!entry_mem_rd_valid_q || prefetch_take);
+    wire [6:0] total_entry_level =
+        {1'b0, entry_level} +
+        {6'd0, entry_mem_rd_valid_q} +
+        {6'd0, out_valid};
 
     assign enqueue_ready =
-        entry_level != 6'd32 || entry_mem_rd_en;
+        total_entry_level < 7'd32 || stage0_pop;
     wire enqueue_accept =
         enqueue_valid && enqueue_count != 2'd0 &&
         enqueue_ready;
@@ -60,8 +60,19 @@ module pb_lv9_payload_entry_fifo_20260731 (
         if (!reset && !clear && enqueue_accept)
             entry_mem[entry_wr_ptr_q] <=
                 {enqueue_count, enqueue_words};
-        if (entry_mem_rd_en)
+        if (!reset && !clear && entry_mem_rd_en)
             entry_mem_rd_data_q <= entry_mem[entry_rd_ptr_q];
+    end
+
+    // The active entry is the only fabric data stage.  The registered BSRAM
+    // output holds the prefetched successor until this stage becomes free.
+    always @(posedge clk) begin
+        if (!reset && !clear) begin
+            if (prefetch_take)
+                stage0_words_q <= entry_mem_rd_data_q[95:0];
+            else if (out_accept)
+                stage0_words_q <= {32'd0, stage0_words_q[95:32]};
+        end
     end
 
     always @(posedge clk or posedge reset) begin
@@ -69,11 +80,7 @@ module pb_lv9_payload_entry_fifo_20260731 (
             entry_wr_ptr_q <= 5'd0;
             entry_rd_ptr_q <= 5'd0;
             entry_mem_rd_valid_q <= 1'b0;
-            stage_entry_count_q <= 2'd0;
-            stage0_words_q <= 96'd0;
             stage0_word_count_q <= 2'd0;
-            stage1_words_q <= 96'd0;
-            stage1_word_count_q <= 2'd0;
             word_level <= 7'd0;
             entry_level <= 6'd0;
             error <= 1'b0;
@@ -81,16 +88,15 @@ module pb_lv9_payload_entry_fifo_20260731 (
             entry_wr_ptr_q <= 5'd0;
             entry_rd_ptr_q <= 5'd0;
             entry_mem_rd_valid_q <= 1'b0;
-            stage_entry_count_q <= 2'd0;
-            stage0_words_q <= 96'd0;
             stage0_word_count_q <= 2'd0;
-            stage1_words_q <= 96'd0;
-            stage1_word_count_q <= 2'd0;
             word_level <= 7'd0;
             entry_level <= 6'd0;
             error <= 1'b0;
         end else begin
-            entry_mem_rd_valid_q <= entry_mem_rd_en;
+            if (entry_mem_rd_en)
+                entry_mem_rd_valid_q <= 1'b1;
+            else if (prefetch_take)
+                entry_mem_rd_valid_q <= 1'b0;
 
             if (enqueue_accept)
                 entry_wr_ptr_q <= entry_wr_ptr_q + 5'd1;
@@ -111,72 +117,23 @@ module pb_lv9_payload_entry_fifo_20260731 (
                 default: word_level <= word_level;
             endcase
 
-            case ({stage_entry_pop, entry_mem_rd_valid_q})
-                2'b00: begin
-                    if (out_accept) begin
-                        stage0_words_q <=
-                            {32'd0, stage0_words_q[95:32]};
-                        stage0_word_count_q <=
-                            stage0_word_count_q - 2'd1;
-                    end
-                end
-                2'b01: begin
-                    if (stage_entry_count_q == 2'd0) begin
-                        stage0_words_q <=
-                            entry_mem_rd_data_q[95:0];
-                        stage0_word_count_q <=
-                            entry_mem_rd_data_q[97:96];
-                    end else begin
-                        stage1_words_q <=
-                            entry_mem_rd_data_q[95:0];
-                        stage1_word_count_q <=
-                            entry_mem_rd_data_q[97:96];
-                        if (out_accept) begin
-                            stage0_words_q <=
-                                {32'd0, stage0_words_q[95:32]};
-                            stage0_word_count_q <=
-                                stage0_word_count_q - 2'd1;
-                        end
-                    end
-                    stage_entry_count_q <=
-                        stage_entry_count_q + 2'd1;
-                end
-                2'b10: begin
-                    stage0_words_q <= stage1_words_q;
-                    stage0_word_count_q <= stage1_word_count_q;
-                    stage1_words_q <= 96'd0;
-                    stage1_word_count_q <= 2'd0;
-                    stage_entry_count_q <=
-                        stage_entry_count_q - 2'd1;
-                end
-                default: begin
-                    if (stage_entry_count_q == 2'd1) begin
-                        stage0_words_q <=
-                            entry_mem_rd_data_q[95:0];
-                        stage0_word_count_q <=
-                            entry_mem_rd_data_q[97:96];
-                    end else begin
-                        stage0_words_q <= stage1_words_q;
-                        stage0_word_count_q <=
-                            stage1_word_count_q;
-                        stage1_words_q <=
-                            entry_mem_rd_data_q[95:0];
-                        stage1_word_count_q <=
-                            entry_mem_rd_data_q[97:96];
-                    end
-                end
-            endcase
+            if (prefetch_take)
+                stage0_word_count_q <= entry_mem_rd_data_q[97:96];
+            else if (out_accept)
+                stage0_word_count_q <= stage0_word_count_q - 2'd1;
 
             if (enqueue_valid && enqueue_count != 2'd0 &&
                 !enqueue_ready)
                 error <= 1'b1;
             if (enqueue_valid && enqueue_count == 2'd0)
                 error <= 1'b1;
-            if (entry_level > 6'd32 || word_level > 7'd96)
+            if (entry_level > 6'd32 ||
+                total_entry_level > 7'd32 ||
+                word_level > 7'd96)
                 error <= 1'b1;
-            if (stage_entry_count_q > 2'd2 ||
-                (entry_mem_rd_valid_q && !stage_entry_pop &&
-                 stage_entry_count_q == 2'd2))
+            if (stage0_word_count_q > 2'd3 ||
+                (prefetch_take &&
+                 entry_mem_rd_data_q[97:96] == 2'd0))
                 error <= 1'b1;
         end
     end
