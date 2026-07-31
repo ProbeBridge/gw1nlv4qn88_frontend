@@ -26,8 +26,10 @@ DEFAULT_VID = 0x0D28
 DEFAULT_PID = 0x0205
 DEFAULT_ADAPTER_KHZ = 10_000
 MAX_ADAPTER_KHZ = 10_000
-DEFAULT_EXPECTED_ID = 0x1100381B
-DEFAULT_EXPECTED_STATUS = 0x0001F020
+SUPPORTED_TARGETS = {
+    0x1100381B: ("GW1N-4B", 0x0001F020),
+    0x1100481B: ("GW1N-9", 0x0003F020),
+}
 
 
 def is_windows() -> bool:
@@ -182,24 +184,49 @@ def validate_output(
         returncode: int,
         output: str,
         pld: str,
-        expected_id: int,
-        expected_status: int) -> None:
+        expected_id: int | None = None) -> int:
     if returncode != 0:
         raise SystemExit(f"OpenOCD failed with exit code {returncode}")
     if re.search(r"(?m)^Error:", output) or "failed loading file" in output:
         raise SystemExit("OpenOCD reported an error during RAM configuration")
     if not re.search(rf"loaded file .+ to pld device {re.escape(pld)}", output):
         raise SystemExit("OpenOCD output did not confirm a successful pld load")
-    if not re.search(rf"tap/device found:\s*0x{expected_id:08x}\b", output, re.IGNORECASE):
-        raise SystemExit(f"OpenOCD did not identify expected JTAG ID 0x{expected_id:08x}")
+    found_ids = {
+        int(match, 16)
+        for match in re.findall(
+            r"tap/device found:\s*(0x[0-9a-f]+)\b", output, re.IGNORECASE
+        )
+    }
+    if not found_ids:
+        raise SystemExit("OpenOCD output did not contain a JTAG device ID")
+    if len(found_ids) != 1:
+        found_text = ", ".join(
+            f"0x{device_id:08x}" for device_id in sorted(found_ids)
+        )
+        raise SystemExit(f"OpenOCD identified multiple JTAG IDs: {found_text}")
+
+    allowed_ids = set(SUPPORTED_TARGETS)
+    if expected_id is not None:
+        allowed_ids &= {expected_id}
+    matched_ids = found_ids & allowed_ids
+    allowed_text = ", ".join(f"0x{device_id:08x}" for device_id in sorted(allowed_ids))
+    found_text = ", ".join(f"0x{device_id:08x}" for device_id in sorted(found_ids))
+    if not matched_ids:
+        raise SystemExit(
+            f"OpenOCD identified unsupported JTAG ID(s) {found_text}; "
+            f"allowed: {allowed_text}"
+        )
+    detected_id = matched_ids.pop()
+    target_name, expected_status = SUPPORTED_TARGETS[detected_id]
     if not re.search(
             rf"final SRAM status\s+0x{expected_status:08x}\b",
             output,
             re.IGNORECASE):
         raise SystemExit(
-            f"OpenOCD did not report successful final SRAM status "
-            f"0x{expected_status:08x}"
+            f"OpenOCD did not report {target_name} final SRAM status "
+            f"0x{expected_status:08x} for JTAG ID 0x{detected_id:08x}"
         )
+    return detected_id
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -218,9 +245,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--vid", type=parse_int, default=DEFAULT_VID)
     parser.add_argument("--pid", type=parse_int, default=DEFAULT_PID)
     parser.add_argument("--pld", default="gw1n.pld")
-    parser.add_argument("--expected-id", type=parse_int, default=DEFAULT_EXPECTED_ID)
     parser.add_argument(
-        "--expected-status", type=parse_int, default=DEFAULT_EXPECTED_STATUS
+        "--expected-id",
+        type=parse_int,
+        choices=sorted(SUPPORTED_TARGETS),
+        metavar="{0x1100381b,0x1100481b}",
+        help="Optionally restrict detection to one supported Gowin JTAG ID",
     )
     parser.add_argument("--timeout-s", type=float, default=120.0)
     parser.add_argument("--print-command", action="store_true")
@@ -249,14 +279,17 @@ def main(argv: list[str] | None = None) -> int:
         print("command=" + " ".join(cmd))
 
     returncode, output = run_streamed(cmd, args.timeout_s)
-    validate_output(
+    detected_id = validate_output(
         returncode,
         output,
         args.pld,
         args.expected_id,
-        args.expected_status,
     )
-    print("Gowin RAM configuration complete.")
+    target_name, _ = SUPPORTED_TARGETS[detected_id]
+    print(
+        f"Gowin RAM configuration complete: {target_name} "
+        f"(JTAG ID 0x{detected_id:08x})."
+    )
     return 0
 
 

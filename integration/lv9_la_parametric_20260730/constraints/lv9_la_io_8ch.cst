@@ -1,0 +1,78 @@
+// GW1N-LV9LQ144C6/I5: 8-channel TLVDS IDES8 plus validated CSI TX pins.
+// Bank0 is 1.2 V for CSI LP, Bank1 is 2.5 V, and Banks2/3 are 3.3 V.
+
+IO_LOC "osc_50m" 98;
+IO_LOC "spi_cs_n" 3;
+IO_LOC "spi_sck" 6;
+IO_LOC "spi_mosi" 8;
+IO_LOC "spi_miso" 10;
+IO_LOC "irq" 12;
+IO_LOC "la_activity" 23;
+
+IO_LOC "la_din_p[0]" 117;
+IO_LOC "la_ref_n[0]" 116;
+IO_LOC "la_din_p[1]" 138;
+IO_LOC "la_ref_n[1]" 137;
+IO_LOC "la_din_p[2]" 140;
+IO_LOC "la_ref_n[2]" 139;
+IO_LOC "la_din_p[3]" 142;
+IO_LOC "la_ref_n[3]" 141;
+IO_LOC "la_din_p[4]" 56;
+IO_LOC "la_ref_n[4]" 57;
+IO_LOC "la_din_p[5]" 58;
+IO_LOC "la_ref_n[5]" 59;
+IO_LOC "la_din_p[6]" 62;
+IO_LOC "la_ref_n[6]" 63;
+IO_LOC "la_din_p[7]" 64;
+IO_LOC "la_ref_n[7]" 65;
+
+IO_LOC "csi_lp_clk_n" 130;
+IO_LOC "csi_lp_clk_p" 129;
+IO_LOC "csi_lp_d1_n" 124;
+IO_LOC "csi_lp_d1_p" 128;
+IO_LOC "csi_lp_d0_n" 118;
+IO_LOC "csi_lp_d0_p" 119;
+
+IO_LOC "csi_hs_clk_n" 101;
+IO_LOC "csi_hs_clk_p" 102;
+IO_LOC "csi_hs_d1_n" 99;
+IO_LOC "csi_hs_d1_p" 100;
+IO_LOC "csi_hs_d0_n" 90;
+IO_LOC "csi_hs_d0_p" 92;
+
+IO_PORT "osc_50m" IO_TYPE=LVCMOS33OD25 PULL_MODE=NONE;
+IO_PORT "spi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "spi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_PORT "spi_miso" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "irq" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_PORT "la_activity" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=4;
+
+IO_PORT "la_din_p[0]" IO_TYPE=LVDS25;
+IO_PORT "la_ref_n[0]" IO_TYPE=LVDS25;
+IO_PORT "la_din_p[1]" IO_TYPE=LVDS25;
+IO_PORT "la_ref_n[1]" IO_TYPE=LVDS25;
+IO_PORT "la_din_p[2]" IO_TYPE=LVDS25;
+IO_PORT "la_ref_n[2]" IO_TYPE=LVDS25;
+IO_PORT "la_din_p[3]" IO_TYPE=LVDS25;
+IO_PORT "la_ref_n[3]" IO_TYPE=LVDS25;
+IO_PORT "la_din_p[4]" IO_TYPE=LVDS25;
+IO_PORT "la_ref_n[4]" IO_TYPE=LVDS25;
+IO_PORT "la_din_p[5]" IO_TYPE=LVDS25;
+IO_PORT "la_ref_n[5]" IO_TYPE=LVDS25;
+IO_PORT "la_din_p[6]" IO_TYPE=LVDS25;
+IO_PORT "la_ref_n[6]" IO_TYPE=LVDS25;
+IO_PORT "la_din_p[7]" IO_TYPE=LVDS25;
+IO_PORT "la_ref_n[7]" IO_TYPE=LVDS25;
+
+IO_PORT "csi_lp_clk_n" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "csi_lp_clk_p" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "csi_lp_d1_n" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "csi_lp_d1_p" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "csi_lp_d0_n" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+IO_PORT "csi_lp_d0_p" IO_TYPE=LVCMOS12 PULL_MODE=NONE DRIVE=4;
+
+// The generated MIPI TX primitive infers the HS IO type.
+IO_PORT "csi_hs_clk_p" DRIVE=3.5;
+IO_PORT "csi_hs_d1_p" DRIVE=3.5;
+IO_PORT "csi_hs_d0_p" DRIVE=3.5;
